@@ -44,10 +44,7 @@ class ChArUcoBoard:
         rt_mats_ch2cam = np.concatenate([r_mats, trans], axis=-1) # [N, 3, 4]
         return rep_error, camera_matrix, dist_coeffs, rt_mats_ch2cam
     
-    def 
-        
-
-
+    
 
 
 
@@ -55,7 +52,7 @@ class ChArUcoBoard:
 if __name__ == "__main__":
     board = ChArUcoBoard((5, 7), 100, 80, (210*5, 297*5))
     img = board.generate_image()
-    cv2.imshow("img", img)
+    cv2.imshow("img", img[::2, ::2])
     cv2.waitKey(0)
     cv2.destroyAllWindows()
 
@@ -67,7 +64,7 @@ if __name__ == "__main__":
 
     img = cv2.cvtColor(img, cv2.COLOR_GRAY2BGR)
     board.draw_markers(img, ch_ids, ch_2D_points)
-    cv2.imshow("img", img)
+    cv2.imshow("img", img[::2, ::2])
     cv2.waitKey(0)
     cv2.destroyAllWindows()
     board.calibrate_camera(ch_3D_points_ls, ch_2D_points_ls)
