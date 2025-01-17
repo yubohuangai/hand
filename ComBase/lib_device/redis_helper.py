@@ -6,10 +6,10 @@ import pickle
 STATUS = ['new', 'running', 'done', 'error', 'stop']
 
 class RedisHelper:
-    def __init__(self, device_id):
+    def __init__(self, device_id, redis_ip='localhost', redis_port=6379, redis_password='jzhou32'):
         self.device_id = device_id
         self.command = ['record', 'replay', 'compress', 'delete', 'restart']
-        self.redis = redis.Redis(host='localhost', port=6379, password='jzhou32')
+        self.redis = redis.Redis(host=redis_ip, port=redis_port, password=redis_password)
 
     def close(self):
         self.redis.close()

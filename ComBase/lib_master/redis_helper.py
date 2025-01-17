@@ -6,10 +6,10 @@ import numpy as np
 STATUS = ['new', 'running', 'done', 'error', 'stop']
 
 class RedisHelper:
-    def __init__(self, num_devices=6, is_init=True):
+    def __init__(self, num_devices=6, is_init=True, redis_ip='localhost', redis_port=6379, redis_password='jzhou32'):
         self.num_devices = num_devices
         self.command = ['record', 'replay', 'compress', 'delete', 'restart']
-        self.redis = redis.Redis(host='localhost', port=6379, password='jzhou32')
+        self.redis = redis.Redis(host=redis_ip, port=redis_port, password=redis_password)
         if is_init:
             self.clear_all()
             self.init_redis_keys(num_devices)

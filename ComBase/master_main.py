@@ -12,10 +12,12 @@ import argparse
 from lib_master.ui_designer import Ui_Dialog
 from lib_master.redis_helper import RedisHelper, STATUS
 
-
 parser = argparse.ArgumentParser()
 parser.add_argument('--root_dir', type=str, default='./data_master')
 parser.add_argument('--device_num', type=int, default=1)
+parser.add_argument('--redis_ip', type=str, default='142.244.62.123')
+parser.add_argument('--redis_port', type=int, default=6379)
+parser.add_argument('--redis_password', type=str, default='jzhou32')
 args = parser.parse_args()
 
 
@@ -57,8 +59,14 @@ class MainApp(PySide6.QtWidgets.QDialog, Ui_Dialog):
     def __init__(self):
         super(MainApp, self).__init__()
         self.setupUi(self)
+        self.setStyleSheet("QDialog  {background-color: #D3D3D3; }")
 
-        self.redis_helper = RedisHelper(SV.device_num)
+        self.redis_helper = RedisHelper(
+            num_devices=SV.device_num,
+            redis_ip=args.redis_ip,
+            redis_port=args.redis_port,
+            redis_password=args.redis_password
+        )
         self.redis_helper.set_master_time(get_current_time())
         
         self.setup_buttons()

@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 
 ################################################################################
-## Form generated from reading UI file 'untitledVtUtXB.ui'
+## Form generated from reading UI file 'untitledEpqDvo.ui'
 ##
 ## Created by: Qt User Interface Compiler version 6.8.1
 ##
@@ -23,27 +23,27 @@ class Ui_Dialog(object):
     def setupUi(self, Dialog):
         if not Dialog.objectName():
             Dialog.setObjectName(u"Dialog")
-        Dialog.resize(640, 720)
+        Dialog.resize(540, 720)
         sizePolicy = QSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
         sizePolicy.setHorizontalStretch(0)
         sizePolicy.setVerticalStretch(0)
         sizePolicy.setHeightForWidth(Dialog.sizePolicy().hasHeightForWidth())
         Dialog.setSizePolicy(sizePolicy)
-        Dialog.setMinimumSize(QSize(639, 720))
-        Dialog.setMaximumSize(QSize(640, 720))
+        Dialog.setMinimumSize(QSize(540, 720))
+        Dialog.setMaximumSize(QSize(540, 720))
         self.dirnameText = QPlainTextEdit(Dialog)
         self.dirnameText.setObjectName(u"dirnameText")
-        self.dirnameText.setGeometry(QRect(190, 90, 351, 31))
+        self.dirnameText.setGeometry(QRect(150, 50, 311, 31))
         self.label_2 = QLabel(Dialog)
         self.label_2.setObjectName(u"label_2")
-        self.label_2.setGeometry(QRect(100, 90, 81, 31))
+        self.label_2.setGeometry(QRect(60, 50, 81, 31))
         font = QFont()
         font.setPointSize(16)
         self.label_2.setFont(font)
         self.label_2.setAlignment(Qt.AlignmentFlag.AlignRight|Qt.AlignmentFlag.AlignTrailing|Qt.AlignmentFlag.AlignVCenter)
         self.gridLayoutWidget = QWidget(Dialog)
         self.gridLayoutWidget.setObjectName(u"gridLayoutWidget")
-        self.gridLayoutWidget.setGeometry(QRect(110, 180, 431, 71))
+        self.gridLayoutWidget.setGeometry(QRect(70, 140, 391, 71))
         self.gridLayout = QGridLayout(self.gridLayoutWidget)
         self.gridLayout.setObjectName(u"gridLayout")
         self.gridLayout.setContentsMargins(0, 0, 0, 0)
@@ -79,15 +79,15 @@ class Ui_Dialog(object):
 
         self.label_4 = QLabel(Dialog)
         self.label_4.setObjectName(u"label_4")
-        self.label_4.setGeometry(QRect(100, 130, 81, 31))
+        self.label_4.setGeometry(QRect(60, 90, 81, 31))
         self.label_4.setFont(font)
         self.label_4.setAlignment(Qt.AlignmentFlag.AlignRight|Qt.AlignmentFlag.AlignTrailing|Qt.AlignmentFlag.AlignVCenter)
         self.markText = QPlainTextEdit(Dialog)
         self.markText.setObjectName(u"markText")
-        self.markText.setGeometry(QRect(190, 130, 351, 31))
+        self.markText.setGeometry(QRect(150, 90, 311, 31))
         self.timeText = QLabel(Dialog)
         self.timeText.setObjectName(u"timeText")
-        self.timeText.setGeometry(QRect(220, 50, 181, 31))
+        self.timeText.setGeometry(QRect(320, 10, 121, 31))
         font1 = QFont()
         font1.setPointSize(20)
         font1.setBold(True)
@@ -95,16 +95,30 @@ class Ui_Dialog(object):
         self.timeText.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.dateText = QLabel(Dialog)
         self.dateText.setObjectName(u"dateText")
-        self.dateText.setGeometry(QRect(220, 10, 181, 31))
-        self.dateText.setFont(font1)
+        self.dateText.setGeometry(QRect(130, 10, 181, 31))
+        font2 = QFont()
+        font2.setFamilies([u"Segoe UI"])
+        font2.setPointSize(16)
+        font2.setBold(True)
+        font2.setItalic(False)
+        self.dateText.setFont(font2)
+        self.dateText.setStyleSheet(u"font: 8pt \"Segoe UI\";\n"
+"font: 10pt \"Segoe UI\";\n"
+"font: 11pt \"Segoe UI\";\n"
+"font: 700 11pt \"Segoe UI\";\n"
+"font: 18pt \"Segoe UI\";\n"
+"font: 20pt \"Segoe UI\";\n"
+"font: 16pt \"Segoe UI\";\n"
+"font: 700 18pt \"Segoe UI\";\n"
+"font: 700 16pt \"Segoe UI\";")
         self.dateText.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.statusText = QTextEdit(Dialog)
         self.statusText.setObjectName(u"statusText")
-        self.statusText.setGeometry(QRect(20, 603, 601, 101))
+        self.statusText.setGeometry(QRect(10, 580, 521, 131))
         self.statusText.setAutoFillBackground(False)
         self.logText = QTextEdit(Dialog)
         self.logText.setObjectName(u"logText")
-        self.logText.setGeometry(QRect(20, 270, 601, 311))
+        self.logText.setGeometry(QRect(10, 230, 521, 341))
 
         self.retranslateUi(Dialog)
 
@@ -113,14 +127,14 @@ class Ui_Dialog(object):
 
     def retranslateUi(self, Dialog):
         Dialog.setWindowTitle(QCoreApplication.translate("Dialog", u"Dialog", None))
-        self.label_2.setText(QCoreApplication.translate("Dialog", u"Dir Name:", None))
+        self.label_2.setText(QCoreApplication.translate("Dialog", u"<html><head/><body><p><span style=\" font-size:14pt; font-weight:700;\">DirName</span></p></body></html>", None))
         self.recordButton.setText(QCoreApplication.translate("Dialog", u"Record", None))
         self.markButton.setText(QCoreApplication.translate("Dialog", u"Mark", None))
         self.compressButton.setText(QCoreApplication.translate("Dialog", u"Compress", None))
         self.deleteButton.setText(QCoreApplication.translate("Dialog", u"Delete", None))
         self.restartBotton.setText(QCoreApplication.translate("Dialog", u"Restart", None))
         self.replayButton.setText(QCoreApplication.translate("Dialog", u"Replay", None))
-        self.label_4.setText(QCoreApplication.translate("Dialog", u"Mark:", None))
+        self.label_4.setText(QCoreApplication.translate("Dialog", u"<html><head/><body><p><span style=\" font-size:14pt; font-weight:700;\">Mark:</span></p></body></html>", None))
         self.timeText.setText(QCoreApplication.translate("Dialog", u"00:00", None))
         self.dateText.setText(QCoreApplication.translate("Dialog", u"2025-01-05 13:24", None))
     # retranslateUi

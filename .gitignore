@@ -29,4 +29,5 @@
 *.ogg
 
 **/data
+**/data*
 **/output
