@@ -60,6 +60,7 @@ class MainApp(PySide6.QtWidgets.QDialog, Ui_Dialog):
         super(MainApp, self).__init__()
         self.setupUi(self)
         self.setStyleSheet("QDialog  {background-color: #D3D3D3; }")
+        self.setWindowTitle("Device Control")
 
         self.redis_helper = RedisHelper(
             num_devices=SV.device_num,
