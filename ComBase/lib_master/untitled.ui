@@ -36,7 +36,7 @@
     <rect>
      <x>130</x>
      <y>50</y>
-     <width>271</width>
+     <width>291</width>
      <height>31</height>
     </rect>
    </property>
@@ -142,7 +142,7 @@
     <rect>
      <x>130</x>
      <y>90</y>
-     <width>271</width>
+     <width>191</width>
      <height>31</height>
     </rect>
    </property>
@@ -238,42 +238,42 @@ font: 700 16pt &quot;Segoe UI&quot;;</string>
    </property>
    <layout class="QVBoxLayout" name="verticalLayout">
     <item>
-     <widget class="QCheckBox" name="checkBox_5">
+     <widget class="QCheckBox" name="checkBox_720p">
       <property name="text">
        <string>720p</string>
       </property>
      </widget>
     </item>
     <item>
-     <widget class="QCheckBox" name="checkBox_4">
+     <widget class="QCheckBox" name="checkBox_1080p">
       <property name="text">
        <string>1080p</string>
       </property>
      </widget>
     </item>
     <item>
-     <widget class="QCheckBox" name="checkBox_7">
+     <widget class="QCheckBox" name="checkBox_1440p">
       <property name="text">
        <string>1440p</string>
       </property>
      </widget>
     </item>
     <item>
-     <widget class="QCheckBox" name="checkBox_8">
+     <widget class="QCheckBox" name="checkBox_1536p">
       <property name="text">
        <string>1536p</string>
       </property>
      </widget>
     </item>
     <item>
-     <widget class="QCheckBox" name="checkBox_9">
+     <widget class="QCheckBox" name="checkBox_2160p">
       <property name="text">
        <string>2160p</string>
       </property>
      </widget>
     </item>
     <item>
-     <widget class="QCheckBox" name="checkBox_6">
+     <widget class="QCheckBox" name="checkBox_3072p">
       <property name="text">
        <string>3072p</string>
       </property>
@@ -292,27 +292,43 @@ font: 700 16pt &quot;Segoe UI&quot;;</string>
    </property>
    <layout class="QVBoxLayout" name="verticalLayout_2">
     <item>
-     <widget class="QCheckBox" name="checkBox_3">
+     <widget class="QCheckBox" name="checkBox_5hz">
       <property name="text">
        <string>5hz</string>
       </property>
      </widget>
     </item>
     <item>
-     <widget class="QCheckBox" name="checkBox_2">
+     <widget class="QCheckBox" name="checkBox_15hz">
       <property name="text">
        <string>15hz</string>
       </property>
      </widget>
     </item>
     <item>
-     <widget class="QCheckBox" name="checkBox">
+     <widget class="QCheckBox" name="checkBox_30hz">
       <property name="text">
        <string>30hz</string>
       </property>
      </widget>
     </item>
    </layout>
+  </widget>
+  <widget class="QSpinBox" name="spinBox_preview_interval">
+   <property name="geometry">
+    <rect>
+     <x>340</x>
+     <y>100</y>
+     <width>88</width>
+     <height>24</height>
+    </rect>
+   </property>
+   <property name="minimum">
+    <number>5</number>
+   </property>
+   <property name="singleStep">
+    <number>5</number>
+   </property>
   </widget>
  </widget>
  <resources/>

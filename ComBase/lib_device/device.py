@@ -5,7 +5,6 @@ cnt = connected_device_count()
 if not cnt:
     print("No devices available")
     exit()
-print(f"Available devices: {cnt}")
 
 device_dict = {}
 for device_id in range(cnt):
@@ -13,5 +12,3 @@ for device_id in range(cnt):
     device.open()
     device_dict[device_id] = device.serial
     device.close()
-
-print(device_dict)

@@ -45,3 +45,30 @@ class RedisHelper:
         if time is None or time == b'':
             return None
         return time.decode('utf-8')
+
+    def recv_resolution(self):
+        resolution = self.redis.get('resolution')
+        if resolution is None or resolution == b'':
+            return None
+        return resolution.decode('utf-8')
+    
+    def recv_fps(self):
+        fps = self.redis.get('fps')
+        if fps is None or fps == b'':
+            return None
+        return fps.decode('utf-8')
+    
+    def en_queue(self, queue_name, data):
+        data_pkl = pickle.dumps(data)
+        self.redis.rpush(f'device_{self.device_id}_{queue_name}', data_pkl)
+
+    def clear_queue(self, queue_name):
+        self.redis.delete(f'device_{self.device_id}_{queue_name}')
+
+    def recv_preview_interval(self):
+        preview_interval = self.redis.get('preview_interval')
+        if preview_interval is None or preview_interval == b'':
+            return 30
+        return int(preview_interval.decode('utf-8'))
+
+

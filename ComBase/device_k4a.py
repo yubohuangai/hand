@@ -12,10 +12,12 @@ import glob
 import numpy as np
 import cv2
 import natsort
+import shutil
 
 from lib_device.redis_helper import RedisHelper
 from lib_device.launch_k4a import CmdWindowController
 from lib_device.device import device_dict
+from lib_device.compress import compress_rgb, compress_depth
 
 parser = argparse.ArgumentParser()
 parser.add_argument('--device_id', type=int, default=0)
@@ -23,6 +25,8 @@ parser.add_argument('--root_dir', type=str, default='.\data_device')
 parser.add_argument('--redis_ip', type=str, default='142.244.62.123')
 parser.add_argument('--redis_port', type=int, default=6379)
 parser.add_argument('--redis_password', type=str, default='jzhou32')
+parser.add_argument('--master_delay', type=int, default=2)
+parser.add_argument('--is_delete_src', action='store_false', default=True)
 args = parser.parse_args()
 args.root_dir = args.root_dir + f'_{args.device_id}'
 
@@ -30,9 +34,15 @@ args.root_dir = args.root_dir + f'_{args.device_id}'
 def get_current_time():
     return time.strftime('%Y-%m-%d_%H-%M-%S', time.localtime(time.time()))
 
+k4a_commands = [
+    r'.\device_commad\k4a_1.bat',
+    r'.\device_commad\k4a_0.bat',
+]
+
 class DeviceMain:
     def __init__(self, device_id):
         print(f'launch device {device_id}')
+        print(f'camera: {device_dict}')
         self.device_id = device_id
         self.redis_helper = RedisHelper(
             device_id=self.device_id,
@@ -46,6 +56,7 @@ class DeviceMain:
         self.compress_sub_process = None
         self.delete_sub_process = None
         self.system_status = None
+        self.has_master = False
 
     def thread_run(self, fn):
         self.system_thread = threading.Thread(target=fn)
@@ -150,6 +161,16 @@ class DeviceMain:
             self.delete_sub_process = multiprocessing.Process(target=delete)
             self.delete_sub_process.start()
 
+        # if cmd == 'mark':
+        #     if self.mark_sub_process is not None:
+        #         if self.mark_sub_process.is_alive():
+        #             self.redis_helper.send_log('mark', 'error', 'mark is already running')
+        #             return
+            
+        #     print('mark')
+        #     self.mark_sub_process = multiprocessing.Process(target=mark)
+        #     self.mark_sub_process.start()
+
     def stop_cmd(self, cmd):
         if cmd == 'record':
             print('terminate record')
@@ -170,6 +191,7 @@ class DeviceMain:
                 if self.compress_sub_process.is_alive():
                     self.compress_sub_process.terminate()
                     self.compress_sub_process = None
+                    
                 else:
                     self.redis_helper.send_log('compress', 'warning', 'compress is not running')
             else:
@@ -184,6 +206,7 @@ class DeviceMain:
         while self.is_running:
             # Get CPU usage percentage
             cpu_percent = psutil.cpu_percent(interval=1)
+
             
             # Get memory usage
             memory = psutil.virtual_memory()
@@ -211,78 +234,150 @@ class DeviceMain:
             }
             
             self.system_status = system_status
-            time.sleep(1)
 
     def launch_k4a_cmd(self):
-        commands = [
-            r'.\device_commad\k4a_1.bat',
-            r'.\device_commad\k4a_0.bat',
-        ]
+        resolution = self.redis_helper.recv_resolution()
+        fps = self.redis_helper.recv_fps()
+
+        if resolution is None or fps is None:
+            self.redis_helper.send_log('record', 'error', 'resolution or fps is not set')
+            self.redis_helper.update_command('record', 'error')
+            raise Exception('resolution or fps is not set')
+        
+        resolution_text = f'-c {resolution}'
+        fps_text = f'-r {fps}'
+
         dir_name = self.redis_helper.recv_dir_name()
         dir_name = os.path.join(args.root_dir, dir_name)
 
-        for i, cmd in enumerate(commands):
+        for i, cmd in enumerate(k4a_commands):
             with open(cmd, 'r') as f:
                 lines = f.readlines()
-                output_path = lines[0].split('--imu off ')[1]
-                dir_name_i = os.path.join(dir_name, str(device_dict[i]), get_current_time()+'.mkv')
+                
+                camera_id = lines[0].split('--device ')[1].split('-')[0]
+                camera_id = int(camera_id)
+
+                remove_text = lines[0].split('--imu off ')[1]
+                dir_name_i = os.path.join(dir_name, device_dict[camera_id], get_current_time()+'.mkv')
                 pwd = os.getcwd()
                 dir_name_i = os.path.join(pwd, dir_name_i)
                 os.makedirs(os.path.dirname(dir_name_i), exist_ok=True)
-                text = lines[0].replace(output_path, dir_name_i)
+
+                new_text = f'{resolution_text} {fps_text} {dir_name_i}'
+                text = lines[0].replace(remove_text, new_text)
+
+                if 'Master' in text:
+                    self.has_master = True
+                    if i != len(k4a_commands)-1:
+                        self.redis_helper.send_log('record', 'error', 'Master is not the last device')
+                        self.redis_helper.update_command('record', 'error')
+                        raise Exception('Master is not the last device')
+            
             with open(cmd, 'w') as f:
                 f.writelines(text)
-        self.k4a_cmd_controller = CmdWindowController(commands)
-        self.k4a_cmd_controller.start_cmd_windows()
+
+        self.k4a_cmd_controller = CmdWindowController(k4a_commands)
+
+        if self.has_master:
+            master_delay = args.master_delay
+        else:
+            master_delay = 0
+        self.k4a_cmd_controller.start_cmd_windows(delay=master_delay)
 
     def stop_k4a_cmd(self):
-        success = self.k4a_cmd_controller.send_ctrl_c()
-        time.sleep(3)
-        print(success)
-        success = self.k4a_cmd_controller.send_ctrl_c()
-        print(success)
-        # self.k4a_cmd_controller.close_powershell_windows()
-        if not success:
+        if hasattr(self, 'k4a_cmd_controller'):
+            success = self.k4a_cmd_controller.send_ctrl_c()
+            time.sleep(1.5)
+            success = self.k4a_cmd_controller.send_ctrl_c()
+            if not success:
+                self.redis_helper.send_log('record', 'warning', 'record is not running')
+        else:
+            print('record is not running')
             self.redis_helper.send_log('record', 'warning', 'record is not running')
 
+# def record():
+#     redis_helper = RedisHelper(args.device_id)
+#     try:
+#         commands = [
+#             r'.\device_commad\k4a_1.bat',
+#             r'.\device_commad\k4a_0.bat',
+#         ]
+#         dir_name = redis_helper.recv_dir_name()
+#         dir_name = os.path.join(args.root_dir, dir_name)
+#         for i, cmd in enumerate(commands):
+#             dir_name_i = os.path.join(dir_name, str(device_dict[i]), get_current_time()+'.mkv')
 
-def record():
-    redis_helper = RedisHelper(args.device_id)
+
+#         dir_name = redis_helper.recv_dir_name()
+#         dir_name = os.path.join(args.root_dir, dir_name)
+#         print(dir_name)
+#         os.makedirs(dir_name, exist_ok=True)
+#         file_name = os.path.join(dir_name, f'{get_current_time()}.mkv')
+
+#         # simulate record
+#         print(f'record {dir_name}')
+#         os.system(f'touch {file_name}')
+#         time.sleep(1000)
+#         print('record done')
+
+#         redis_helper.update_command('record', 'done')
+#     except Exception as e:
+#         redis_helper.update_command('record', 'error')
+#         redis_helper.send_log('record', 'error', traceback.format_exc())
+#         print(traceback.format_exc())
+#     finally:
+#         redis_helper.close()
+
+
+def compress(is_del_src=args.is_delete_src):
+    redis_helper = RedisHelper(args.device_id, 
+                               redis_ip=args.redis_ip, 
+                               redis_port=args.redis_port, 
+                               redis_password=args.redis_password)
     try:
+        preview_interval = redis_helper.recv_preview_interval()
+
         dir_name = redis_helper.recv_dir_name()
         dir_name = os.path.join(args.root_dir, dir_name)
-        print(dir_name)
-        os.makedirs(dir_name, exist_ok=True)
-        file_name = os.path.join(dir_name, f'{get_current_time()}.mkv')
 
-        # simulate record
-        print(f'record {dir_name}')
-        os.system(f'touch {file_name}')
-        time.sleep(1000)
-        print('record done')
+        file_name_ls = []
+        for i in range(len(k4a_commands)):
+            dir_name_i = os.path.join(dir_name, str(device_dict[i]))
+            pwd = os.getcwd()
+            dir_name_i = os.path.join(pwd, dir_name_i)
+            dir_name_i = os.path.join(args.root_dir, dir_name_i)
+            search_file_name = os.path.join(dir_name_i, '*.mkv')
+            print(search_file_name)
+            file_name = glob.glob(search_file_name)[-1]
+            mp4_file_name = file_name.replace('.mkv', '.mp4')
+            file_name_ls.append(file_name)
 
-        redis_helper.update_command('record', 'done')
-    except Exception as e:
-        redis_helper.update_command('record', 'error')
-        redis_helper.send_log('record', 'error', traceback.format_exc())
-        print(traceback.format_exc())
-    finally:
-        redis_helper.close()
+        # compress rgb
+        thread_ls = []
+        for i, file_name in enumerate(file_name_ls):
+            mp4_file_name = file_name.replace('.mkv', '.mp4')
+            thread_i = threading.Thread(target=compress_rgb, args=(file_name, mp4_file_name, redis_helper, i, preview_interval))
+            thread_ls.append(thread_i)
+            thread_i.start()
+        
+        for thread_i in thread_ls:
+            thread_i.join()
 
+        # compress depth
+        thread_ls = []
+        for file_name in file_name_ls:
+            depth_file_name = file_name.replace('.mkv', '.depth')
+            thread_i = threading.Thread(target=compress_depth, args=(file_name, depth_file_name))
+            thread_ls.append(thread_i)
+            thread_i.start()
+        
+        for thread_i in thread_ls:
+            thread_i.join()
 
-def compress():
-    redis_helper = RedisHelper(args.device_id)
-    try:
-        dir_name = redis_helper.recv_dir_name()
-        dir_name = os.path.join(args.root_dir, dir_name)
-        search_file_name = os.path.join(dir_name, '*.mkv')
-        file_name = glob.glob(search_file_name)[-1]
+        if is_del_src:
+            for file_name in file_name_ls:
+                os.remove(file_name)
 
-        # simulate compress
-        print(f'compress {file_name}')
-        mp4_file_name = file_name.replace('.mkv', '.mp4')
-        os.system(f'touch {mp4_file_name}')
-        time.sleep(5)
         print('compress done')
 
         redis_helper.update_command('compress', 'done')
@@ -292,6 +387,7 @@ def compress():
         print(traceback.format_exc())
     finally:
         redis_helper.close()
+        
 
 def replay():
     redis_helper = RedisHelper(args.device_id)
@@ -320,15 +416,21 @@ def replay():
         redis_helper.close()
 
 def delete():
-    redis_helper = RedisHelper(args.device_id)
+    redis_helper = RedisHelper(args.device_id, 
+                               redis_ip=args.redis_ip, 
+                               redis_port=args.redis_port, 
+                               redis_password=args.redis_password)
 
     try:
         dir_name = redis_helper.recv_dir_name()
         dir_name = os.path.join(args.root_dir, dir_name)
+        pwd = os.getcwd()
+        dir_name = os.path.join(pwd, dir_name)
         if os.path.exists(dir_name):
-            os.system(f'rm -rf {dir_name}')
-        print(f'delete {dir_name}')
-        time.sleep(1) # wait for redis update
+            shutil.rmtree(dir_name)
+            print(f'delete {dir_name}')
+        else:
+            print(f'{dir_name} not found') 
         redis_helper.update_command('delete', 'done')
     except Exception as e:
         redis_helper.update_command('delete', 'error')
@@ -336,6 +438,37 @@ def delete():
         print(traceback.format_exc())
     finally:
         redis_helper.close()
+
+
+# def mark():
+#     print('mark')
+#     redis_helper = RedisHelper(args.device_id, 
+#                                redis_ip=args.redis_ip, 
+#                                redis_port=args.redis_port, 
+#                                redis_password=args.redis_password)
+#     try:
+#         dir_name = redis_helper.recv_dir_name()
+#         dir_name = os.path.join(args.root_dir, dir_name)
+        
+#         mark_name = redis_helper.recv_mark_name()
+
+#         for i in range(len(k4a_commands)):
+#             dir_name_i = os.path.join(dir_name, str(device_dict[i]))
+#             pwd = os.getcwd()
+#             dir_name_i = os.path.join(pwd, dir_name_i)
+#             dir_name_i = os.path.join(args.root_dir, dir_name_i)
+#             file_name = os.path.join(dir_name_i, f'{mark_name}')
+#             with open(file_name, 'w') as f:
+#                 ...
+            
+#         print('mark done')
+#         redis_helper.update_command('mark', 'done')
+#     except Exception as e:
+#         redis_helper.update_command('mark', 'error')
+#         redis_helper.send_log('mark', 'error', traceback.format_exc())
+#         print(traceback.format_exc())
+#     finally:
+#         redis_helper.close()
 
 
 if __name__ == '__main__':

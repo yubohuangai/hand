@@ -21,9 +21,13 @@ class CmdWindowController:
         for _ in commands:
             self.window_titles.append(f"MyCmdWindow_{uuid.uuid4().hex}")
 
-    def start_cmd_windows(self):
+    def start_cmd_windows(self, delay=2):
         """启动多个CMD窗口并执行不同的命令。"""
+        i = 0
         for cmd, title in zip(self.commands, self.window_titles):
+            i += 1
+            if i == len(self.commands):
+                time.sleep(delay)
             # 使用 subprocess.Popen 启动新的CMD窗口并执行命令
             process = subprocess.Popen(
                 ["cmd", "/c", f"title {title} && {cmd}"],

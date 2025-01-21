@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 
 ################################################################################
-## Form generated from reading UI file 'untitledwbwuGw.ui'
+## Form generated from reading UI file 'untitledMhbEJn.ui'
 ##
 ## Created by: Qt User Interface Compiler version 6.8.1
 ##
@@ -17,7 +17,7 @@ from PySide6.QtGui import (QBrush, QColor, QConicalGradient, QCursor,
     QPalette, QPixmap, QRadialGradient, QTransform)
 from PySide6.QtWidgets import (QApplication, QCheckBox, QDialog, QGridLayout,
     QLabel, QPlainTextEdit, QPushButton, QSizePolicy,
-    QTextEdit, QVBoxLayout, QWidget)
+    QSpinBox, QTextEdit, QVBoxLayout, QWidget)
 
 class Ui_Dialog(object):
     def setupUi(self, Dialog):
@@ -33,7 +33,7 @@ class Ui_Dialog(object):
         Dialog.setMaximumSize(QSize(540, 720))
         self.dirnameText = QPlainTextEdit(Dialog)
         self.dirnameText.setObjectName(u"dirnameText")
-        self.dirnameText.setGeometry(QRect(130, 50, 271, 31))
+        self.dirnameText.setGeometry(QRect(130, 50, 291, 31))
         self.label_2 = QLabel(Dialog)
         self.label_2.setObjectName(u"label_2")
         self.label_2.setGeometry(QRect(40, 50, 81, 31))
@@ -84,7 +84,7 @@ class Ui_Dialog(object):
         self.label_4.setAlignment(Qt.AlignmentFlag.AlignRight|Qt.AlignmentFlag.AlignTrailing|Qt.AlignmentFlag.AlignVCenter)
         self.markText = QPlainTextEdit(Dialog)
         self.markText.setObjectName(u"markText")
-        self.markText.setGeometry(QRect(130, 90, 271, 31))
+        self.markText.setGeometry(QRect(130, 90, 191, 31))
         self.timeText = QLabel(Dialog)
         self.timeText.setObjectName(u"timeText")
         self.timeText.setGeometry(QRect(320, 10, 121, 31))
@@ -125,35 +125,35 @@ class Ui_Dialog(object):
         self.verticalLayout = QVBoxLayout(self.verticalLayoutWidget)
         self.verticalLayout.setObjectName(u"verticalLayout")
         self.verticalLayout.setContentsMargins(0, 0, 0, 0)
-        self.checkBox_5 = QCheckBox(self.verticalLayoutWidget)
-        self.checkBox_5.setObjectName(u"checkBox_5")
+        self.checkBox_720p = QCheckBox(self.verticalLayoutWidget)
+        self.checkBox_720p.setObjectName(u"checkBox_720p")
 
-        self.verticalLayout.addWidget(self.checkBox_5)
+        self.verticalLayout.addWidget(self.checkBox_720p)
 
-        self.checkBox_4 = QCheckBox(self.verticalLayoutWidget)
-        self.checkBox_4.setObjectName(u"checkBox_4")
+        self.checkBox_1080p = QCheckBox(self.verticalLayoutWidget)
+        self.checkBox_1080p.setObjectName(u"checkBox_1080p")
 
-        self.verticalLayout.addWidget(self.checkBox_4)
+        self.verticalLayout.addWidget(self.checkBox_1080p)
 
-        self.checkBox_7 = QCheckBox(self.verticalLayoutWidget)
-        self.checkBox_7.setObjectName(u"checkBox_7")
+        self.checkBox_1440p = QCheckBox(self.verticalLayoutWidget)
+        self.checkBox_1440p.setObjectName(u"checkBox_1440p")
 
-        self.verticalLayout.addWidget(self.checkBox_7)
+        self.verticalLayout.addWidget(self.checkBox_1440p)
 
-        self.checkBox_8 = QCheckBox(self.verticalLayoutWidget)
-        self.checkBox_8.setObjectName(u"checkBox_8")
+        self.checkBox_1536p = QCheckBox(self.verticalLayoutWidget)
+        self.checkBox_1536p.setObjectName(u"checkBox_1536p")
 
-        self.verticalLayout.addWidget(self.checkBox_8)
+        self.verticalLayout.addWidget(self.checkBox_1536p)
 
-        self.checkBox_9 = QCheckBox(self.verticalLayoutWidget)
-        self.checkBox_9.setObjectName(u"checkBox_9")
+        self.checkBox_2160p = QCheckBox(self.verticalLayoutWidget)
+        self.checkBox_2160p.setObjectName(u"checkBox_2160p")
 
-        self.verticalLayout.addWidget(self.checkBox_9)
+        self.verticalLayout.addWidget(self.checkBox_2160p)
 
-        self.checkBox_6 = QCheckBox(self.verticalLayoutWidget)
-        self.checkBox_6.setObjectName(u"checkBox_6")
+        self.checkBox_3072p = QCheckBox(self.verticalLayoutWidget)
+        self.checkBox_3072p.setObjectName(u"checkBox_3072p")
 
-        self.verticalLayout.addWidget(self.checkBox_6)
+        self.verticalLayout.addWidget(self.checkBox_3072p)
 
         self.verticalLayoutWidget_2 = QWidget(Dialog)
         self.verticalLayoutWidget_2.setObjectName(u"verticalLayoutWidget_2")
@@ -161,21 +161,26 @@ class Ui_Dialog(object):
         self.verticalLayout_2 = QVBoxLayout(self.verticalLayoutWidget_2)
         self.verticalLayout_2.setObjectName(u"verticalLayout_2")
         self.verticalLayout_2.setContentsMargins(0, 0, 0, 0)
-        self.checkBox_3 = QCheckBox(self.verticalLayoutWidget_2)
-        self.checkBox_3.setObjectName(u"checkBox_3")
+        self.checkBox_5hz = QCheckBox(self.verticalLayoutWidget_2)
+        self.checkBox_5hz.setObjectName(u"checkBox_5hz")
 
-        self.verticalLayout_2.addWidget(self.checkBox_3)
+        self.verticalLayout_2.addWidget(self.checkBox_5hz)
 
-        self.checkBox_2 = QCheckBox(self.verticalLayoutWidget_2)
-        self.checkBox_2.setObjectName(u"checkBox_2")
+        self.checkBox_15hz = QCheckBox(self.verticalLayoutWidget_2)
+        self.checkBox_15hz.setObjectName(u"checkBox_15hz")
 
-        self.verticalLayout_2.addWidget(self.checkBox_2)
+        self.verticalLayout_2.addWidget(self.checkBox_15hz)
 
-        self.checkBox = QCheckBox(self.verticalLayoutWidget_2)
-        self.checkBox.setObjectName(u"checkBox")
+        self.checkBox_30hz = QCheckBox(self.verticalLayoutWidget_2)
+        self.checkBox_30hz.setObjectName(u"checkBox_30hz")
 
-        self.verticalLayout_2.addWidget(self.checkBox)
+        self.verticalLayout_2.addWidget(self.checkBox_30hz)
 
+        self.spinBox_preview_interval = QSpinBox(Dialog)
+        self.spinBox_preview_interval.setObjectName(u"spinBox_preview_interval")
+        self.spinBox_preview_interval.setGeometry(QRect(340, 100, 88, 24))
+        self.spinBox_preview_interval.setMinimum(5)
+        self.spinBox_preview_interval.setSingleStep(5)
 
         self.retranslateUi(Dialog)
 
@@ -194,14 +199,14 @@ class Ui_Dialog(object):
         self.label_4.setText(QCoreApplication.translate("Dialog", u"<html><head/><body><p><span style=\" font-size:14pt; font-weight:700;\">Mark:</span></p></body></html>", None))
         self.timeText.setText(QCoreApplication.translate("Dialog", u"00:00", None))
         self.dateText.setText(QCoreApplication.translate("Dialog", u"2025-01-05 13:24", None))
-        self.checkBox_5.setText(QCoreApplication.translate("Dialog", u"720p", None))
-        self.checkBox_4.setText(QCoreApplication.translate("Dialog", u"1080p", None))
-        self.checkBox_7.setText(QCoreApplication.translate("Dialog", u"1440p", None))
-        self.checkBox_8.setText(QCoreApplication.translate("Dialog", u"1536p", None))
-        self.checkBox_9.setText(QCoreApplication.translate("Dialog", u"2160p", None))
-        self.checkBox_6.setText(QCoreApplication.translate("Dialog", u"3072p", None))
-        self.checkBox_3.setText(QCoreApplication.translate("Dialog", u"5hz", None))
-        self.checkBox_2.setText(QCoreApplication.translate("Dialog", u"15hz", None))
-        self.checkBox.setText(QCoreApplication.translate("Dialog", u"30hz", None))
+        self.checkBox_720p.setText(QCoreApplication.translate("Dialog", u"720p", None))
+        self.checkBox_1080p.setText(QCoreApplication.translate("Dialog", u"1080p", None))
+        self.checkBox_1440p.setText(QCoreApplication.translate("Dialog", u"1440p", None))
+        self.checkBox_1536p.setText(QCoreApplication.translate("Dialog", u"1536p", None))
+        self.checkBox_2160p.setText(QCoreApplication.translate("Dialog", u"2160p", None))
+        self.checkBox_3072p.setText(QCoreApplication.translate("Dialog", u"3072p", None))
+        self.checkBox_5hz.setText(QCoreApplication.translate("Dialog", u"5hz", None))
+        self.checkBox_15hz.setText(QCoreApplication.translate("Dialog", u"15hz", None))
+        self.checkBox_30hz.setText(QCoreApplication.translate("Dialog", u"30hz", None))
     # retranslateUi
 

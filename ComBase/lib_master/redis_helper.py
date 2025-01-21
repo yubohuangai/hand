@@ -77,3 +77,41 @@ class RedisHelper:
     
     def set_master_time(self, time):
         self.redis.set('master_time', time)
+
+    def send_resolution(self, resolution):
+        self.redis.set('resolution', resolution)
+
+    def send_fps(self, fps):
+        self.redis.set('fps', fps)
+
+    def de_queue_ls(self, queue_name):
+        redis_keys = self.redis.keys(f'*{queue_name}*')
+        redis_keys = [key.decode('utf-8') for key in redis_keys]
+        redis_keys = natsorted(redis_keys)
+        data_ls = []
+        for redis_key in redis_keys:
+            data_pkl = self.redis.lpop(redis_key)
+            if data_pkl is not None and data_pkl != b'':
+                data = pickle.loads(data_pkl)
+            else:
+                data = None
+            data_ls.append(data)
+        return data_ls
+        
+    def len_queue_ls(self, queue_name):
+        redis_keys = self.redis.keys(f'*{queue_name}*')
+
+        len_ls = []
+        for redis_key in redis_keys:
+            l = self.redis.llen(redis_key.decode('utf-8'))
+            len_ls.append(self.redis.llen(redis_key.decode('utf-8')))
+        return len_ls
+    
+    def clear_queue(self, queue_name):
+        redis_keys = self.redis.keys(f'*{queue_name}*')
+        for redis_key in redis_keys:
+            self.redis.delete(redis_key.decode('utf-8'))
+    
+    def send_preview_interval(self, interval):
+        self.redis.set('preview_interval', interval)
+
