@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 
 ################################################################################
-## Form generated from reading UI file 'untitledMhbEJn.ui'
+## Form generated from reading UI file 'untitledHzjncw.ui'
 ##
 ## Created by: Qt User Interface Compiler version 6.8.1
 ##
@@ -33,7 +33,7 @@ class Ui_Dialog(object):
         Dialog.setMaximumSize(QSize(540, 720))
         self.dirnameText = QPlainTextEdit(Dialog)
         self.dirnameText.setObjectName(u"dirnameText")
-        self.dirnameText.setGeometry(QRect(130, 50, 291, 31))
+        self.dirnameText.setGeometry(QRect(130, 50, 211, 31))
         self.label_2 = QLabel(Dialog)
         self.label_2.setObjectName(u"label_2")
         self.label_2.setGeometry(QRect(40, 50, 81, 31))
@@ -84,7 +84,7 @@ class Ui_Dialog(object):
         self.label_4.setAlignment(Qt.AlignmentFlag.AlignRight|Qt.AlignmentFlag.AlignTrailing|Qt.AlignmentFlag.AlignVCenter)
         self.markText = QPlainTextEdit(Dialog)
         self.markText.setObjectName(u"markText")
-        self.markText.setGeometry(QRect(130, 90, 191, 31))
+        self.markText.setGeometry(QRect(130, 90, 211, 31))
         self.timeText = QLabel(Dialog)
         self.timeText.setObjectName(u"timeText")
         self.timeText.setGeometry(QRect(320, 10, 121, 31))
@@ -176,11 +176,40 @@ class Ui_Dialog(object):
 
         self.verticalLayout_2.addWidget(self.checkBox_30hz)
 
-        self.spinBox_preview_interval = QSpinBox(Dialog)
+        self.verticalLayoutWidget_3 = QWidget(Dialog)
+        self.verticalLayoutWidget_3.setObjectName(u"verticalLayoutWidget_3")
+        self.verticalLayoutWidget_3.setGeometry(QRect(354, 48, 61, 81))
+        self.verticalLayout_3 = QVBoxLayout(self.verticalLayoutWidget_3)
+        self.verticalLayout_3.setObjectName(u"verticalLayout_3")
+        self.verticalLayout_3.setContentsMargins(0, 0, 0, 0)
+        self.label_3 = QLabel(self.verticalLayoutWidget_3)
+        self.label_3.setObjectName(u"label_3")
+        self.label_3.setAlignment(Qt.AlignmentFlag.AlignCenter)
+
+        self.verticalLayout_3.addWidget(self.label_3)
+
+        self.spinBox_num_k4a = QSpinBox(self.verticalLayoutWidget_3)
+        self.spinBox_num_k4a.setObjectName(u"spinBox_num_k4a")
+        self.spinBox_num_k4a.setMinimum(1)
+        self.spinBox_num_k4a.setMaximum(10)
+        self.spinBox_num_k4a.setSingleStep(1)
+        self.spinBox_num_k4a.setValue(2)
+
+        self.verticalLayout_3.addWidget(self.spinBox_num_k4a)
+
+        self.label = QLabel(self.verticalLayoutWidget_3)
+        self.label.setObjectName(u"label")
+        self.label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+
+        self.verticalLayout_3.addWidget(self.label)
+
+        self.spinBox_preview_interval = QSpinBox(self.verticalLayoutWidget_3)
         self.spinBox_preview_interval.setObjectName(u"spinBox_preview_interval")
-        self.spinBox_preview_interval.setGeometry(QRect(340, 100, 88, 24))
         self.spinBox_preview_interval.setMinimum(5)
         self.spinBox_preview_interval.setSingleStep(5)
+
+        self.verticalLayout_3.addWidget(self.spinBox_preview_interval)
+
 
         self.retranslateUi(Dialog)
 
@@ -208,5 +237,7 @@ class Ui_Dialog(object):
         self.checkBox_5hz.setText(QCoreApplication.translate("Dialog", u"5hz", None))
         self.checkBox_15hz.setText(QCoreApplication.translate("Dialog", u"15hz", None))
         self.checkBox_30hz.setText(QCoreApplication.translate("Dialog", u"30hz", None))
+        self.label_3.setText(QCoreApplication.translate("Dialog", u"Num K4A", None))
+        self.label.setText(QCoreApplication.translate("Dialog", u"Preview ", None))
     # retranslateUi
 

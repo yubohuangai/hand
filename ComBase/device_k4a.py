@@ -21,7 +21,7 @@ from lib_device.compress import compress_rgb, compress_depth
 
 parser = argparse.ArgumentParser()
 parser.add_argument('--device_id', type=int, default=0)
-parser.add_argument('--root_dir', type=str, default='.\data_device')
+parser.add_argument('--root_dir', type=str, default=r'.\data_device')
 parser.add_argument('--redis_ip', type=str, default='142.244.62.123')
 parser.add_argument('--redis_port', type=int, default=6379)
 parser.add_argument('--redis_password', type=str, default='jzhou32')

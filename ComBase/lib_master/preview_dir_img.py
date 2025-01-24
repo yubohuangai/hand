@@ -45,7 +45,7 @@ def preview_images(image_folder, window_name='Image Preview'):
         nonlocal current_index
         nonlocal image_files
         image_files = natsort.natsorted(glob.glob(os.path.join(image_folder, '*.[pjP][npP][gG]*')))
-        
+
         if event == cv2.EVENT_MOUSEWHEEL:
             if flags > 0:  # Scroll up, previous image
                 current_index = (current_index - 1) % len(image_files)
@@ -69,7 +69,7 @@ def preview_images(image_folder, window_name='Image Preview'):
     
     while True:
         key = cv2.waitKey(1) & 0xFF
-        if key == ord('q'):  # Press Q to exit
+        if key == ord('q') or key == ord('Q'):  # Press Q to exit
             break
     
     cv2.destroyWindow(window_name)

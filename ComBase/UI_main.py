@@ -53,8 +53,9 @@ class SharedValue:
         self.preview_dir = None
         self.compress_start_time = time.time()
         self.compress_temp_wait = True
+        self.num_k4a = 2
 
-        self.max_k4a_num = 1
+
 SV = SharedValue()
 
 
@@ -206,10 +207,15 @@ class MainApp(PySide6.QtWidgets.QDialog, Ui_Dialog):
 
     def setup_spinbox(self):
         self.spinBox_preview_interval.setValue(SV.preview_interval)
+        self.spinBox_num_k4a.setValue(2)
         self.spinBox_preview_interval.valueChanged.connect(self.click_spinbox_preview_interval)
-    
+        self.spinBox_num_k4a.valueChanged.connect(self.click_spinbox_num_k4a)
+
     def click_spinbox_preview_interval(self):
         SV.preview_interval = self.spinBox_preview_interval.value()
+        
+    def click_spinbox_num_k4a(self):
+        SV.num_k4a = self.spinBox_num_k4a.value()
 
     def temporate_disable_button(self, button, time=2000):
         button.setEnabled(False)
@@ -375,13 +381,13 @@ class MainApp(PySide6.QtWidgets.QDialog, Ui_Dialog):
         len_ls = self.redis_helper.len_queue_ls('k4a_rgb')
         len_ls = np.array(len_ls)
 
-        if len(len_ls) > SV.max_k4a_num:
-            SV.max_k4a_num = len(len_ls)
+        if len(len_ls) > SV.num_k4a:
+            SV.num_k4a = len(len_ls)
 
-        if len(len_ls) == SV.max_k4a_num and len_ls.all() > 0:
+        if len(len_ls) == SV.num_k4a and len_ls.all() > 0:
             img_ls = self.redis_helper.de_queue_ls('k4a_rgb')
-            w = int(np.ceil(np.sqrt(len(img_ls))))
-            h = int(np.ceil(len(img_ls) / w))
+            h = int(np.ceil(np.sqrt(len(img_ls))))
+            w = int(np.ceil(len(img_ls) / h))
             img_h, img_w = img_ls[0].shape[:2]
 
             dummy_img = np.zeros((img_h, img_w, 3), dtype=np.uint8)
@@ -409,7 +415,6 @@ class MainApp(PySide6.QtWidgets.QDialog, Ui_Dialog):
         title = f'Replay: {dir_name} (press q to exit)'
         dir_name = os.path.join(args.root_dir, dir_name)
         replay_dir = os.path.join(dir_name, 'preview')
-        
         
         success = preview_images(replay_dir, window_name=title)
         if not success:

@@ -23,13 +23,16 @@ class ChArUcoBoard:
     
     def detect_markers(self, img):
         ch_corners, ch_ids, mk_corners, mk_ids = self.detector.detectBoard(img)
-    
-        ch_3D_points, ch_2D_points = self.board.matchImagePoints(ch_corners, ch_ids)
         
-        if len(ch_3D_points) == 0 or len(ch_2D_points) == 0:
-            return None
+        if ch_corners is None:
+            return None, None, None
+        else:
+            ch_3D_points, ch_2D_points = self.board.matchImagePoints(ch_corners, ch_ids)
         
-        return ch_ids, ch_3D_points, ch_2D_points
+            if len(ch_3D_points) == 0 or len(ch_2D_points) == 0:
+                return None, None, None
+            else:
+                return ch_ids, ch_3D_points, ch_2D_points
     
     def draw_markers(self, img, ch_ids, ch_2D_points):
         img = cv2.aruco.drawDetectedCornersCharuco(img, ch_2D_points, ch_ids, cornerColor=(0, 0, 255))
@@ -69,3 +72,16 @@ if __name__ == "__main__":
     cv2.waitKey(0)
     cv2.destroyAllWindows()
     board.calibrate_camera(ch_3D_points_ls, ch_2D_points_ls)
+
+    """
+    tensor([[ 0.3114, -0.2473, -0.0994,  0.9112],
+            [-0.2908, -0.4846, -0.1564,  0.8117],
+            [ 0.2416,  0.0176, -0.0039,  0.9716],
+            [-0.1644, -0.6754, -0.1717,  0.6994],
+            [ 0.2856,  0.2507,  0.0988,  0.9190]], requires_grad=True)
+    tensor([[ 246.7614,  169.1684,  269.0829],
+            [ 612.7037, -281.3824,  373.7259],
+            [ -26.5135,  226.7919,  299.3629],
+            [ 795.0771, -338.1583,  523.4328],
+            [-213.5227,  145.0266,  293.8064]], requires_grad=True)
+    """

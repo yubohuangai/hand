@@ -13,6 +13,7 @@ class RedisHelper:
         if is_init:
             self.clear_all()
             self.init_redis_keys(num_devices)
+            self.clear_queue('k4a_rgb')
 
     def clear_all(self):
         self.redis.flushall()
@@ -49,7 +50,12 @@ class RedisHelper:
         return status
     
     def get_device_log(self, cmd, device_id):
-        return self.redis.get(f'device_{device_id}_{cmd}_log').decode('utf-8')
+        log = self.redis.get(f'device_{device_id}_{cmd}_log')
+        if log is None or log == b'':
+            log = ''
+        else:
+            log = log.decode('utf-8')
+        return log
     
     def get_device_system_status(self):
         system_status_ls = []

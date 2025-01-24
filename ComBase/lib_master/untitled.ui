@@ -36,7 +36,7 @@
     <rect>
      <x>130</x>
      <y>50</y>
-     <width>291</width>
+     <width>211</width>
      <height>31</height>
     </rect>
    </property>
@@ -142,7 +142,7 @@
     <rect>
      <x>130</x>
      <y>90</y>
-     <width>191</width>
+     <width>211</width>
      <height>31</height>
     </rect>
    </property>
@@ -314,21 +314,63 @@ font: 700 16pt &quot;Segoe UI&quot;;</string>
     </item>
    </layout>
   </widget>
-  <widget class="QSpinBox" name="spinBox_preview_interval">
+  <widget class="QWidget" name="verticalLayoutWidget_3">
    <property name="geometry">
     <rect>
-     <x>340</x>
-     <y>100</y>
-     <width>88</width>
-     <height>24</height>
+     <x>354</x>
+     <y>48</y>
+     <width>61</width>
+     <height>81</height>
     </rect>
    </property>
-   <property name="minimum">
-    <number>5</number>
-   </property>
-   <property name="singleStep">
-    <number>5</number>
-   </property>
+   <layout class="QVBoxLayout" name="verticalLayout_3">
+    <item>
+     <widget class="QLabel" name="label_3">
+      <property name="text">
+       <string>Num K4A</string>
+      </property>
+      <property name="alignment">
+       <set>Qt::AlignmentFlag::AlignCenter</set>
+      </property>
+     </widget>
+    </item>
+    <item>
+     <widget class="QSpinBox" name="spinBox_num_k4a">
+      <property name="minimum">
+       <number>1</number>
+      </property>
+      <property name="maximum">
+       <number>10</number>
+      </property>
+      <property name="singleStep">
+       <number>1</number>
+      </property>
+      <property name="value">
+       <number>2</number>
+      </property>
+     </widget>
+    </item>
+    <item>
+     <widget class="QLabel" name="label">
+      <property name="text">
+       <string>Preview </string>
+      </property>
+      <property name="alignment">
+       <set>Qt::AlignmentFlag::AlignCenter</set>
+      </property>
+     </widget>
+    </item>
+    <item>
+     <widget class="QSpinBox" name="spinBox_preview_interval">
+      <property name="minimum">
+       <number>5</number>
+      </property>
+      <property name="singleStep">
+       <number>5</number>
+      </property>
+     </widget>
+    </item>
+   </layout>
   </widget>
  </widget>
  <resources/>
