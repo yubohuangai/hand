@@ -55,7 +55,7 @@ class ChArUcoBoard:
 if __name__ == "__main__":
     board = ChArUcoBoard((5, 7), 40*5, 28*5, (210*5, 297*5))
     img = board.generate_image()
-    cv2.imwrite("../charuco.png", img)
+    cv2.imwrite("../charuco_9x6.png", img)
     cv2.imshow("img", img[::2, ::2])
     cv2.waitKey(0)
     cv2.destroyAllWindows()

@@ -27,6 +27,7 @@
 *.m4a
 *.m4v
 *.ogg
+*.bag
 
 **/data
 **/data*

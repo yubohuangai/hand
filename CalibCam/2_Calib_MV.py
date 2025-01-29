@@ -10,7 +10,6 @@ import os
 from tqdm import tqdm
 np.set_printoptions(suppress=True, precision=4)
 
-from lib.camera_info import AZURE_KINECT
 from lib.ChArUco_utils import ChArUcoBoard
 from lib.camera_transf import CamTransfRt
 
@@ -64,7 +63,7 @@ def clean_data_ls(data_ls):
     return clean_data_ls, valid_mask
 
 
-def initial_process(data_ls):
+def initial_process(data_ls, intrinsic_ls):
     num_camera = len(data_ls)
     num_frame = len(data_ls[0])
 
@@ -83,9 +82,8 @@ def initial_process(data_ls):
                 valid_camera_id_ls.append(j)
 
                 device_serial = device_serial_ls[j]
-                intrinsic = AZURE_KINECT[device_serial]['1080P']['INTRINSIC']
-                distortion = AZURE_KINECT[device_serial]['1080P']['DISTORTION']
-                distortion = np.zeros_like(distortion)
+                intrinsic = intrinsic_ls[device_serial]
+                distortion = np.zeros(5)
                 flag, _rvec, _tvec = cv2.solvePnP(data_ls[j][i][3], data_ls[j][i][2], intrinsic, distortion)
                 # flag, _rvec, _tvec, inliers = cv2.solvePnPRansac(data_ls[j][i][3], data_ls[j][i][2], intrinsic, distortion)
 
@@ -175,76 +173,11 @@ def initial_process(data_ls):
     return initial_Rt_dt, data_ls, frame_shared_pt_id_ls, max_point_num
 
 
-def validate_qualitative(initial_Rt_dt, 
-             data_ls, 
-             frame_shared_pt_id_ls, 
-             device_transition_path=[0, 1, 2, 3, 4, 5]):
-    
-    assert len(device_transition_path) > 1
-    transition_Rt_dt = np.eye(4)
-    for i in range(len(device_transition_path) - 1):
-        j = i + 1
-        n = device_transition_path[i]
-        m = device_transition_path[j]
-        transition_Rt_dt = transition_Rt_dt @ initial_Rt_dt[(n, m)]
-
-    src_id = device_transition_path[0]
-    dst_id = device_transition_path[-1]
-
-    error_ls = []
-    for i in range(len(data_ls[0])):
-        src_data = data_ls[src_id][i]
-        dst_data = data_ls[dst_id][i]
-        
-        # aligned the src and dst data
-        shared_pt_id_ls = frame_shared_pt_id_ls[i]
-        index = (src_id, dst_id)
-        if index in shared_pt_id_ls:
-            src_ordered_id, dst_ordered_id = shared_pt_id_ls[index]
-            src_ordered = src_data[0][src_ordered_id]
-            dst_ordered = dst_data[0][dst_ordered_id]
-
-            src_phy_3d = src_data[3][src_ordered_id]
-            src_img_2d = src_data[2][src_ordered_id]
-
-            dst_phy_3d = dst_data[3][dst_ordered_id]
-            dst_img_2d = dst_data[2][dst_ordered_id]
-
-            src_w2c_rvec = src_data[4].squeeze()
-            src_w2c_tvec = src_data[5].squeeze()
-            src_w2c_rmat = R.from_rotvec(src_w2c_rvec).as_matrix()
-            src_w2c_Rt = np.concatenate([src_w2c_rmat, src_w2c_tvec[:, None]], axis=1)
-            src_cam_3d = src_phy_3d[:, 0] @ src_w2c_Rt[:3, :3].T + src_w2c_Rt[:3, 3]
-
-            dst_w2c_rvec = dst_data[4].squeeze()
-            dst_w2c_tvec = dst_data[5].squeeze()
-            dst_w2c_rmat = R.from_rotvec(dst_w2c_rvec).as_matrix()
-            dst_w2c_Rt = np.concatenate([dst_w2c_rmat, dst_w2c_tvec[:, None]], axis=1)
-            dst_cam_3d = dst_phy_3d[:, 0] @ dst_w2c_Rt[:3, :3].T + dst_w2c_Rt[:3, 3]
-
-            s2d_cam_3d = src_cam_3d @ transition_Rt_dt[:3, :3].T + transition_Rt_dt[:3, 3]
-
-            rvec = np.zeros(3)
-            tvec = np.zeros(3)
-            intrinsic = AZURE_KINECT[device_serial_ls[dst_id]]['1080P']['INTRINSIC']
-            s2d_cam_2d = s2d_cam_3d @ intrinsic.T
-            s2d_cam_2d = s2d_cam_2d[:, :2] / s2d_cam_2d[:, 2:3]
-            s2d_cam_2d = s2d_cam_2d.squeeze()
-            dst_img_2d = dst_img_2d.squeeze()
-            error = np.linalg.norm(s2d_cam_2d - dst_img_2d, axis=1)
-            error_ls.append(error)
-    
-    if len(error_ls) > 0:
-        error_ls = np.concatenate(error_ls, axis=0)
-        return error_ls.mean(), error_ls.std()
-    else:
-        return None, None
-
-
 def optimize_Rt(
     initial_Rt_dt, 
     data_ls, 
     frame_shared_pt_id_ls, 
+    intrinsic_ls,
     epoch_num=1000,
     accumulate_num=200,
 ):
@@ -295,7 +228,7 @@ def optimize_Rt(
 
     intrinsic = []
     for device_serial in device_serial_ls:
-        intrinsic.append(AZURE_KINECT[device_serial]['1080P']['INTRINSIC'])
+        intrinsic.append(intrinsic_ls[device_serial])
     intrinsic = torch.from_numpy(np.array(intrinsic)).to(torch.float32)
 
     optimizer = torch.optim.AdamW(
@@ -304,6 +237,8 @@ def optimize_Rt(
             {'params': cam_t, 'lr': 1e-3},
             {'params': w2c_R_quat, 'lr':1e-4},
             {'params': w2c_t, 'lr': 1e-2},
+            # {'params': w2c_R_quat, 'lr':0},
+            # {'params': w2c_t, 'lr': 0},
         ], 
         weight_decay=1e-4, 
         betas=(0.9, 0.999)
@@ -311,6 +246,8 @@ def optimize_Rt(
 
     milestone = [12, 24, 36]
     scheduler = torch.optim.lr_scheduler.MultiStepLR(optimizer, milestones=milestone, gamma=0.3)
+    
+    validation(cam_Rt, w2c_R_quat, w2c_t, data_ls, frame_shared_pt_id_ls, intrinsic)
 
     for epoch in range(epoch_num):
         random_index = np.arange(num_frame)
@@ -399,13 +336,102 @@ def optimize_Rt(
         print(cam_Rt.cam_t)
         scheduler.step()
 
-        # if epoch == 2:
-        #     optimizer.param_groups[2]['lr'] = 1e-6
-        #     optimizer.param_groups[3]['lr'] = 1e-3
+        if epoch % 3 == 0:
+            validation(cam_Rt, w2c_R_quat, w2c_t, data_ls, frame_shared_pt_id_ls, intrinsic)
+
+@torch.no_grad()
+def validation(cam_Rt, w2c_R_quat, w2c_t, data_ls, frame_shared_pt_id_ls, intrinsic):
+    num_camera = len(data_ls)
+    num_frame = len(data_ls[0])
+
+    data_index = np.arange(num_frame)
+    bar = tqdm(data_index, desc=f'validation')
+    iter_num = 0
+    loss_reproj = [[[] for _ in range(num_camera)] for _ in range(num_camera)]
+    loss_proj = [[] for _ in range(num_camera)]
+    for i in bar:
+        data_i = [data_ls[j][i] for j in range(len(data_ls))]
+        # data_i = [cam_data, ...]
+        # cam_data = [id, ori_3d, img_2d, phy_3d, rvec, tvec]
+
+        shared_pt_id_dt = frame_shared_pt_id_ls[i]
+        # {(n, m): (n_ordered_id, m_ordered_id)}
+
+        error_reproj = []
+        error_proj = []
+        
+        for n in range(num_camera):
+            for m in range(n+1, num_camera):
+                if (n, m) in shared_pt_id_dt:
+                    n_ordered_id, m_ordered_id = shared_pt_id_dt[(n, m)]
+                    n_2d = data_i[n][2][n_ordered_id]
+                    n_w2c_Rvec = w2c_R_quat[i, n]
+                    n_w2c_tvec = w2c_t[i, n]
+                    n_w2c_Rmat = roma.unitquat_to_rotmat(n_w2c_Rvec)
+                    n_w2c_Rt = torch.cat([n_w2c_Rmat, n_w2c_tvec[:, None]], dim=1)
+                    n_phy_3d = data_i[n][3][n_ordered_id]
+                    n_cam_3d = n_phy_3d @ n_w2c_Rt[:3, :3].T + n_w2c_Rt[:3, 3]
+
+                    m_2d = data_i[m][2][m_ordered_id]
+                    m_w2c_Rvec = w2c_R_quat[i, m]
+                    m_w2c_tvec = w2c_t[i, m]
+                    m_w2c_Rmat = roma.unitquat_to_rotmat(m_w2c_Rvec)
+                    m_w2c_Rt = torch.cat([m_w2c_Rmat, m_w2c_tvec[:, None]], dim=1)
+                    m_phy_3d = data_i[m][3][m_ordered_id]
+                    m_cam_3d = m_phy_3d @ m_w2c_Rt[:3, :3].T + m_w2c_Rt[:3, 3]
+
+                    n2m_Rt = cam_Rt.get_n2m_Rt(n, m)
+                    m2n_Rt = cam_Rt.get_n2m_Rt(m, n)
+
+                    n2m_cam_3d = n_cam_3d @ n2m_Rt[:3, :3].T + n2m_Rt[:3, 3]
+                    m2n_cam_3d = m_cam_3d @ m2n_Rt[:3, :3].T + m2n_Rt[:3, 3]
+
+                    n2m_cam_2d = n2m_cam_3d @ intrinsic[m].T
+                    n2m_cam_2d = n2m_cam_2d[:, :2] / n2m_cam_2d[:, 2:3]
+
+                    m2n_cam_2d = m2n_cam_3d @ intrinsic[n].T
+                    m2n_cam_2d = m2n_cam_2d[:, :2] / m2n_cam_2d[:, 2:3]
+
+                    n2m_error = torch.linalg.norm(n2m_cam_2d - m_2d, axis=1)
+                    m2n_error = torch.linalg.norm(m2n_cam_2d - n_2d, axis=1)
+                    loss_reproj[n][m].append(n2m_error)
+                    loss_reproj[m][n].append(m2n_error)
+
+                    m_proj_2d = m_cam_3d @ intrinsic[m].T
+                    m_proj_2d = m_proj_2d[:, :2] / m_proj_2d[:, 2:3]
+                    n_proj_2d = n_cam_3d @ intrinsic[n].T
+                    n_proj_2d = n_proj_2d[:, :2] / n_proj_2d[:, 2:3]
+                    m_proj_error = torch.linalg.norm(m_proj_2d - m_2d, axis=1)
+                    n_proj_error = torch.linalg.norm(n_proj_2d - n_2d, axis=1)
+                    loss_proj[n].append(n_proj_error)
+                    loss_proj[m].append(m_proj_error)
+        
+    for n in range(num_camera):
+        for m in range(num_camera):
+            if len(loss_reproj[n][m]) == 0:
+                loss_reproj[n][m] = 0
+            else:
+                loss_reproj[n][m] = torch.cat(loss_reproj[n][m], axis=0)
+                loss_reproj[n][m] = loss_reproj[n][m].mean()
+
+        if len(loss_proj[n]) == 0:
+            loss_proj[n] = 0
+        else:
+            loss_proj[n] = torch.cat(loss_proj[n], axis=0)
+            loss_proj[n] = loss_proj[n].mean()
+
+    loss_reproj = torch.tensor(loss_reproj).numpy()
+    loss_proj = torch.tensor(loss_proj).numpy()
+
+    print("cross-camera reprojection error:")
+    print(loss_reproj)
+    print("camera projection error:")
+    print(loss_proj)
 
 
 if __name__ == '__main__':
     root_dir = r'C:\JunZhou\code\HandForceCollection\CalibCam\data\Calib_MV'
+
     data_path_ls = [
         r'000757214012\2025-01-21_10-18-30.pkl',
         r'001512595012\2025-01-21_10-18-30.pkl',
@@ -414,9 +440,9 @@ if __name__ == '__main__':
         r'000050215012\2025-01-21_10-17-57.pkl',
         r'000619514412\2025-01-21_10-17-57.pkl',
     ]
-
     data_path_ls = [os.path.join(root_dir, data_path) for data_path in data_path_ls]
 
+    # region [Intrinsic & Distortion]
     device_serial_ls = []
     for data_path in data_path_ls:
         serial = data_path.split('\\')[-2]
@@ -425,6 +451,14 @@ if __name__ == '__main__':
     initial_data_path = os.path.join(root_dir, 'initial_data.pkl')
     is_load_initial_data = os.path.exists(initial_data_path)
 
+    from lib.camera_info import AZURE_KINECT
+    intrinsic_ls = {}
+    for device_serial in device_serial_ls:
+        intrinsic_ls[device_serial] = AZURE_KINECT[device_serial]['1080P']['INTRINSIC']
+    # endregion [Intrinsic]
+
+
+    # region [load 2D & 3D points]
     if is_load_initial_data:
         with open(initial_data_path, 'rb') as f:
             initial_Rt_dt, data_ls, frame_shared_pt_id_ls, max_point_num = pickle.load(f)
@@ -444,15 +478,23 @@ if __name__ == '__main__':
         tmp_initial_data = [initial_Rt_dt, data_ls, frame_shared_pt_id_ls, max_point_num]
         with open(initial_data_path, 'wb') as f:
             pickle.dump(tmp_initial_data, f)
+    # endregion [load 2D & 3D points]
 
-    # error_mean, error_std = validate_qualitative(
-    #     initial_Rt_dt, 
-    #     data_ls, 
-    #     frame_shared_pt_id_ls, 
-    #     device_transition_path=[1, 3], 
-    # )
-    # print('validate qualitative done')
-    # print('validation error mean :', error_mean, 'std: ', error_std)
+    optimize_Rt(
+        initial_Rt_dt, 
+        data_ls, 
+        frame_shared_pt_id_ls, 
+        intrinsic_ls,
+        epoch_num=1000,
+        accumulate_num=200,
+    )
 
-    optimize_Rt(initial_Rt_dt, data_ls, frame_shared_pt_id_ls)
+    # [[0.     0.5568 1.2585 0.753  0.     0.    ]
+    # [0.6765 0.     1.3237 0.7    1.3001 0.5391]
+    # [1.5475 1.5243 0.     0.5501 0.7661 0.6048]
+    # [1.2969 1.2318 0.748  0.     0.7835 0.5443]
+    # [0.     1.778  0.8784 0.6474 0.     0.52  ]
+    # [0.     0.7297 0.6845 0.5141 0.8011 0.    ]]
+    # camera projection error:
+    # [0.6667 0.559  0.5299 0.4058 0.6817 0.4475]
 

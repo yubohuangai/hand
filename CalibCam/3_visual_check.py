@@ -56,6 +56,17 @@ def viz_cam_transf(video_path_ls, device_serial_ls, cam_transf, viz_video_idx=3,
                 img_i = frame_i.to_ndarray(format='rgb24')
                 img_i = cv2.cvtColor(img_i, cv2.COLOR_RGB2BGR)
                 img_i = cv2.undistort(img_i, intrinsic_ls[i], distortion_ls[i])
+                if i == viz_video_idx:
+                    viz_img = img_i
+                    if is_create_video:
+                        output_container = av.open(save_path, mode="w")
+                        output_rgb_stream = output_container.add_stream("h264", rate=30)
+                        output_rgb_stream.width = img_i.shape[1]
+                        output_rgb_stream.height = img_i.shape[0]
+                        output_rgb_stream.pix_fmt = "yuv420p"
+                        output_rgb_stream.options = {"crf": "16"}
+                        is_create_video = False
+
                 ch_ids, ori_ch_3D_points, ch_2D_points, phy_ch_3D_points = detect_aruco_chboard(img_i)
                 if ch_ids is not None:
                     distortion = np.zeros_like(distortion_ls[i])
@@ -83,17 +94,8 @@ def viz_cam_transf(video_path_ls, device_serial_ls, cam_transf, viz_video_idx=3,
                             cam_i2v_pt2d = cam_i2v_pt2d[:, :2] / cam_i2v_pt2d[:, 2:3]
                             pts_2d_ls.append(cam_i2v_pt2d)
                         else:
-                            viz_img = img_i
                             pts_2d_ls.append(ch_2D_points)
 
-                            if is_create_video:
-                                output_container = av.open(save_path, mode="w")
-                                output_rgb_stream = output_container.add_stream("h264", rate=30)
-                                output_rgb_stream.width = img_i.shape[1]
-                                output_rgb_stream.height = img_i.shape[0]
-                                output_rgb_stream.pix_fmt = "yuv420p"
-                                output_rgb_stream.options = {"crf": "16"}
-                                is_create_video = False
                     else:
                         pts_2d_ls.append([])
                 else:
@@ -147,6 +149,20 @@ if __name__ == '__main__':
         [ 795.0771, -338.1583,  523.4328],
         [-213.5233,  145.0266,  293.8071]
     ]).numpy()
+    cam_R = np.array([
+        [ 0.3115, -0.2467, -0.0993,  0.9116],
+        [-0.2891, -0.4849, -0.1578,  0.8114],
+        [ 0.2413,  0.0172, -0.0034,  0.9723],
+        [-0.1634, -0.6752, -0.1719,  0.6986],
+        [ 0.2845,  0.2498,  0.0979,  0.9193]
+    ])
+    cam_t = np.array([
+        [ 246.5281,  169.4384,  269.4589],
+        [ 612.7301, -281.2508,  373.4725],
+        [ -26.2571,  227.0212,  299.0391],
+        [ 795.1174, -338.1841,  523.4467],
+        [-213.2548,  145.1228,  293.5271]
+    ])
     cam_transf = CamTransfRt(cam_R, cam_t)
 
-    viz_cam_transf(video_path_ls, device_serial_ls, cam_transf, viz_video_idx=3, save_path="viz_cam_transf_all_to_3.mp4")
+    viz_cam_transf(video_path_ls, device_serial_ls, cam_transf, viz_video_idx=3, save_path="viz_cam_transf_all_to_3_fix.mp4")

@@ -5,7 +5,6 @@ import pickle
 import tqdm
 
 from lib.ChArUco_utils import ChArUcoBoard
-from lib.camera_info import AZURE_KINECT
 
 ori_square_size = 40 * 5
 ori_marker_size = 28 * 5
@@ -70,6 +69,8 @@ if __name__ == '__main__':
         r'C:\JunZhou\code\HandForceCollection\CalibCam\data\Calib_MV\001512595012\2025-01-21_10-18-30.mp4',
     ]
 
+    from lib.camera_info import AZURE_KINECT
+    
     for video_path in video_path_ls:
         save_path = video_path.replace('.mp4', '.pkl')
         device_serial = video_path.split('\\')[-2]
