@@ -12,7 +12,7 @@ class RealSenseRecorder:
 
     def record(self, output_file='output.bag'):
         if self.is_recording:
-            print("已经在录制中...")
+            print("RealSense is already recording.")
             return
 
         # 配置RealSense管道
@@ -31,7 +31,7 @@ class RealSenseRecorder:
         # 开始串流
         self.pipeline.start(config)
         self.is_recording = True
-        print(f"开始录制到 {output_file}...")
+        print(f"RealSense is recording to {output_file}")
 
         try:
             while self.is_recording:
@@ -42,13 +42,13 @@ class RealSenseRecorder:
 
     def stop(self):
         if not self.is_recording:
-            print("没有正在进行的录制...")
+            print("RealSense is not recording.")
             return
 
         self.is_recording = False
         if self.pipeline:
             self.pipeline.stop()
-            print("录制已停止")
+            print("RealSense recording is stopped")
 
 if __name__ == '__main__':      
     # 使用示例:

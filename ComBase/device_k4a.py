@@ -17,7 +17,7 @@ import shutil
 from lib_device.redis_helper import RedisHelper
 from lib_device.launch_k4a import CmdWindowController
 from lib_device.device import device_dict
-from lib_device.compress import compress_rgb, compress_depth
+from ComBase.lib_device.compress_k4a import compress_rgb, compress_depth
 
 parser = argparse.ArgumentParser()
 parser.add_argument('--device_id', type=int, default=0)
@@ -52,19 +52,20 @@ class DeviceMain:
         )
 
         self.record_sub_thread = None
-        self.replay_sub_process = None
         self.compress_sub_process = None
         self.delete_sub_process = None
         self.system_status = None
         self.has_master = False
 
     def thread_run(self, fn):
-        self.system_thread = threading.Thread(target=fn)
-        self.system_thread.start()
+        th = threading.Thread(target=fn)
+        th.start()
+        return th
 
     def process_run(self, fn):
-        self.system_process = multiprocessing.Process(target=fn)
-        self.system_process.start()
+        ps = multiprocessing.Process(target=fn)
+        ps.start()
+        return ps
 
     def run(self):
         self.is_running = True
@@ -98,8 +99,6 @@ class DeviceMain:
             self.system_status_thread = None
         if self.record_sub_thread is not None:
             self.stop_k4a_cmd()
-        if self.replay_sub_process is not None:
-            self.replay_sub_process.terminate()
         if self.compress_sub_process is not None:
             self.compress_sub_process.terminate() 
         if self.delete_sub_process is not None:
@@ -113,9 +112,6 @@ class DeviceMain:
             if self.record_sub_thread is not None:
                 self.stop_k4a_cmd()
                 self.record_sub_thread = None
-            if self.replay_sub_process is not None:
-                self.replay_sub_process.terminate()
-                self.replay_sub_process = None
             if self.compress_sub_process is not None:
                 self.compress_sub_process.terminate()
                 self.compress_sub_process = None
@@ -133,15 +129,6 @@ class DeviceMain:
                     return
                 
             self.record_sub_thread = self.thread_run(self.launch_k4a_cmd)
-
-        if cmd == 'replay':
-            if self.replay_sub_process is not None:
-                if self.replay_sub_process.is_alive():
-                    self.redis_helper.send_log('replay', 'error', 'replay is already running')
-                    return
-                
-            self.replay_sub_process = multiprocessing.Process(target=replay)
-            self.replay_sub_process.start()
 
         if cmd == 'compress':
             if self.compress_sub_process is not None:
@@ -161,30 +148,10 @@ class DeviceMain:
             self.delete_sub_process = multiprocessing.Process(target=delete)
             self.delete_sub_process.start()
 
-        # if cmd == 'mark':
-        #     if self.mark_sub_process is not None:
-        #         if self.mark_sub_process.is_alive():
-        #             self.redis_helper.send_log('mark', 'error', 'mark is already running')
-        #             return
-            
-        #     print('mark')
-        #     self.mark_sub_process = multiprocessing.Process(target=mark)
-        #     self.mark_sub_process.start()
-
     def stop_cmd(self, cmd):
         if cmd == 'record':
-            print('terminate record')
+            print('stop record')
             self.thread_run(self.stop_k4a_cmd)
-
-        if cmd == 'replay':
-            if self.replay_sub_process is not None:
-                if self.replay_sub_process.is_alive():
-                    self.replay_sub_process.terminate()
-                    self.replay_sub_process = None
-                else:
-                    self.redis_helper.send_log('replay', 'warning', 'replay is not running')
-            else:
-                self.redis_helper.send_log('replay', 'warning', 'replay is not running')
 
         if cmd == 'compress':
             if self.compress_sub_process is not None:
@@ -196,10 +163,6 @@ class DeviceMain:
                     self.redis_helper.send_log('compress', 'warning', 'compress is not running')
             else:
                 self.redis_helper.send_log('compress', 'warning', 'compress is not running')
-
-    def run_thread(self, fn):
-        self.system_thread = threading.Thread(target=fn)
-        self.system_thread.start()
 
     def system_status_check(self):
         self.is_running = True
@@ -295,38 +258,6 @@ class DeviceMain:
             print('record is not running')
             self.redis_helper.send_log('record', 'warning', 'record is not running')
 
-# def record():
-#     redis_helper = RedisHelper(args.device_id)
-#     try:
-#         commands = [
-#             r'.\device_commad\k4a_1.bat',
-#             r'.\device_commad\k4a_0.bat',
-#         ]
-#         dir_name = redis_helper.recv_dir_name()
-#         dir_name = os.path.join(args.root_dir, dir_name)
-#         for i, cmd in enumerate(commands):
-#             dir_name_i = os.path.join(dir_name, str(device_dict[i]), get_current_time()+'.mkv')
-
-
-#         dir_name = redis_helper.recv_dir_name()
-#         dir_name = os.path.join(args.root_dir, dir_name)
-#         print(dir_name)
-#         os.makedirs(dir_name, exist_ok=True)
-#         file_name = os.path.join(dir_name, f'{get_current_time()}.mkv')
-
-#         # simulate record
-#         print(f'record {dir_name}')
-#         os.system(f'touch {file_name}')
-#         time.sleep(1000)
-#         print('record done')
-
-#         redis_helper.update_command('record', 'done')
-#     except Exception as e:
-#         redis_helper.update_command('record', 'error')
-#         redis_helper.send_log('record', 'error', traceback.format_exc())
-#         print(traceback.format_exc())
-#     finally:
-#         redis_helper.close()
 
 
 def compress(is_del_src=args.is_delete_src):
@@ -387,33 +318,7 @@ def compress(is_del_src=args.is_delete_src):
         print(traceback.format_exc())
     finally:
         redis_helper.close()
-        
 
-def replay():
-    redis_helper = RedisHelper(args.device_id)
-    try:
-        dir_name = redis_helper.recv_dir_name()
-        dir_name = os.path.join(args.root_dir, dir_name)
-        search_file_name = os.path.join(dir_name, '*.mp4')
-        file_name = natsort.natsorted(glob.glob(search_file_name))[-1]
-
-        # simulate replay
-        i = 300
-        while i:=i-1:
-            dummy_img = np.random.rand(1080, 1920, 3)
-            dummy_img = cv2.resize(dummy_img, (dummy_img.shape[1]//4, dummy_img.shape[0]//4))
-            dummy_img_pkl = pickle.dumps(dummy_img)
-            redis_helper.send_data(dummy_img_pkl)
-            time.sleep(0.01)
-        print('replay done')
-
-        redis_helper.update_command('replay', 'done')
-    except Exception as e:
-        redis_helper.update_command('replay', 'error')
-        redis_helper.send_log('replay', 'error', traceback.format_exc())
-        print(traceback.format_exc())
-    finally:
-        redis_helper.close()
 
 def delete():
     redis_helper = RedisHelper(args.device_id, 
@@ -438,37 +343,6 @@ def delete():
         print(traceback.format_exc())
     finally:
         redis_helper.close()
-
-
-# def mark():
-#     print('mark')
-#     redis_helper = RedisHelper(args.device_id, 
-#                                redis_ip=args.redis_ip, 
-#                                redis_port=args.redis_port, 
-#                                redis_password=args.redis_password)
-#     try:
-#         dir_name = redis_helper.recv_dir_name()
-#         dir_name = os.path.join(args.root_dir, dir_name)
-        
-#         mark_name = redis_helper.recv_mark_name()
-
-#         for i in range(len(k4a_commands)):
-#             dir_name_i = os.path.join(dir_name, str(device_dict[i]))
-#             pwd = os.getcwd()
-#             dir_name_i = os.path.join(pwd, dir_name_i)
-#             dir_name_i = os.path.join(args.root_dir, dir_name_i)
-#             file_name = os.path.join(dir_name_i, f'{mark_name}')
-#             with open(file_name, 'w') as f:
-#                 ...
-            
-#         print('mark done')
-#         redis_helper.update_command('mark', 'done')
-#     except Exception as e:
-#         redis_helper.update_command('mark', 'error')
-#         redis_helper.send_log('mark', 'error', traceback.format_exc())
-#         print(traceback.format_exc())
-#     finally:
-#         redis_helper.close()
 
 
 if __name__ == '__main__':

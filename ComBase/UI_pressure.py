@@ -28,6 +28,8 @@ class PressureSensor(QMainWindow):
         super().__init__()
         self.ui = Ui_MainWindow()
         self.ui.setupUi(self)
+        self.setWindowTitle("Pressure Sensor")
+        self.setStyleSheet("QMainWindow  {background-color: #D3D3D3; }")
 
         self.id_edit_ls = [getattr(self.ui, f"IdText_{i}") for i in range(0, 32)]
         self.value_edit_ls = [getattr(self.ui, f"ValueText_{i}") for i in range(0, 32)]

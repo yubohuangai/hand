@@ -54,6 +54,7 @@ class SharedValue:
         self.compress_start_time = time.time()
         self.compress_temp_wait = True
         self.num_k4a = 2
+        self.num_rs = 1
 
 
 SV = SharedValue()
@@ -367,7 +368,8 @@ class MainApp(PySide6.QtWidgets.QDialog, Ui_Dialog):
             if SV.compress_temp_wait:
                 time.sleep(1)
                 SV.compress_temp_wait = False
-            self.save_preview_img()
+            self.save_k4a_preview_img()
+            self.save_rs_preview_img()
 
             if is_done_ls.all():
                 self.compress_timer.stop()
@@ -375,17 +377,17 @@ class MainApp(PySide6.QtWidgets.QDialog, Ui_Dialog):
                 SV.is_compressing = False
                 self.preview_counter = 0
                 SV.compress_temp_wait = True
-                self.redis_helper.clear_queue('k4a_rgb')
+                self.redis_helper.clear_queue('pv_rgb')
 
-    def save_preview_img(self):
-        len_ls = self.redis_helper.len_queue_ls('k4a_rgb')
+    def save_k4a_preview_img(self):
+        len_ls = self.redis_helper.len_queue_ls('k4a_pv_rgb')
         len_ls = np.array(len_ls)
 
         if len(len_ls) > SV.num_k4a:
             SV.num_k4a = len(len_ls)
 
         if len(len_ls) == SV.num_k4a and len_ls.all() > 0:
-            img_ls = self.redis_helper.de_queue_ls('k4a_rgb')
+            img_ls = self.redis_helper.de_queue_ls('k4a_pv_rgb')
             h = int(np.ceil(np.sqrt(len(img_ls))))
             w = int(np.ceil(len(img_ls) / h))
             img_h, img_w = img_ls[0].shape[:2]
@@ -403,7 +405,38 @@ class MainApp(PySide6.QtWidgets.QDialog, Ui_Dialog):
                 all_img_ls.append(h_img_ls)
             all_img_ls = np.concatenate(all_img_ls, axis=0)
             all_img_ls = cv2.cvtColor(all_img_ls, cv2.COLOR_RGB2BGR)
-            path = os.path.join(self.preview_dir, f'{self.preview_counter * SV.preview_interval}.png')
+            path = os.path.join(self.preview_dir, f'k4a_{self.preview_counter * SV.preview_interval}.png')
+            cv2.imwrite(path, all_img_ls)
+            cv2.waitKey(1)
+            self.preview_counter += 1
+
+    def save_rs_preview_img(self):
+        len_ls = self.redis_helper.len_queue_ls('rs_pv_rgb')
+        len_ls = np.array(len_ls)
+
+        if len(len_ls) > SV.num_rs:
+            SV.num_rs = len(len_ls)
+
+        if len(len_ls) == SV.num_rs and len_ls.all() > 0:
+            img_ls = self.redis_helper.de_queue_ls('rs_pv_rgb')
+            h = int(np.ceil(np.sqrt(len(img_ls))))
+            w = int(np.ceil(len(img_ls) / h))
+            img_h, img_w = img_ls[0].shape[:2]
+
+            dummy_img = np.zeros((img_h, img_w, 3), dtype=np.uint8)
+            for i in range(w*h - len(img_ls)):
+                img_ls.append(dummy_img)
+
+            all_img_ls = []
+            for i in range(h):
+                h_img_ls = []
+                for j in range(w):
+                    h_img_ls.append(img_ls[i*w+j])
+                h_img_ls = np.concatenate(h_img_ls, axis=1)
+                all_img_ls.append(h_img_ls)
+            all_img_ls = np.concatenate(all_img_ls, axis=0)
+            all_img_ls = cv2.cvtColor(all_img_ls, cv2.COLOR_RGB2BGR)
+            path = os.path.join(self.preview_dir, f'rs_{self.preview_counter * SV.preview_interval}.png')
             cv2.imwrite(path, all_img_ls)
             cv2.waitKey(1)
             self.preview_counter += 1

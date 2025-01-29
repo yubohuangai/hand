@@ -26,7 +26,7 @@ def compress_rgb(video_path, output_path, redis_helper: RedisHelper, camera_id, 
             img = frame.to_image()
             img = np.array(img)
             img = img[::2, ::2, :]
-            redis_helper.en_queue(f'{camera_id}_k4a_rgb', img)
+            redis_helper.en_queue(f'{camera_id}_k4a_pv_rgb', img)
 
         for packet in output_rgb_stream.encode(new_frame):
             output_container.mux(packet)

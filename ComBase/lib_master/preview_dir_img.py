@@ -67,10 +67,13 @@ def preview_images(image_folder, window_name='Image Preview'):
     # Set mouse callback function
     cv2.setMouseCallback(window_name, on_mouse)
     
-    while True:
-        key = cv2.waitKey(1) & 0xFF
-        if key == ord('q') or key == ord('Q'):  # Press Q to exit
-            break
+    try:
+        while True:
+            key = cv2.waitKey(1) & 0xFF
+            if key == ord('q') or key == ord('Q') or key == 27:  # Press Q or close to exit
+                break
+    except cv2.error:
+        pass
     
     cv2.destroyWindow(window_name)
     return True

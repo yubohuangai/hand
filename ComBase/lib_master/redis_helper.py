@@ -106,7 +106,7 @@ class RedisHelper:
         
     def len_queue_ls(self, queue_name):
         redis_keys = self.redis.keys(f'*{queue_name}*')
-
+        
         len_ls = []
         for redis_key in redis_keys:
             l = self.redis.llen(redis_key.decode('utf-8'))

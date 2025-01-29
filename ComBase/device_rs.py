@@ -10,9 +10,12 @@ import multiprocessing
 import pyrealsense2 as rs
 import shutil
 import traceback
-
+import glob
+import psutil
 
 from lib_device.redis_helper import RedisHelper
+from lib_device.launch_rs import RealSenseRecorder
+from lib_device.compress_rs import compress_rs
 
 parser = argparse.ArgumentParser()
 parser.add_argument('--device_id', type=int, default=0)
@@ -30,135 +33,6 @@ def get_current_time():
     return time.strftime('%Y-%m-%d_%H-%M-%S', time.localtime(time.time()))
 
 
-class QueueHelper:
-    def __init__(self):
-        self.queue = []
-
-    def en_queue(self, item):
-        self.queue.append(item)
-
-    def de_queue(self):
-        if len(self.queue) == 0:
-            return None
-        else:
-            return self.queue.pop(0)
-    
-    def len(self):
-        return len(self.queue)
-    
-
-def depth2channel3(depth_image):
-    img = np.zeros((depth_image.shape[0], depth_image.shape[1], 3), dtype=np.uint8)
-    img[:, :, 0] = (depth_image % 256).astype(np.uint8)
-    img[:, :, 1] = (depth_image // 256).astype(np.uint8)
-    return img
-
-def save_img(img, path, name):
-    cv2.imwrite(os.path.join(path, name), img)
-
-
-class RS_recorder:
-    def __init__(self, rgb_resolution, depth_resolution, fps, output_dir):
-        self.pipeline = rs.pipeline()
-        self.config = rs.config()
-        self.config.enable_stream(rs.stream.color, rgb_resolution[0], rgb_resolution[1], rs.format.rgb8, fps)
-        self.config.enable_stream(rs.stream.depth, depth_resolution[0], depth_resolution[1], rs.format.z16, fps)
-        self.align = rs.align(rs.stream.color)
-        self.pipeline.start(self.config)
-
-        self.output_dir = output_dir
-        self.fps = fps
-        self.rgb_resolution = rgb_resolution
-        self.depth_resolution = depth_resolution
-
-        self.rgb_queue = QueueHelper()
-        self.depth_queue = QueueHelper()
-        self.is_record = False
-
-    def record2queue(self):
-        i = 0
-        t0 = 0
-        while self.is_record:
-            frames = self.pipeline.wait_for_frames()
-            aligned_frames = self.align.process(frames)
-            color_frame = aligned_frames.get_color_frame()
-            depth_frame = aligned_frames.get_depth_frame()
-
-            color_timestamp = color_frame.get_timestamp()
-            depth_timestamp = depth_frame.get_timestamp()
-            if i == 0:
-                initial_color_timestamp = color_timestamp
-                initial_depth_timestamp = depth_timestamp
-            color_timestamp = color_timestamp - initial_color_timestamp
-            depth_timestamp = depth_timestamp - initial_depth_timestamp
-
-            color_image = np.asanyarray(color_frame.get_data()).copy()
-            depth_image = np.asanyarray(depth_frame.get_data()).copy()
-            self.rgb_queue.en_queue((color_image, color_timestamp))
-            self.depth_queue.en_queue((depth_image, depth_timestamp))
-            i += 1
-
-            fps = i / (time.time() - t0)
-            print(f'fps: {fps}')
-
-    def save_data(self, output_dir):
-        i = 0
-        while True:
-            if self.rgb_queue.len() > 0:
-                color_image, color_timestamp = self.rgb_queue.de_queue()
-                depth_image, depth_timestamp = self.depth_queue.de_queue()
-
-                if i == 0:
-                    if not os.path.exists(self.output_dir):
-                        os.makedirs(self.output_dir)
-                    cur_time = get_current_time()
-                    # self.rgb_writer = av.open(os.path.join(self.output_dir, f"{cur_time}.mp4"), mode="w")
-                    # self.rgb_stream = self.rgb_writer.add_stream("h264", rate=self.fps)
-                    # self.rgb_stream.width = self.rgb_resolution[0]
-                    # self.rgb_stream.height = self.rgb_resolution[1]
-                    # self.rgb_stream.pix_fmt = "yuv420p"
-                    # self.rgb_stream.options = {"crf": "16"}
-
-
-                    depth_dir = os.path.join(self.output_dir, f'{cur_time}.depth')
-                    os.makedirs(depth_dir, exist_ok=True)
-                    rgb_dir = os.path.join(self.output_dir, f'{cur_time}.rgb')
-                    os.makedirs(rgb_dir, exist_ok=True)
-                    self.depth_writer = lambda img, name: save_img(depth2channel3(img), path=os.path.join(self.output_dir, f'{cur_time}.depth'), name=name)
-                    self.rgb_writer = lambda img, name: save_img(img, path=os.path.join(self.output_dir, f'{cur_time}.rgb'), name=name)
-
-                # frame = av.VideoFrame.from_ndarray(color_image, format="rgb24")
-                # for packet in self.rgb_stream.encode(frame):
-                #     self.rgb_writer.mux(packet)
-                self.depth_writer(depth_image, f"{i}.png")
-                self.rgb_writer(color_image, f"{i}.png")
-                i += 1
-
-                print(i, self.rgb_queue.len(), self.depth_queue.len())
-            
-            if not self.is_record and self.rgb_queue.len() == 0:
-                cur_time = time.time()
-                if cur_time - self.stop_time > 1:
-                    break
-        
-        # for packet in self.rgb_stream.encode(frame):
-        #     self.rgb_writer.mux(packet)
-        # self.rgb_writer.close()
-
-    
-    def stop(self):
-        self.is_record = False
-        self.stop_time = time.time()
-
-    def run(self):
-        self.is_record = True
-        self.record_thread = threading.Thread(target=self.record2queue)
-        self.record_thread.start()
-        time.sleep(1)
-        # self.save_thread = threading.Thread(target=self.save_data, args=("",))
-        # self.save_thread.start()
-
-
 class DeviceMain:
     def __init__(self, device_id):
         print(f'launch device {device_id}')
@@ -172,19 +46,53 @@ class DeviceMain:
         )
 
         self.record_sub_thread = None
-        self.replay_sub_process = None
         self.compress_sub_process = None
         self.delete_sub_process = None
         self.system_status = None
         self.has_master = False
 
     def thread_run(self, fn):
-        self.system_thread = threading.Thread(target=fn)
-        self.system_thread.start()
+        th = threading.Thread(target=fn)
+        th.start()
+        return th
 
     def process_run(self, fn):
-        self.system_process = multiprocessing.Process(target=fn)
-        self.system_process.start()
+        ps = multiprocessing.Process(target=fn)
+        ps.start()
+        return ps
+
+    def system_status_check(self):
+        self.is_running = True
+        while self.is_running:
+            # Get CPU usage percentage
+            cpu_percent = psutil.cpu_percent(interval=1)
+            
+            # Get memory usage
+            memory = psutil.virtual_memory()
+            memory_percent = memory.percent
+            
+            # Get disk usage
+            disk = psutil.disk_usage('/')
+            disk_percent = disk.percent
+
+            system_status = {
+                'cpu_percent': f'{cpu_percent:.1f}',
+                'memory_percent': f'{memory_percent:.1f}',
+                'disk_percent': f'{disk_percent:.1f}',
+                # Additional detailed info
+                'memory': {
+                    'total': f'{memory.total / (1024 ** 3):.1f}',
+                    'available': f'{memory.available / (1024 ** 3):.1f}',
+                    'used': f'{memory.used / (1024 ** 3):.1f}'
+                },
+                'disk': {
+                    'total': f'{disk.total / (1024 ** 3):.1f}',
+                    'used': f'{disk.used / (1024 ** 3):.1f}',
+                    'free': f'{disk.free / (1024 ** 3):.1f}'
+                }
+            }
+            
+            self.system_status = system_status
 
     def run(self):
         self.is_running = True
@@ -217,9 +125,7 @@ class DeviceMain:
             self.system_status_thread.join()
             self.system_status_thread = None
         if self.record_sub_thread is not None:
-            self.stop_k4a_cmd()
-        if self.replay_sub_process is not None:
-            self.replay_sub_process.terminate()
+            self.stop_record()
         if self.compress_sub_process is not None:
             self.compress_sub_process.terminate() 
         if self.delete_sub_process is not None:
@@ -231,11 +137,8 @@ class DeviceMain:
             print('restarting')
 
             if self.record_sub_thread is not None:
-                self.stop_k4a_cmd()
+                self.stop_record()
                 self.record_sub_thread = None
-            if self.replay_sub_process is not None:
-                self.replay_sub_process.terminate()
-                self.replay_sub_process = None
             if self.compress_sub_process is not None:
                 self.compress_sub_process.terminate()
                 self.compress_sub_process = None
@@ -254,6 +157,14 @@ class DeviceMain:
                     return
             self.record_sub_thread = self.thread_run(self._record)
 
+        if cmd == 'compress':
+            if self.compress_sub_process is not None:
+                if self.compress_sub_process.is_alive():
+                    self.redis_helper.send_log('compress', 'error', 'compress is already running')
+                    return
+            self.compress_sub_process = multiprocessing.Process(target=compress)
+            self.compress_sub_process.start()
+
         if cmd == 'delete':
             if self.delete_sub_process is not None:
                 if self.delete_sub_process.is_alive():
@@ -265,18 +176,8 @@ class DeviceMain:
 
     def stop_cmd(self, cmd):
         if cmd == 'record':
-            print('terminate record')
+            print('stop record')
             self.thread_run(self.stop_record)
-        
-        if cmd == 'replay':
-            if self.replay_sub_process is not None:
-                if self.replay_sub_process.is_alive():
-                    self.replay_sub_process.terminate()
-                    self.replay_sub_process = None
-                else:
-                    self.redis_helper.send_log('replay', 'warning', 'replay is not running')
-            else:
-                self.redis_helper.send_log('replay', 'warning', 'replay is not running')
 
         if cmd == 'compress':
             if self.compress_sub_process is not None:
@@ -314,22 +215,20 @@ class DeviceMain:
             raise Exception('fps is not supported')
         
         dir_name = self.redis_helper.recv_dir_name()
-        dir_name = os.path.join(args.root_dir, dir_name)
-
-        camera_id = 'realsense'
+        dir_name = os.path.join(args.root_dir, dir_name, 'realsense_817412070379', get_current_time()+'.bag')
         pwd = os.getcwd()
-        dir_name = os.path.join(pwd, dir_name, camera_id)
+        dir_name = os.path.join(pwd, dir_name,)
         os.makedirs(os.path.dirname(dir_name), exist_ok=True)
 
-        self.recorder = RS_recorder(resolution, resolution, fps, dir_name)
-        self.recorder.run()
+        self.recorder = RealSenseRecorder((1280, 720), resolution, fps)
+        self.recorder.record(dir_name)
 
     def stop_record(self):
         if self.recorder is not None:
             self.recorder.stop()
             self.recorder = None
 
-            time.sleep(4)
+            time.sleep(5)
             if self.record_sub_thread.is_alive():
                 self.record_sub_thread.terminate()
                 self.record_sub_thread = None
@@ -337,6 +236,37 @@ class DeviceMain:
                 self.redis_helper.send_log('record', 'error', 'record is terminated abnormally')
             else:
                 self.redis_helper.update_command('record', 'done')
+
+def compress(is_del_src=args.is_delete_src):
+    redis_helper = RedisHelper(args.device_id, 
+                               redis_ip=args.redis_ip, 
+                               redis_port=args.redis_port, 
+                               redis_password=args.redis_password)
+
+    try:
+        preview_interval = redis_helper.recv_preview_interval()
+        dir_name = redis_helper.recv_dir_name()
+        dir_name = os.path.join(args.root_dir, dir_name)
+        dir_name = os.path.join(dir_name, 'realsense_817412070379')
+        pwd = os.getcwd()
+        dir_name = os.path.join(pwd, dir_name)
+        search_file_name = os.path.join(dir_name, '*.bag')
+        file_name = glob.glob(search_file_name)[-1]
+        mp4_file_name = file_name.replace('.bag', '.mp4')
+        output_dir = os.path.dirname(mp4_file_name)
+
+        compress_rs(file_name, output_dir, redis_helper, 0, preview_interval)
+        if is_del_src:
+            os.remove(file_name)
+        print('compress done')
+        redis_helper.update_command('compress', 'done')
+    except Exception as e:
+        redis_helper.update_command('compress', 'error')
+        redis_helper.send_log('compress', 'error', traceback.format_exc())
+        print(traceback.format_exc())
+    finally:
+        redis_helper.close()
+    
 
 
 def delete():
@@ -364,6 +294,5 @@ def delete():
         redis_helper.close()
 
 if __name__ == "__main__":
-    recorder = RS_recorder((1920, 1080), (1280, 720), 30, "./tmp_output")
-    recorder.run()
-
+    device = DeviceMain(args.device_id)
+    device.run()
