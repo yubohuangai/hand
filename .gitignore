@@ -28,6 +28,8 @@
 *.m4v
 *.ogg
 *.bag
+*.pptx
+*.pdf
 
 **/data
 **/data*
