@@ -26,6 +26,9 @@ class RedisHelper:
     def send_log(self, cmd, level, log):
         msg = f'{level}: {log}'
         self.redis.set(f'device_{self.device_id}_{cmd}_log', msg)
+    
+    def clear_log(self, cmd):
+        self.redis.delete(f'device_{self.device_id}_{cmd}_log')
 
     def recv_dir_name(self):
         dir_name = self.redis.get(f'dir_name')
@@ -70,5 +73,8 @@ class RedisHelper:
         if preview_interval is None or preview_interval == b'':
             return 30
         return int(preview_interval.decode('utf-8'))
-
+    
+    def send_pressure_data(self, data, pressure_id):
+        data_pkl = pickle.dumps(data)
+        self.redis.set(f'device_pressure_{pressure_id}', data_pkl)
 

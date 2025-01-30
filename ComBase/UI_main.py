@@ -263,7 +263,6 @@ class MainApp(PySide6.QtWidgets.QDialog, Ui_Dialog):
                         if device_log is not None and device_log != '':
                             self.format_log(device_log, f'device_{i}')
                     is_changed = True
-
             if is_changed:
                 device_status_str = str(device_status)
                 device_status_str = device_status_str.replace('\'', '')

@@ -121,3 +121,23 @@ class RedisHelper:
     def send_preview_interval(self, interval):
         self.redis.set('preview_interval', interval)
 
+    def recv_pressure_data(self):
+        pressure_keys = self.redis.keys('device_pressure_*')
+        pressure_keys = [key.decode('utf-8') for key in pressure_keys]
+        pressure_keys = natsorted(pressure_keys)
+        data_ls = []
+        for pressure_key in pressure_keys:
+            data = self.redis.get(pressure_key)
+            if data is None or data == b'':
+                data_i = np.zeros(32).astype(np.int32) - 1
+                data_i = data_i.tolist()
+                data_ls.extend(data_i)
+            else:
+                data_ls.extend(pickle.loads(data))
+        
+        data_len = len(data_ls)
+        diff = 32 - data_len
+        if diff > 0:
+            data_ls.extend([-1] * diff)
+        return data_ls
+
