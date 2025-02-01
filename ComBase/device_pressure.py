@@ -231,7 +231,6 @@ class DeviceMain:
 
     def stop_record(self):
         self.is_recording = False
-        print('stop recordccccccccccc')
         self.redis_helper.clear_log('record')
         self.redis_helper.update_command('record', 'done')
 

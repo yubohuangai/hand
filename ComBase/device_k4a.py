@@ -254,6 +254,8 @@ class DeviceMain:
             success = self.k4a_cmd_controller.send_ctrl_c()
             if not success:
                 self.redis_helper.send_log('record', 'warning', 'record is not running')
+            else:            
+                self.redis_helper.clear_log('record')
         else:
             print('record is not running')
             self.redis_helper.send_log('record', 'warning', 'record is not running')
