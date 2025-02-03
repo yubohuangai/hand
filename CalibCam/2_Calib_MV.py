@@ -15,10 +15,10 @@ from lib.camera_transf import CamTransfRt
 
 ori_square_size = 40 * 5
 ori_marker_size = 28 * 5
-phy_square_size = 38.2857
+phy_square_size = 79.4444  #38.2857
 ori2phy_ratio = phy_square_size / ori_square_size
-shape = (5, 7)
-board = ChArUcoBoard(shape, ori_square_size, ori_marker_size, (210*5, 297*5))
+shape = (6, 9) #(5, 7)
+board = ChArUcoBoard(shape, ori_square_size, ori_marker_size, (480*10, 720*10))
 
 
 def clean_data_ls(data_ls):
@@ -154,21 +154,24 @@ def initial_process(data_ls, intrinsic_ls):
                 initial_Rt_dt[(n, m)] = cam_m_Rt @ np.linalg.inv(cam_n_Rt)
                 initial_Rt_dt[(m, n)] = np.linalg.inv(initial_Rt_dt[(n, m)])
 
-    # for the cameras that have no shared points
-    for n in range(num_camera):
-        for m in range(n+1, num_camera):
-            if (n, m) not in initial_Rt_dt:
-                best_k = 3
-                best_val = 0
-                for k in range(num_camera):
-                    nk = best_shared_num[(n, k)]
-                    mk = best_shared_num[(m, k)]
-                    if nk * mk > best_val:
-                        best_val = nk * mk
-                        best_k = k
+    # import pprint
+    # pprint.pprint(initial_Rt_dt)
+    # # for the cameras that have no shared points
+    # for n in range(num_camera):
 
-                initial_Rt_dt[(n, m)] = initial_Rt_dt[(n, best_k)] @ initial_Rt_dt[(best_k, m)]
-                initial_Rt_dt[(m, n)] = np.linalg.inv(initial_Rt_dt[(n, m)])
+    #     for m in range(n+1, num_camera):
+    #         if (n, m) not in initial_Rt_dt:
+    #             best_k = 5
+    #             best_val = 0
+    #             for k in range(num_camera):
+    #                 nk = best_shared_num[(n, k)]
+    #                 mk = best_shared_num[(m, k)]
+    #                 if nk * mk > best_val:
+    #                     best_val = nk * mk
+    #                     best_k = k
+
+    #             initial_Rt_dt[(n, m)] = initial_Rt_dt[(n, best_k)] @ initial_Rt_dt[(best_k, m)]
+    #             initial_Rt_dt[(m, n)] = np.linalg.inv(initial_Rt_dt[(n, m)])
 
     return initial_Rt_dt, data_ls, frame_shared_pt_id_ls, max_point_num
 
@@ -430,15 +433,16 @@ def validation(cam_Rt, w2c_R_quat, w2c_t, data_ls, frame_shared_pt_id_ls, intrin
 
 
 if __name__ == '__main__':
-    root_dir = r'C:\JunZhou\code\HandForceCollection\CalibCam\data\Calib_MV'
+    root_dir = r'C:\JunZhou\code\HandForceCollection\CalibCam\data\yilintest'
 
     data_path_ls = [
-        r'000757214012\2025-01-21_10-18-30.pkl',
-        r'001512595012\2025-01-21_10-18-30.pkl',
-        r'000623301312\2025-01-21_10-17-57.pkl',
-        r'000756301312\2025-01-21_10-17-57.pkl',
-        r'000050215012\2025-01-21_10-17-57.pkl',
-        r'000619514412\2025-01-21_10-17-57.pkl',
+        r'000757214012\2025-02-02_12-54-02.pkl',
+        r'001512595012\2025-02-02_12-54-02.pkl',
+        r'000623301312\2025-02-02_12-57-52.pkl',
+        r'000756301312\2025-02-02_12-57-52.pkl',
+        r'000619514412\2025-02-02_12-53-00.pkl',
+        r'000050215012\2025-02-02_12-53-00.pkl',
+        
     ]
     data_path_ls = [os.path.join(root_dir, data_path) for data_path in data_path_ls]
 
@@ -472,7 +476,7 @@ if __name__ == '__main__':
         data_ls, valid_mask = clean_data_ls(data_ls)
         print('clean data done')
 
-        initial_Rt_dt, data_ls, frame_shared_pt_id_ls, max_point_num = initial_process(data_ls)
+        initial_Rt_dt, data_ls, frame_shared_pt_id_ls, max_point_num = initial_process(data_ls, intrinsic_ls)
         print('initial process done')
 
         tmp_initial_data = [initial_Rt_dt, data_ls, frame_shared_pt_id_ls, max_point_num]
@@ -498,3 +502,25 @@ if __name__ == '__main__':
     # camera projection error:
     # [0.6667 0.559  0.5299 0.4058 0.6817 0.4475]
 
+
+    # tensor([[ 0.0337, -0.3945, -0.0704,  0.9146],
+    #     [-0.0301, -0.6741, -0.1142,  0.7289],
+    #     [ 0.0422, -0.4456, -0.1115,  0.8842],
+    #     [-0.0282, -0.5150, -0.0983,  0.8551],
+    #         [ 0.0104,  0.2491,  0.0666,  0.9650]], requires_grad=True)
+    # tensor([[ 924.8428,   77.5206,  482.9994],
+    #         [2502.9875, -330.6490, 1920.8313],
+    #         [1071.9847, -103.7346,  371.7149],
+    #         [1363.7180, -292.4016, 1527.2543],
+    #         [-867.2410,  -45.0062,   48.5180]], requires_grad=True)
+
+    # cross-camera reprojection error:
+    # [[0.     2.7461 0.     0.     0.     0.    ]
+    # [2.1864 0.     2.0386 0.     0.     0.    ]
+    # [0.     2.028  0.     0.7094 1.1552 2.9375]
+    # [0.     0.     0.8498 0.     2.2096 2.9549]
+    # [0.     0.     4.0786 3.5567 0.     1.0399]
+    # [0.     0.     2.2542 2.7408 1.4068 0.    ]]
+    # camera projection error:
+    # [0.9682 1.2851 0.4987 0.4349 0.9773 1.2748]
+    # epoch: 769 iter 4948 lr: 2.70e-07 loss_reproj: 2.2030 loss_proj: 1.0163

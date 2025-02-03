@@ -8,10 +8,10 @@ from lib.ChArUco_utils import ChArUcoBoard
 
 ori_square_size = 40 * 5
 ori_marker_size = 28 * 5
-phy_square_size = 38.2857
+phy_square_size = 79.4444  #38.2857
 ori2phy_ratio = phy_square_size / ori_square_size
-shape = (5, 7)
-board = ChArUcoBoard(shape, ori_square_size, ori_marker_size, (210*5, 297*5))
+shape = (6, 9) #(5, 7)
+board = ChArUcoBoard(shape, ori_square_size, ori_marker_size, (480*10, 720*10))
 
 
 def detect_aruco_chboard(img):
@@ -24,6 +24,10 @@ def detect_aruco_chboard(img):
 
     if ch_ids is not None:
         img = board.draw_markers(img, ch_ids, ch_2D_points)
+
+    # print(ch_ids)
+    # print(ch_2D_points)
+    # print(phy_ch_3D_points)
     
     return img, ch_ids, ori_ch_3D_points, ch_2D_points, phy_ch_3D_points
 
@@ -61,12 +65,12 @@ if __name__ == '__main__':
     # detect_aruco_chboard_from_video(video_path, save_path)
 
     video_path_ls = [
-        r'C:\JunZhou\code\HandForceCollection\CalibCam\data\Calib_MV\000050215012\2025-01-21_10-17-57.mp4',
-        r'C:\JunZhou\code\HandForceCollection\CalibCam\data\Calib_MV\000619514412\2025-01-21_10-17-57.mp4',
-        r'C:\JunZhou\code\HandForceCollection\CalibCam\data\Calib_MV\000623301312\2025-01-21_10-17-57.mp4',
-        r'C:\JunZhou\code\HandForceCollection\CalibCam\data\Calib_MV\000756301312\2025-01-21_10-17-57.mp4',
-        r'C:\JunZhou\code\HandForceCollection\CalibCam\data\Calib_MV\000757214012\2025-01-21_10-18-30.mp4',
-        r'C:\JunZhou\code\HandForceCollection\CalibCam\data\Calib_MV\001512595012\2025-01-21_10-18-30.mp4',
+        # r'C:\JunZhou\code\HandForceCollection\CalibCam\data\yilintest\000050215012\2025-02-02_12-53-00.mp4',
+        # r'C:\JunZhou\code\HandForceCollection\CalibCam\data\yilintest\000619514412\2025-02-02_12-53-00.mp4',
+        # r'C:\JunZhou\code\HandForceCollection\CalibCam\data\yilintest\000623301312\2025-02-02_12-57-52.mp4',
+        # r'C:\JunZhou\code\HandForceCollection\CalibCam\data\yilintest\000756301312\2025-02-02_12-57-52.mp4',
+        # r'C:\JunZhou\code\HandForceCollection\CalibCam\data\yilintest\000757214012\2025-02-02_12-54-02.mp4',
+        r'C:\JunZhou\code\HandForceCollection\CalibCam\data\yilintest\001512595012\2025-02-02_12-54-02.mp4',
     ]
 
     from lib.camera_info import AZURE_KINECT
