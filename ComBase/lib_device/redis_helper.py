@@ -78,3 +78,8 @@ class RedisHelper:
         data_pkl = pickle.dumps(data)
         self.redis.set(f'device_pressure_{pressure_id}', data_pkl)
 
+    
+    def send_preview_image(self, img, i):
+        img_pkl = pickle.dumps(img)
+        self.redis.set(f'device_preview_{i}', img_pkl)
+

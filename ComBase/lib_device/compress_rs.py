@@ -60,7 +60,8 @@ def compress_rs(bag_path, output_dir="", redis_helper: RedisHelper=None, camera_
         depth_image = depth2channel3(depth_image)
 
         if redis_helper is not None:
-            redis_helper.en_queue(f'{camera_id}_rs_pv_rgb', color_image[::2, ::2, ::-1])
+            if i % interval == 0:
+                redis_helper.en_queue(f'{camera_id}_rs_pv_rgb', color_image[::2, ::2, ::-1])
 
         tx = frames.timestamp
         if np.abs((tx - tx_last) - 1/30*1000) < 10:

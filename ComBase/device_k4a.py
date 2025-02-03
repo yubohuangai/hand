@@ -16,8 +16,8 @@ import shutil
 
 from lib_device.redis_helper import RedisHelper
 from lib_device.launch_k4a import CmdWindowController
-from lib_device.device import device_dict
-from lib_device.compress_k4a import compress_rgb, compress_depth
+from lib_device.device_k4a import device_dict
+from ComBase.lib_device.compress_k4a import compress_rgb, compress_depth
 
 parser = argparse.ArgumentParser()
 parser.add_argument('--device_id', type=int, default=0)
