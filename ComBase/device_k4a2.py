@@ -19,9 +19,9 @@ from pyk4a.transformation import depth_image_to_color_camera
 
 from lib_device.redis_helper import RedisHelper
 from lib_device.launch_k4a import CmdWindowController
-from ComBase.lib_device.device_k4a import device_dict
-from ComBase.lib_device.compress_k4a import compress_rgb, compress_depth
-from ComBase.lib_device.check_file import get_folder_size
+from lib_device.device_k4a import device_dict
+from lib_device.compress_k4a import compress_rgb, compress_depth
+from lib_device.check_file import get_folder_size
 
 parser = argparse.ArgumentParser()
 parser.add_argument('--device_id', type=int, default=0)
@@ -61,6 +61,8 @@ class DeviceMain:
         self.system_status = None
         self.has_master = False
         self.is_recording = False
+        self.record_file_path_ls = []
+
 
     def thread_run(self, fn):
         th = threading.Thread(target=fn)
@@ -85,6 +87,7 @@ class DeviceMain:
                         self.run_cmd(cmd)
 
                     if status == 'stop':
+                        self.redis_helper.update_command(cmd, 'running')
                         self.stop_cmd(cmd)
 
                 if self.system_status is not None:
@@ -102,9 +105,11 @@ class DeviceMain:
             self.system_status_thread.join()
             self.system_status_thread = None
         if self.record_sub_thread is not None:
-            self.stop_k4a_cmd()
+            if self.record_sub_thread.is_alive():
+                self.stop_k4a_cmd()
         if self.compress_sub_process is not None:
-            self.compress_sub_process.terminate() 
+            if self.compress_sub_process.is_alive():
+                self.compress_sub_process.terminate() 
         if self.delete_sub_process is not None:
             self.delete_sub_process.terminate()
         sys.exit(0)
@@ -253,13 +258,13 @@ class DeviceMain:
         self.k4a_cmd_controller.start_cmd_windows(delay=master_delay)
 
         self.is_recording = True
-        self.thread_run(self.check_file_size_loop, self.record_file_path_ls)
+        self.thread_run(self.check_file_size_loop)
 
-    def check_file_size_loop(self, file_path_ls):
+    def check_file_size_loop(self):
         time.sleep(4)
-        size_ls = [0] * len(file_path_ls)
+        size_ls = [0] * len(self.record_file_path_ls)
         while True:
-            cur_size_ls = self.check_file_size(file_path_ls)
+            cur_size_ls = self.check_file_size(self.record_file_path_ls)
 
             diff_ls = [cur_size_ls[i] - size_ls[i] for i in range(len(size_ls))]
             size_ls = cur_size_ls
@@ -285,15 +290,16 @@ class DeviceMain:
         cur_size_ls = self.check_file_size(file_path_ls)
         diff_ls = [cur_size_ls[i] - size_ls[i] for i in range(len(size_ls))]
         if diff_ls[0] != 0 or diff_ls[1] != 0:
-            self.redis_helper.send_log('record', 'error', f'device 0 & 1 is not recording')
+            self.redis_helper.send_log('record', 'error', f'device 0 & 1 is not stopped')
             return False
         elif diff_ls[0] != 0:
-            self.redis_helper.send_log('record', 'error', f'device 0 is not recording')
+            self.redis_helper.send_log('record', 'error', f'device 0 is not stopped')
             return False
         elif diff_ls[1] != 0:
-            self.redis_helper.send_log('record', 'error', f'device 1 is not recording')
+            self.redis_helper.send_log('record', 'error', f'device 1 is not stopped')
             return False
         else:
+
             return True
 
     def check_file_size(self, file_path_ls):
@@ -304,6 +310,7 @@ class DeviceMain:
         return size_ls
 
     def stop_k4a_cmd(self):
+        self.is_recording = False
         if hasattr(self, 'k4a_cmd_controller'):
             success = self.k4a_cmd_controller.send_ctrl_c()
             time.sleep(1.5)
@@ -316,12 +323,17 @@ class DeviceMain:
             print('record is not running')
             self.redis_helper.send_log('record', 'warning', 'record is not running')
 
-        self.is_recording = False
         flag = self.after_recording_check(self.record_file_path_ls)
+
         if flag:
+            for i, file_path in enumerate(self.record_file_path_ls[::-1]):
+                file_size = get_folder_size(file_path)
+                if file_size < 10:
+                    self.redis_helper.send_log('record', 'warning', f'recording file for device {device_dict[i]} is too small {file_size} MB')
             self.redis_helper.update_command('record', 'done')
         else:
             self.redis_helper.update_command('record', 'error')
+        
 
     def preview_k4a(self):
         try:
@@ -349,8 +361,11 @@ class DeviceMain:
 
                 # receive stop from redis # TODO
                 
-        
             for i in range(len(k4a_commands)):
+                k4a.stop()
+        finally:
+            # Clean up resources
+            for k4a in k4a_ls:
                 k4a.stop()
 
 
@@ -372,7 +387,6 @@ def compress(is_del_src=args.is_delete_src):
             dir_name_i = os.path.join(pwd, dir_name_i)
             dir_name_i = os.path.join(args.root_dir, dir_name_i)
             search_file_name = os.path.join(dir_name_i, '*.mkv')
-            print(search_file_name)
             file_name = glob.glob(search_file_name)[-1]
             mp4_file_name = file_name.replace('.mkv', '.mp4')
             file_name_ls.append(file_name)
@@ -388,14 +402,13 @@ def compress(is_del_src=args.is_delete_src):
         for thread_i in thread_ls:
             thread_i.join()
 
-        for i, file_name in enumerate(file_name_ls):
+        for i, file_name in enumerate(file_name_ls[::-1]):
             mp4_file_name = file_name.replace('.mkv', '.mp4')
             mp4_size = get_folder_size(mp4_file_name)
-            if mp4_size < 1000:
-                redis_helper.send_log('compress', 'error', f'recording file for device {device_dict[i]} is too small')
-                redis_helper.update_command('compress', 'error')
-                return
+            if mp4_size < 10:
 
+                redis_helper.send_log('compress', 'error', f'recording file for device {device_dict[i]} is too small {mp4_size} MB')
+                redis_helper.update_command('compress', 'error')
 
         # compress depth
         thread_ls = []
@@ -408,13 +421,25 @@ def compress(is_del_src=args.is_delete_src):
         for thread_i in thread_ls:
             thread_i.join()
 
-        for i, file_name in enumerate(file_name_ls):
+        thread_ls = []
+        for file_name in file_name_ls: # zip depth dir
+            zip_file_name = file_name.replace('.mkv', '.depth.zip')
+            zip_dir = file_name.replace('.mkv', '.depth')
+            thread_i = threading.Thread(target=shutil.make_archive, args=(zip_file_name, 'zip', zip_dir))
+            thread_ls.append(thread_i)
+
+            thread_i.start()
+
+        
+        for thread_i in thread_ls:
+            thread_i.join()
+
+
+        for i, file_name in enumerate(file_name_ls[::-1]):
             depth_file_name = file_name.replace('.mkv', '.depth')
             depth_size = get_folder_size(depth_file_name)
-            if depth_size < 1000:
-                redis_helper.send_log('compress', 'error', f'recording file for device {device_dict[i]} is too small')
-                redis_helper.update_command('compress', 'error')
-                return
+            if depth_size < 10:
+                redis_helper.send_log('compress', 'warning', f'recording file for device {device_dict[i]} is too small {depth_size} MB')
 
         if is_del_src:
             for file_name in file_name_ls:

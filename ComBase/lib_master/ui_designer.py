@@ -72,10 +72,10 @@ class Ui_Dialog(object):
 
         self.gridLayout.addWidget(self.restartBotton, 1, 2, 1, 1)
 
-        self.replayButton = QPushButton(self.gridLayoutWidget)
-        self.replayButton.setObjectName(u"replayButton")
+        self.previewButton = QPushButton(self.gridLayoutWidget)
+        self.previewButton.setObjectName(u"previewButton")
 
-        self.gridLayout.addWidget(self.replayButton, 1, 0, 1, 1)
+        self.gridLayout.addWidget(self.previewButton, 1, 0, 1, 1)
 
         self.label_4 = QLabel(Dialog)
         self.label_4.setObjectName(u"label_4")
@@ -224,7 +224,7 @@ class Ui_Dialog(object):
         self.compressButton.setText(QCoreApplication.translate("Dialog", u"Compress", None))
         self.deleteButton.setText(QCoreApplication.translate("Dialog", u"Delete", None))
         self.restartBotton.setText(QCoreApplication.translate("Dialog", u"Restart", None))
-        self.replayButton.setText(QCoreApplication.translate("Dialog", u"Replay", None))
+        self.previewButton.setText(QCoreApplication.translate("Dialog", u"Preview", None))
         self.label_4.setText(QCoreApplication.translate("Dialog", u"<html><head/><body><p><span style=\" font-size:14pt; font-weight:700;\">Mark:</span></p></body></html>", None))
         self.timeText.setText(QCoreApplication.translate("Dialog", u"00:00", None))
         self.dateText.setText(QCoreApplication.translate("Dialog", u"2025-01-05 13:24", None))

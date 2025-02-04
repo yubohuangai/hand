@@ -30,6 +30,9 @@
 *.bag
 *.pptx
 *.pdf
+*.pkl
+*.txt
+*.zip
 
 **/data
 **/data*

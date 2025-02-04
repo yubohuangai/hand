@@ -3,6 +3,7 @@ import cv2
 import av
 import pickle
 import tqdm
+import multiprocessing as mp
 
 from lib.ChArUco_utils import ChArUcoBoard
 
@@ -59,25 +60,32 @@ def detect_aruco_chboard_from_video(video_path, save_path, intrinsic, distortion
     return data_ls
 
 
-if __name__ == '__main__':
-    # video_path = r'C:\JunZhou\code\HandForceCollection\CalibCam\data\Calib_MV\001512595012\2025-01-21_10-18-30.mp4'
-    # save_path = r'C:\JunZhou\code\HandForceCollection\CalibCam\data\Calib_MV\001512595012\2025-01-21_10-18-30.pkl'
-    # detect_aruco_chboard_from_video(video_path, save_path)
+def process_single_video(args):
+    video_path, intrinsic, distortion = args
+    save_path = video_path.replace('.mp4', '.pkl')
+    return detect_aruco_chboard_from_video(video_path, save_path, intrinsic, distortion)
 
+
+if __name__ == '__main__':
     video_path_ls = [
-        # r'C:\JunZhou\code\HandForceCollection\CalibCam\data\yilintest\000050215012\2025-02-02_12-53-00.mp4',
-        # r'C:\JunZhou\code\HandForceCollection\CalibCam\data\yilintest\000619514412\2025-02-02_12-53-00.mp4',
-        # r'C:\JunZhou\code\HandForceCollection\CalibCam\data\yilintest\000623301312\2025-02-02_12-57-52.mp4',
-        # r'C:\JunZhou\code\HandForceCollection\CalibCam\data\yilintest\000756301312\2025-02-02_12-57-52.mp4',
-        # r'C:\JunZhou\code\HandForceCollection\CalibCam\data\yilintest\000757214012\2025-02-02_12-54-02.mp4',
+        r'C:\JunZhou\code\HandForceCollection\CalibCam\data\yilintest\000050215012\2025-02-02_12-53-00.mp4',
+        r'C:\JunZhou\code\HandForceCollection\CalibCam\data\yilintest\000619514412\2025-02-02_12-53-00.mp4',
+        r'C:\JunZhou\code\HandForceCollection\CalibCam\data\yilintest\000623301312\2025-02-02_12-57-52.mp4',
+        r'C:\JunZhou\code\HandForceCollection\CalibCam\data\yilintest\000756301312\2025-02-02_12-57-52.mp4',
+        r'C:\JunZhou\code\HandForceCollection\CalibCam\data\yilintest\000757214012\2025-02-02_12-54-02.mp4',
         r'C:\JunZhou\code\HandForceCollection\CalibCam\data\yilintest\001512595012\2025-02-02_12-54-02.mp4',
     ]
 
     from lib.camera_info import AZURE_KINECT
-    
+
+    # Prepare arguments for multiprocessing
+    process_args = []
     for video_path in video_path_ls:
-        save_path = video_path.replace('.mp4', '.pkl')
         device_serial = video_path.split('\\')[-2]
         intrinsic = AZURE_KINECT[device_serial]['1080P']['INTRINSIC']
         distortion = AZURE_KINECT[device_serial]['1080P']['DISTORTION']
-        detect_aruco_chboard_from_video(video_path, save_path, intrinsic, distortion)
+        process_args.append((video_path, intrinsic, distortion))
+
+    # Use multiprocessing to process videos in parallel
+    with mp.Pool(processes=min(mp.cpu_count(), len(video_path_ls))) as pool:
+        results = pool.map(process_single_video, process_args)

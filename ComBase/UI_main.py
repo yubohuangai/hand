@@ -33,18 +33,18 @@ def get_current_time():
 class SharedValue:
     def __init__(self):
         self.is_recording = False
-        self.is_replaying = False
+        self.is_previewing = False
         self.is_compressing = False
         self.is_deleting = False
         self.recoding_start_time = time.time()
         self.device_num = args.device_num
         self.device_cmd_status = {}
-        self.cmd_ls = ['record', 'replay', 'compress', 'delete', 'restart']
+        self.cmd_ls = ['record', 'preview', 'compress', 'delete', 'restart']
         for cmd in self.cmd_ls:
             self.device_cmd_status[cmd] = []
             for i in range(self.device_num):
                 self.device_cmd_status[cmd].append('done')
-        self.replay_process = None
+        self.preview_process = None
 
         self.resolution = 1080
         self.fps = 30
@@ -202,7 +202,7 @@ class MainApp(PySide6.QtWidgets.QDialog, Ui_Dialog):
         self.recordButton.clicked.connect(self.click_record)
         self.markButton.clicked.connect(self.click_mark)
         self.compressButton.clicked.connect(self.click_compress)
-        self.replayButton.clicked.connect(self.click_replay)
+        self.previewButton.clicked.connect(self.click_preview)
         self.deleteButton.clicked.connect(self.click_delete)
         self.restartBotton.clicked.connect(self.click_restart)
 
@@ -227,7 +227,7 @@ class MainApp(PySide6.QtWidgets.QDialog, Ui_Dialog):
         self.recordButton.setEnabled(False)
         self.markButton.setEnabled(False)
         self.compressButton.setEnabled(False)
-        self.replayButton.setEnabled(False)
+        self.previewButton.setEnabled(False)
         self.deleteButton.setEnabled(False)
         self.restartBotton.setEnabled(False)
     
@@ -235,7 +235,7 @@ class MainApp(PySide6.QtWidgets.QDialog, Ui_Dialog):
         self.recordButton.setEnabled(True)
         self.markButton.setEnabled(True)
         self.compressButton.setEnabled(True)
-        self.replayButton.setEnabled(True)
+        self.previewButton.setEnabled(True)
         self.deleteButton.setEnabled(True)
         self.restartBotton.setEnabled(True)
 
@@ -440,55 +440,19 @@ class MainApp(PySide6.QtWidgets.QDialog, Ui_Dialog):
             cv2.waitKey(1)
             self.preview_counter += 1
 
-    def click_replay(self):
+    def click_preview(self):
         self.disable_all_button()
 
         dir_name = self.dirnameText.toPlainText()
-        title = f'Replay: {dir_name} (press q to exit)'
+        title = f'preview: {dir_name} (press q to exit)'
         dir_name = os.path.join(args.root_dir, dir_name)
-        replay_dir = os.path.join(dir_name, 'preview')
+        preview_dir = os.path.join(dir_name, 'preview')
         
-        success = preview_images(replay_dir, window_name=title)
+        success = preview_images(preview_dir, window_name=title)
         if not success:
             self.format_log(f'warning: no preview images in {dir_name}')
 
         self.enable_all_button()
-
-        # self.temporate_disable_button(self.replayButton)
-    #     SV.is_replaying = not SV.is_replaying
-    #     if SV.is_replaying:
-    #         self.replayButton.setText('Stop')
-    #         self.send_dir_name()
-    #         self.redis_helper.send_command('replay')
-    #         self.replay_process = multiprocessing.Process(target=replay_data)
-    #         self.replay_process.start()
-    #         self.setup_replay_timer()
-    #         self.format_log('new: replay')
-    #     else:
-    #         self.replayButton.setText('Replay')
-    #         self.redis_helper.update_command('replay', 'stop')
-    #         if self.replay_process is not None:
-    #             if self.replay_process.is_alive():
-    #                 self.replay_process.terminate()
-    #                 self.replay_process = None
-    #         self.format_log('stop: replay')
-
-    # def setup_replay_timer(self):
-    #     self.replay_timer = PySide6.QtCore.QTimer()
-    #     self.replay_timer.timeout.connect(self.update_replay_time)
-    #     self.replay_timer.start(1000)
-    # def update_replay_time(self):
-    #     if SV.is_replaying:
-    #         is_done_ls = np.zeros(SV.device_num, dtype=bool)
-    #         for i in range(SV.device_num):
-    #             if not is_done_ls[i]:
-    #                 status = self.redis_helper.get_device_status('replay', i)
-    #                 if status in ['done', 'error', 'stop']:
-    #                     is_done_ls[i] = True
-    #         if is_done_ls.all():
-    #             self.replay_timer.stop()
-    #             self.replayButton.setText('Replay')
-    #             SV.is_replaying = False
 
     def click_mark(self):
         self.temporate_disable_button(self.markButton)
@@ -510,6 +474,7 @@ class MainApp(PySide6.QtWidgets.QDialog, Ui_Dialog):
     def click_delete(self):
         self.deleteButton.setEnabled(False)
         SV.is_deleting = True
+        self.send_dir_name()
         self.redis_helper.send_command('delete')
         dir_name = self.dirnameText.toPlainText()
         self.format_log(f'delete {dir_name}')
@@ -541,13 +506,13 @@ class MainApp(PySide6.QtWidgets.QDialog, Ui_Dialog):
         PySide6.QtCore.QTimer.singleShot(3000, fn)
 
 
-def replay_data():
+def preview_data():
     redis_helper = RedisHelper(is_init=False)
 
     while True:
         is_all_done = np.zeros(SV.device_num, dtype=bool)
         for i in range(SV.device_num):
-            status = redis_helper.get_device_status('replay', i)
+            status = redis_helper.get_device_status('preview', i)
             if status == 'running':
                 img_i = redis_helper.get_device_data(i)
                 if img_i is not None:
