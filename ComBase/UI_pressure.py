@@ -6,14 +6,16 @@ import pickle
 from PySide6.QtWidgets import QApplication, QMainWindow
 from PySide6.QtCore import QTimer
 import argparse
+
+from lib_device.HyperParameter import REDIS_IP, REDIS_PORT
 from lib_master.pressure_sensor import Ui_MainWindow
 from lib_master.redis_helper import RedisHelper
 
 parser = argparse.ArgumentParser()
 parser.add_argument('--root_dir', type=str, default='./data_master')
 parser.add_argument('--device_num', type=int, default=1)
-parser.add_argument('--redis_ip', type=str, default='142.244.62.123')
-parser.add_argument('--redis_port', type=int, default=6379)
+parser.add_argument('--redis_ip', type=str, default=REDIS_IP)
+parser.add_argument('--redis_port', type=int, default=REDIS_PORT)
 parser.add_argument('--redis_password', type=str, default='jzhou32')
 args = parser.parse_args()
 

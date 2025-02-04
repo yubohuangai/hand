@@ -17,6 +17,7 @@ import pyk4a
 from pyk4a import Config, PyK4A
 from pyk4a.transformation import depth_image_to_color_camera
 
+from lib_device.HyperParameter import REDIS_IP, REDIS_PORT
 from lib_device.redis_helper import RedisHelper
 from lib_device.launch_k4a import CmdWindowController
 from lib_device.device_k4a import device_dict
@@ -26,8 +27,8 @@ from lib_device.check_file import get_folder_size
 parser = argparse.ArgumentParser()
 parser.add_argument('--device_id', type=int, default=0)
 parser.add_argument('--root_dir', type=str, default=r'.\data_device')
-parser.add_argument('--redis_ip', type=str, default='142.244.62.123')
-parser.add_argument('--redis_port', type=int, default=6379)
+parser.add_argument('--redis_ip', type=str, default=REDIS_IP)
+parser.add_argument('--redis_port', type=int, default=REDIS_PORT)
 parser.add_argument('--redis_password', type=str, default='jzhou32')
 parser.add_argument('--master_delay', type=int, default=2)
 parser.add_argument('--is_delete_src', action='store_false', default=True)
@@ -39,8 +40,8 @@ def get_current_time():
     return time.strftime('%Y-%m-%d_%H-%M-%S', time.localtime(time.time()))
 
 k4a_commands = [
-    r'.\device_commad\k4a_1.bat',
-    r'.\device_commad\k4a_0.bat',
+    rf'.\device_commad\{args.device_id}_k4a\k4a_1.bat',
+    rf'.\device_commad\{args.device_id}_k4a\k4a_0.bat',
 ]
 
 class DeviceMain:

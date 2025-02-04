@@ -14,14 +14,15 @@ import glob
 import psutil
 from copy import deepcopy
 
+from lib_device.HyperParameter import REDIS_IP, REDIS_PORT
 from lib_device.redis_helper import RedisHelper
 from lib_device.launch_pressure import PressureSensorReader
 
 parser = argparse.ArgumentParser()
 parser.add_argument('--device_id', type=int, default=0)
 parser.add_argument('--root_dir', type=str, default=r'.\data_device')
-parser.add_argument('--redis_ip', type=str, default='142.244.62.123')
-parser.add_argument('--redis_port', type=int, default=6379)
+parser.add_argument('--redis_ip', type=str, default=REDIS_IP)
+parser.add_argument('--redis_port', type=int, default=REDIS_PORT)
 parser.add_argument('--redis_password', type=str, default='jzhou32')
 parser.add_argument('--pressure_port', nargs='+', default=['COM9', 'COM10'])
 args = parser.parse_args()

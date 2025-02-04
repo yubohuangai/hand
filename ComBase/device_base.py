@@ -13,14 +13,15 @@ import numpy as np
 import cv2
 import natsort
 
+from lib_device.HyperParameter import REDIS_IP, REDIS_PORT
 from lib_device.redis_helper import RedisHelper
 
 
 parser = argparse.ArgumentParser()
 parser.add_argument('--device_id', type=int, default=0)
 parser.add_argument('--root_dir', type=str, default='./data_device')
-parser.add_argument('--redis_ip', type=str, default='142.244.62.123')
-parser.add_argument('--redis_port', type=int, default=6379)
+parser.add_argument('--redis_ip', type=str, default=REDIS_IP)
+parser.add_argument('--redis_port', type=int, default=REDIS_PORT)
 parser.add_argument('--redis_password', type=str, default='jzhou32')
 args = parser.parse_args()
 args.root_dir = args.root_dir + f'_{args.device_id}'

@@ -13,6 +13,7 @@ import traceback
 import glob
 import psutil
 
+from lib_device.HyperParameter import REDIS_IP, REDIS_PORT
 from lib_device.redis_helper import RedisHelper
 from lib_device.launch_rs import RealSenseRecorder
 from lib_device.compress_rs import compress_rs
@@ -20,8 +21,8 @@ from lib_device.compress_rs import compress_rs
 parser = argparse.ArgumentParser()
 parser.add_argument('--device_id', type=int, default=0)
 parser.add_argument('--root_dir', type=str, default=r'.\data_device')
-parser.add_argument('--redis_ip', type=str, default='142.244.62.123')
-parser.add_argument('--redis_port', type=int, default=6379)
+parser.add_argument('--redis_ip', type=str, default=REDIS_IP)
+parser.add_argument('--redis_port', type=int, default=REDIS_PORT)
 parser.add_argument('--redis_password', type=str, default='jzhou32')
 parser.add_argument('--master_delay', type=int, default=2)
 parser.add_argument('--is_delete_src', action='store_false', default=True)

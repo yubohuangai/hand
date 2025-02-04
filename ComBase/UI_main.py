@@ -10,6 +10,7 @@ import multiprocessing
 import argparse
 import shutil
 
+from lib_device.HyperParameter import REDIS_IP, REDIS_PORT
 from lib_master.ui_designer import Ui_Dialog
 from lib_master.redis_helper import RedisHelper, STATUS
 from lib_master.preview_dir_img import preview_images
@@ -17,8 +18,8 @@ from lib_master.preview_dir_img import preview_images
 parser = argparse.ArgumentParser()
 parser.add_argument('--root_dir', type=str, default='./data_master')
 parser.add_argument('--device_num', type=int, default=1)
-parser.add_argument('--redis_ip', type=str, default='142.244.62.123')
-parser.add_argument('--redis_port', type=int, default=6379)
+parser.add_argument('--redis_ip', type=str, default=REDIS_IP)
+parser.add_argument('--redis_port', type=int, default=REDIS_PORT)
 parser.add_argument('--redis_password', type=str, default='jzhou32')
 args = parser.parse_args()
 

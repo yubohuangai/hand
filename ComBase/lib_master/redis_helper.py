@@ -6,7 +6,7 @@ import numpy as np
 STATUS = ['new', 'running', 'done', 'error', 'stop']
 
 class RedisHelper:
-    def __init__(self, num_devices=6, is_init=True, redis_ip='localhost', redis_port=6379, redis_password='jzhou32'):
+    def __init__(self, num_devices=6, is_init=True, redis_ip='localhost', redis_port="6379", redis_password='jzhou32'):
         self.num_devices = num_devices
         self.command = ['record', 'replay', 'compress', 'delete', 'restart']
         self.redis = redis.Redis(host=redis_ip, port=redis_port, password=redis_password)

@@ -524,3 +524,4 @@ if __name__ == '__main__':
     # camera projection error:
     # [0.9682 1.2851 0.4987 0.4349 0.9773 1.2748]
     # epoch: 769 iter 4948 lr: 2.70e-07 loss_reproj: 2.2030 loss_proj: 1.0163
+
