@@ -21,7 +21,7 @@ from lib_device.check_file import get_folder_size
 
 parser = argparse.ArgumentParser()
 parser.add_argument('--device_id', type=int, default=0)
-parser.add_argument('--root_dir', type=str, default=r'../../data/data_device_rs')
+parser.add_argument('--root_dir', type=str, default=r'../../data/device_rs')
 parser.add_argument('--redis_ip', type=str, default=REDIS_IP)
 parser.add_argument('--redis_port', type=int, default=REDIS_PORT)
 parser.add_argument('--redis_password', type=str, default='jzhou32')
