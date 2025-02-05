@@ -10,10 +10,10 @@ from lib_device.device_k4a import device_dict
 
 device_id = 0   
 serial = device_dict[device_id]
-save_dir = r'./bundlesdf'
+save_dir = r'./bundlesdf3'
 
-rgb_save_dir = os.path.join(save_dir, f'{serial}', 'color')
-depth_save_dir = os.path.join(save_dir, f'{serial}', 'aligned_depth')
+rgb_save_dir = os.path.join(save_dir, f'{serial}', 'rgb')
+depth_save_dir = os.path.join(save_dir, f'{serial}', 'depth')
 intrinsic_save_dir = os.path.join(save_dir, f'{serial}', 'intrinsic.txt')
 
 if not os.path.exists(rgb_save_dir):
@@ -34,9 +34,12 @@ def colorize(
         img = image.clip(clipping_range[0], clipping_range[1])  # type: ignore
     else:
         img = image.copy()
+    img[0,0] = clipping_range[0]
+    img[0,1] = clipping_range[1]
     img = cv2.normalize(img, None, 0, 255, cv2.NORM_MINMAX, dtype=cv2.CV_8U)
     img = cv2.applyColorMap(img, colormap)
     return img
+
 
 
 k4a = PyK4A(
@@ -62,15 +65,14 @@ while True:
         color = cv2.undistort(color, intrinsic, distortion)
         aligned_depth = cv2.undistort(aligned_depth, intrinsic, distortion)
 
-        cv2.imwrite(os.path.join(rgb_save_dir, f'{i}.png'), color)
-        cv2.imwrite(os.path.join(depth_save_dir, f'{i}.png'), aligned_depth)
+        cv2.imwrite(os.path.join(rgb_save_dir, f'{i:06d}.png'), color)
+        cv2.imwrite(os.path.join(depth_save_dir, f'{i:06d}.png'), aligned_depth)
 
-
-        cv2.imshow("Color", color[::2, ::2])
-        cv2.imshow("Aligned Depth", colorize(aligned_depth[::2, ::2], (0, 5000)))
-
+        cv2.imshow("rgb", color[::2, ::2])
+        cv2.imshow("depth", colorize(aligned_depth[::2, ::2], (0, 5000)))
 
         i += 1
+        print(i, end='\r')
 
         key = cv2.waitKey(10)
 

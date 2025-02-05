@@ -78,6 +78,6 @@ def click_points_on_images(directory_path: str) -> Dict[str, Dict[str, Tuple[int
 
 
 if __name__ == "__main__":
-    directory_path = "/Users/jun/Repository/Research/6-HOFE/code/DataCollection/tmp/bundlesdf/000623301312/2025-01-31_16-55-48.rgb"
+    directory_path = "C:\JunZhou\code\HandForceCollection\ComBase\bundlesdf2\000050215012\color"
     points_dict = click_points_on_images(directory_path)
     print(points_dict)

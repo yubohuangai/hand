@@ -20,10 +20,11 @@ from lib_device.launch_pressure import PressureSensorReader
 
 parser = argparse.ArgumentParser()
 parser.add_argument('--device_id', type=int, default=0)
-parser.add_argument('--root_dir', type=str, default=r'.\data_device')
+parser.add_argument('--root_dir', type=str, default=r'../../data/device_pressure')
 parser.add_argument('--redis_ip', type=str, default=REDIS_IP)
 parser.add_argument('--redis_port', type=int, default=REDIS_PORT)
 parser.add_argument('--redis_password', type=str, default='jzhou32')
+
 parser.add_argument('--pressure_port', nargs='+', default=['COM9', 'COM10'])
 args = parser.parse_args()
 args.root_dir = args.root_dir + f'_{args.device_id}'

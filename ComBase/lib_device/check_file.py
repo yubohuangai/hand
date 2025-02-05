@@ -22,20 +22,15 @@ def get_folder_size(path):
         
         # Extract total bytes from the last lines
         lines = result.stdout.strip().split('\n')
-        print(command)
-        print(lines)
 
         for line in reversed(lines):
             if 'bytes' in line and 'free' not in line: 
                 size_str = line.split('(s)')[-1].split('bytes')[0]
-                print(size_str)
                 size_str = size_str.replace(',', '')
                 size = int(size_str)
                 size = size / 1024 / 1024
-                print(size)
                 return size
     else:  # Linux/Unix systems
-
         command = f'du -s "{path}"'
         result = subprocess.run(command, capture_output=True, text=True, shell=True)
         

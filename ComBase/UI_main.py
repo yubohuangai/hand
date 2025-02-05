@@ -16,10 +16,11 @@ from lib_master.redis_helper import RedisHelper, STATUS
 from lib_master.preview_dir_img import preview_images
 
 parser = argparse.ArgumentParser()
-parser.add_argument('--root_dir', type=str, default='./data_master')
+parser.add_argument('--root_dir', type=str, default='../../data/data_master')
 parser.add_argument('--device_num', type=int, default=1)
 parser.add_argument('--redis_ip', type=str, default=REDIS_IP)
 parser.add_argument('--redis_port', type=int, default=REDIS_PORT)
+
 parser.add_argument('--redis_password', type=str, default='jzhou32')
 args = parser.parse_args()
 
@@ -293,7 +294,7 @@ class MainApp(PySide6.QtWidgets.QDialog, Ui_Dialog):
         self.redis_helper.send_dir_name(dir_name)
 
     def setup_recording_timer(self):
-        SV.recoding_start_time = time.time()
+        SV.recoding_start_time = time.time() + 4
         self.recording_timer = PySide6.QtCore.QTimer()
         self.recording_timer.timeout.connect(self.update_recording_time)
         self.recording_timer.start(1000)

@@ -26,7 +26,7 @@ from lib_device.check_file import get_folder_size
 
 parser = argparse.ArgumentParser()
 parser.add_argument('--device_id', type=int, default=0)
-parser.add_argument('--root_dir', type=str, default=r'.\data_device')
+parser.add_argument('--root_dir', type=str, default=r'../../data/device_k4a')
 parser.add_argument('--redis_ip', type=str, default=REDIS_IP)
 parser.add_argument('--redis_port', type=int, default=REDIS_PORT)
 parser.add_argument('--redis_password', type=str, default='jzhou32')
@@ -168,11 +168,13 @@ class DeviceMain:
                 if self.compress_sub_process.is_alive():
                     self.compress_sub_process.terminate()
                     self.compress_sub_process = None
-                    
                 else:
                     self.redis_helper.send_log('compress', 'warning', 'compress is not running')
+                    self.redis_helper.update_command('compress', 'done')
             else:
                 self.redis_helper.send_log('compress', 'warning', 'compress is not running')
+                self.redis_helper.update_command('compress', 'done')
+
 
     def system_status_check(self):
         self.is_running = True
@@ -269,14 +271,15 @@ class DeviceMain:
 
             diff_ls = [cur_size_ls[i] - size_ls[i] for i in range(len(size_ls))]
             size_ls = cur_size_ls
-            if diff_ls[0] == 0 and diff_ls[1] == 0:
-                self.redis_helper.send_log('record', 'error', f'device 0 & 1 is not recording')
-                self.redis_helper.update_command('record', 'error')
-            elif diff_ls[0] == 0:
-                self.redis_helper.send_log('record', 'error', f'device 0 is not recording')
-                self.redis_helper.update_command('record', 'error')
-            elif diff_ls[1] == 0:
-                self.redis_helper.send_log('record', 'error', f'device 1 is not recording')
+
+            error_id_ls = []
+            for i, diff in enumerate(diff_ls):
+                if diff == 0:
+                    error_id_ls.append(i)
+
+            if len(error_id_ls) > 0:
+                error_str = str(error_id_ls)
+                self.redis_helper.send_log('record', 'error', f'device {error_str} is not recording')
                 self.redis_helper.update_command('record', 'error')
             time.sleep(1)
             
@@ -290,18 +293,18 @@ class DeviceMain:
         time.sleep(1)
         cur_size_ls = self.check_file_size(file_path_ls)
         diff_ls = [cur_size_ls[i] - size_ls[i] for i in range(len(size_ls))]
-        if diff_ls[0] != 0 or diff_ls[1] != 0:
-            self.redis_helper.send_log('record', 'error', f'device 0 & 1 is not stopped')
-            return False
-        elif diff_ls[0] != 0:
-            self.redis_helper.send_log('record', 'error', f'device 0 is not stopped')
-            return False
-        elif diff_ls[1] != 0:
-            self.redis_helper.send_log('record', 'error', f'device 1 is not stopped')
-            return False
-        else:
 
-            return True
+        error_id_ls = []
+        for i, diff in enumerate(diff_ls):
+            if diff != 0:
+                error_id_ls.append(i)
+
+        if len(error_id_ls) > 0:
+            error_str = str(error_id_ls)
+            self.redis_helper.send_log('record', 'error', f'device {error_str} is not stopped')
+            return False
+        return True
+
 
     def check_file_size(self, file_path_ls):
         size_ls = []
@@ -333,6 +336,7 @@ class DeviceMain:
                     self.redis_helper.send_log('record', 'warning', f'recording file for device {device_dict[i]} is too small {file_size} MB')
             self.redis_helper.update_command('record', 'done')
         else:
+            self.redis_helper.send_log('record', 'error', 'record is not stopped')
             self.redis_helper.update_command('record', 'error')
         
 
@@ -408,8 +412,9 @@ def compress(is_del_src=args.is_delete_src):
             mp4_size = get_folder_size(mp4_file_name)
             if mp4_size < 10:
 
-                redis_helper.send_log('compress', 'error', f'recording file for device {device_dict[i]} is too small {mp4_size} MB')
-                redis_helper.update_command('compress', 'error')
+                redis_helper.send_log('compress', 'warning', f'recording file for device {device_dict[i]} is too small {mp4_size} MB')
+                redis_helper.update_command('compress', 'warning')
+
 
         # compress depth
         thread_ls = []
@@ -447,11 +452,11 @@ def compress(is_del_src=args.is_delete_src):
                 os.remove(file_name)
 
         print('compress done')
-
+        redis_helper.clear_log('compress')
         redis_helper.update_command('compress', 'done')
     except Exception as e:
-        redis_helper.update_command('compress', 'error')
         redis_helper.send_log('compress', 'error', traceback.format_exc())
+        redis_helper.update_command('compress', 'error')
         print(traceback.format_exc())
     finally:
         redis_helper.close()
@@ -472,12 +477,14 @@ def delete():
         if os.path.exists(dir_name):
             shutil.rmtree(dir_name)
             print(f'delete {dir_name}')
+            redis_helper.clear_log('delete')
         else:
             print(f'{dir_name} not found') 
+            redis_helper.send_log('delete', 'warning', f'{dir_name} not found')
         redis_helper.update_command('delete', 'done')
     except Exception as e:
-        redis_helper.update_command('delete', 'error')
         redis_helper.send_log('delete', 'error', traceback.format_exc())
+        redis_helper.update_command('delete', 'error')
         print(traceback.format_exc())
     finally:
         redis_helper.close()

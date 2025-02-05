@@ -35,7 +35,7 @@ def compress_rs(bag_path, output_dir="", redis_helper: RedisHelper=None, camera_
 
     valid_mask = False
     init_flag = True
-    rgb_container = None
+    output_container = None
     i, j = 0, 0
     timestamp_ls = []
     tx_last = 0
@@ -57,7 +57,8 @@ def compress_rs(bag_path, output_dir="", redis_helper: RedisHelper=None, camera_
         # 将帧转换为numpy数组
         color_image = np.asanyarray(color_frame.get_data())
         depth_image = np.asanyarray(depth_frame.get_data())
-        depth_image = depth2channel3(depth_image)
+        depth_image = depth_image.astype(np.uint16)
+        # depth_image = depth2channel3(depth_image)
 
         if redis_helper is not None:
             if i % interval == 0:
@@ -75,25 +76,25 @@ def compress_rs(bag_path, output_dir="", redis_helper: RedisHelper=None, camera_
 
             if output_dir == "":
                 cv2.imshow('RGB', color_image[::2, ::2])
-                cv2.imshow('Depth', depth_image[::2, ::2])
+                cv2.imshow('Depth', depth2channel3(depth_image)[::2, ::2])
                 if cv2.waitKey(1) & 0xFF == ord('q') or cv2.waitKey(1) & 0xFF == 27:
                     break
             else:
                 if init_flag:
                     init_flag = False
                     rgb_path = rgb_path.replace('\\', '/')
-                    rgb_container = av.open(rgb_path, mode='w')
-                    rgb_stream = rgb_container.add_stream('h264', rate=30)
-                    rgb_stream.width = color_image.shape[1]
-                    rgb_stream.height = color_image.shape[0]
-                    rgb_stream.pix_fmt = 'yuv420p'
-                    rgb_stream.options = {'crf': '16'}
+                    output_container = av.open(rgb_path, mode='w')
+                    output_rgb_stream = output_container.add_stream('h264', rate=30)
+                    output_rgb_stream.width = color_image.shape[1]
+                    output_rgb_stream.height = color_image.shape[0]
+                    output_rgb_stream.pix_fmt = 'yuv420p'
+                    output_rgb_stream.options = {'crf': '16'}
                 
                 frame = av.VideoFrame.from_ndarray(color_image, format='bgr24')
                 # frame.pts = ts
                 timestamp_ls.append(ts)
-                for packet in rgb_stream.encode(frame):
-                    rgb_container.mux(packet)
+                for packet in output_rgb_stream.encode(frame):
+                    output_container.mux(packet)
                 
                 save_path = os.path.join(depth_dir,f'{j:06d}.png')
 
@@ -105,16 +106,16 @@ def compress_rs(bag_path, output_dir="", redis_helper: RedisHelper=None, camera_
                 
         i += 1
     
-    if rgb_container is not None:
-        for packet in rgb_stream.encode(frame):
-            rgb_container.mux(packet)
+    if output_container is not None:
+        for packet in output_rgb_stream.encode(frame):
+            output_container.mux(packet)
 
     print(f"Compressing Realsense Video: {j} frames")
 
     pipeline.stop()
     cv2.destroyAllWindows()
-    if rgb_container:
-        rgb_container.close()
+    if output_container:
+        output_container.close()
 
     with open(os.path.join(output_dir, file_name+".txt"), 'w') as f:
         for ts in timestamp_ls:

@@ -46,14 +46,15 @@ def compress_depth(video_path, output_dir):
     bar = tqdm.tqdm(total=depth_stream.frames, desc=f"Compress Depth: {output_dir}")
     for frame in src_container.decode(depth_stream):
         img = frame.to_ndarray()
-        
-        fake_img = np.zeros((img.shape[0], img.shape[1], 3), dtype=np.uint8)
-        fake_img[:, :, 0] = img % 256
-        fake_img[:, :, 1] = img // 256
+        img = img.astype(np.uint16)
+
+        # fake_img = np.zeros((img.shape[0], img.shape[1], 3), dtype=np.uint8)
+        # fake_img[:, :, 0] = img % 256
+        # fake_img[:, :, 1] = img // 256
 
         if bar.n == 0:
             os.makedirs(output_dir, exist_ok=True)
-        cv2.imwrite(f"{output_dir}/{bar.n:06d}.png", fake_img)
+        cv2.imwrite(f"{output_dir}/{bar.n:06d}.png", img)
         bar.update(1)
     
     src_container.close()
