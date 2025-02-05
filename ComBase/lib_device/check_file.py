@@ -12,7 +12,6 @@ def timer(func):
     return wrapper
 
 
-@timer
 def get_folder_size(path):
     # Detect operating system
     os_type = platform.system().lower()
@@ -38,10 +37,7 @@ def get_folder_size(path):
     else:  # Linux/Unix systems
 
         command = f'du -s "{path}"'
-        print(command)
         result = subprocess.run(command, capture_output=True, text=True, shell=True)
-        print(result.stdout)
-
         
         if result.returncode == 0:
             # du outputs size in bytes followed by path

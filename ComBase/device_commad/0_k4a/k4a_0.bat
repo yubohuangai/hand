@@ -1,1 +1,1 @@
-"C:\Program Files\Azure Kinect SDK v1.4.2\tools\k4arecorder.exe" -d NFOV_UNBINNED --external-sync Master --device 0 --imu off -c 1080p -r 30 C:\JunZhou\code\HandForceCollection\ComBase\.\data_device_0\Tmp123\000050215012\2025-02-04_15-36-35.mkv
+"C:\Program Files\Azure Kinect SDK v1.4.2\tools\k4arecorder.exe" -d NFOV_UNBINNED --external-sync Master --device 0 --imu off -c 1080p -r 30 C:\JunZhou\code\HandForceCollection\ComBase\.\data_device_0\moving_camera2\000050215012\2025-02-04_21-40-19.mkv
