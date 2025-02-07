@@ -25,7 +25,7 @@ parser.add_argument('--redis_ip', type=str, default=REDIS_IP)
 parser.add_argument('--redis_port', type=int, default=REDIS_PORT)
 parser.add_argument('--redis_password', type=str, default='jzhou32')
 
-parser.add_argument('--pressure_port', nargs='+', default=['COM9', 'COM10'])
+parser.add_argument('--pressure_port', nargs='+', default=['COM4', 'COM9', 'COM6'])
 args = parser.parse_args()
 args.root_dir = args.root_dir + f'_{args.device_id}'
 

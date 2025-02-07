@@ -11,7 +11,7 @@ from tqdm import tqdm
 np.set_printoptions(suppress=True, precision=4)
 
 from lib.ChArUco_utils import ChArUcoBoard
-from lib.camera_transf import CamTransfRt
+from CalibCam.lib.rel_rt_transf import RelTransfRt
 
 ori_square_size = 40 * 5
 ori_marker_size = 28 * 5
@@ -227,7 +227,11 @@ def optimize_Rt(
     w2c_R_quat = w2c_R_quat.requires_grad_(True)
     w2c_t = w2c_t.requires_grad_(True)
 
+<<<<<<< HEAD
     cam_Rt = CamTransfRt(cam_R_quat, cam_t)
+=======
+    cam_Rt = RelTransfRt(cam_R_quat, cam_t)
+>>>>>>> tmp
 
     intrinsic = []
     for device_serial in device_serial_ls:

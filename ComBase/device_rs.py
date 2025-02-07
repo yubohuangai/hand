@@ -307,6 +307,8 @@ class DeviceMain:
                     file_size = get_folder_size(self.record_file_path_ls[0])
                     if file_size < 10:
                         self.redis_helper.send_log('record', 'warning', f'recording file for device {self.device_id} is too small {file_size} MB')
+                    else:
+                        self.redis_helper.clear_log('record')
                     self.redis_helper.update_command('record', 'done')
                 else:
                     self.redis_helper.send_log('record', 'error', 'record is not stopped')

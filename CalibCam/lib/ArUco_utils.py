@@ -18,6 +18,27 @@ def detect_markers(img):
     corners, ids, rejectedImgPoints = aruco.ArucoDetector(PREDEFINED_DICT, parameters).detectMarkers(img)
     return corners, ids, rejectedImgPoints
 
+def estimate_aruco_pose(img, cam_K, cam_dist, physics_size, board=None):
+    parameters = aruco.DetectorParameters()
+    a = aruco.ArucoDetector(PREDEFINED_DICT, parameters)
+
+    corners, ids, rejectedImgPoints = a.detectMarkers(img)
+
+    # for corner in corners:
+    #     for i, c in enumerate(corner[0]):
+    #         img = cv2.circle(img, (int(c[0]), int(c[1])), 10, (0, 0, 255), -1)
+    # img = draw_markers(img, corners, ids)
+    # cv2.imshow("img", img)
+    # cv2.waitKey(0)
+    # exit()
+    
+    rvecs, tvecs, obj_pts = cv2.aruco.estimatePoseSingleMarkers(corners, physics_size, cam_K, cam_dist)
+
+    if board is not None: # TODO
+        board = aruco.Board(PREDEFINED_DICT, aruco.Board.getPredefinedLayout(aruco.Board.DICT_6X6_250), 1)
+        retval, rvec, tvec = cv2.aruco.estimatePoseBoard(corners, ids, board, cam_K, cam_dist, rvecs, tvecs)
+    return rvecs, tvecs, ids, corners, obj_pts
+
 def draw_markers(img, corners, ids, color=(0, 0, 255)):
     return aruco.drawDetectedMarkers(img, corners, ids, color)
 
