@@ -227,11 +227,7 @@ def optimize_Rt(
     w2c_R_quat = w2c_R_quat.requires_grad_(True)
     w2c_t = w2c_t.requires_grad_(True)
 
-<<<<<<< HEAD
-    cam_Rt = CamTransfRt(cam_R_quat, cam_t)
-=======
     cam_Rt = RelTransfRt(cam_R_quat, cam_t)
->>>>>>> tmp
 
     intrinsic = []
     for device_serial in device_serial_ls:
