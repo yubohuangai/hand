@@ -49,7 +49,7 @@ def viz_aruco(
 
 if __name__ == "__main__":
     detection_dir = "../../data/rs_calibration/aruco_pose_data.pkl"
-    optimization_dir = "../../data/rs_calibration/result/epoch_16_calib_data.pkl"
+    optimization_dir = "../../data/rs_calibration/result/epoch_30_calib_data.pkl"
     rgb_dir = "../../data/rs_calibration/rgb"
     save_dir = "../../data/rs_calibration/compare"
     os.makedirs(save_dir, exist_ok=True)

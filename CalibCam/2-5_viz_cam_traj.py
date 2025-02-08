@@ -75,15 +75,15 @@ def viz_cam_traj(
                 rvec_ls_i4.append(rvec_i_4)
                 tvec_ls_i4.append(tvec_i_4)
 
-            # viz reletive
-            o3d_pts = []
-            for rvec, tvec in zip(rvec_ls_i4, tvec_ls_i4):
-                o3d_pt3d = o3d.geometry.TriangleMesh.create_coordinate_frame(size=10, origin=[0, 0, 0])
-                o3d_pt3d.rotate(R.from_rotvec(rvec).as_matrix(), center=[0, 0, 0])
-                o3d_pt3d.translate(tvec)
-                o3d_pts.append(o3d_pt3d)
-            o3d.visualization.draw_geometries(o3d_pts)
-            exit()
+            # # viz reletive
+            # o3d_pts = []
+            # for rvec, tvec in zip(rvec_ls_i4, tvec_ls_i4):
+            #     o3d_pt3d = o3d.geometry.TriangleMesh.create_coordinate_frame(size=10, origin=[0, 0, 0])
+            #     o3d_pt3d.rotate(R.from_rotvec(rvec).as_matrix(), center=[0, 0, 0])
+            #     o3d_pt3d.translate(tvec)
+            #     o3d_pts.append(o3d_pt3d)
+            # o3d.visualization.draw_geometries(o3d_pts)
+            # exit()
 
             rquat_ls_i4 = [R.from_rotvec(rvec).as_quat() for rvec in rvec_ls_i4]
             rquat_ls_i4 = np.array(rquat_ls_i4)
@@ -113,7 +113,7 @@ def viz_cam_traj(
 if __name__ == "__main__":
 
     detection_dir = "../../data/rs_calibration/aruco_pose_data.pkl"
-    optimization_dir = "../../data/rs_calibration/result/epoch_16_calib_data.pkl"
+    optimization_dir = "../../data/rs_calibration/result/epoch_450_calib_data.pkl"
     rgb_dir = "../../data/rs_calibration/rgb"
     save_dir = "../../data/rs_calibration/compare"
     os.makedirs(save_dir, exist_ok=True)

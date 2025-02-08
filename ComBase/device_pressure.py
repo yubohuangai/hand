@@ -54,9 +54,10 @@ class DeviceMain:
 
         self.value_ls = [None] * len(args.pressure_port)
         self.recorder_ls = [None] * len(args.pressure_port)
+        self.record_th_ls = []
         for i in range(len(args.pressure_port)):
-            self.thread_run(lambda: self.forever_record(i))
-
+            th = self.thread_run(lambda: self.forever_record(i))
+            self.record_th_ls.append(th)
 
     def thread_run(self, fn):
         th = threading.Thread(target=fn)
@@ -128,15 +129,22 @@ class DeviceMain:
 
     def atexit(self):
         self.is_running = False
+        print(1)
         if self.system_status_thread is not None:
             self.system_status_thread.join()
             self.system_status_thread = None
-        if self.record_sub_thread is not None:
-            self.stop_record()
+        print(2)
+        self.stop_record()
+        time.sleep(1)
+        # for th in self.record_th_ls:
+        #     self.th.terminate() 
+                
         if self.compress_sub_process is not None:
             self.compress_sub_process.terminate() 
+        print(3)
         if self.delete_sub_process is not None:
             self.delete_sub_process.terminate()
+            
         sys.exit(0)
 
     def run_cmd(self, cmd):
@@ -195,6 +203,9 @@ class DeviceMain:
             data = [time] + pressure
             self.value_ls[i] = data
             self.redis_helper.send_pressure_data(pressure, i)
+        
+        recorder.stop()
+
 
     def __record(self):
         for i in range(len(args.pressure_port)):
