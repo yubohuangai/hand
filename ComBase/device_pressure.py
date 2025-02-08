@@ -129,19 +129,13 @@ class DeviceMain:
 
     def atexit(self):
         self.is_running = False
-        print(1)
         if self.system_status_thread is not None:
             self.system_status_thread.join()
             self.system_status_thread = None
-        print(2)
         self.stop_record()
-        time.sleep(1)
-        # for th in self.record_th_ls:
-        #     self.th.terminate() 
                 
         if self.compress_sub_process is not None:
             self.compress_sub_process.terminate() 
-        print(3)
         if self.delete_sub_process is not None:
             self.delete_sub_process.terminate()
             
@@ -198,13 +192,15 @@ class DeviceMain:
         self.recorder_ls[i] = recorder
         self.value_ls[i] = np.zeros(12).astype(np.int32) - 1
         while self.is_running:
-            pressure, time = recorder.read_one()
+            output = recorder.read_one()
+            if output is not None:
+                pressure, time = output
+            else:
+                continue
             time = int(time * 1000)
             data = [time] + pressure
             self.value_ls[i] = data
             self.redis_helper.send_pressure_data(pressure, i)
-        
-        recorder.stop()
 
 
     def __record(self):
@@ -244,8 +240,11 @@ class DeviceMain:
 
     def stop_record(self):
         self.is_recording = False
+        for i in range(len(args.pressure_port)):
+            self.recorder_ls[i].is_running = False
         self.redis_helper.clear_log('record')
         self.redis_helper.update_command('record', 'done')
+
 
 
 def delete():

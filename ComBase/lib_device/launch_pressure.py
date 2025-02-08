@@ -29,13 +29,14 @@ class PressureSensorReader:
         if self.ser.is_open:
             print(f"PressureSensorReader: port {port} is open")
         self.init_time()
+        self.is_running = True
 
     def init_time(self):
         self.start_time = time.time()
 
     def read_one(self, ):
         try_count = 0
-        while True:
+        while self.is_running:
             try_count += 1
             data = self.ser.read()
             if data == b'\x40':
