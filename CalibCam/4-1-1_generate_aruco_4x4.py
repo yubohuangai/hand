@@ -1,18 +1,18 @@
 import os
 import cv2
 import argparse
-from lib.ArUco_utils import gen_markers
+from lib.ArUco_utils import gen_markers, PREDEFINED_DICT_4X4_50
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument('--num_markers', type=int, default=24)
-    parser.add_argument('--marker_size', type=int, default=300)
-    parser.add_argument('--output_dir', type=str, default='./output')
+    parser.add_argument('--num_markers', type=int, default=4)
+    parser.add_argument('--marker_size', type=int, default=500)
+    parser.add_argument('--output_dir', type=str, default='./output_4x4')
     args = parser.parse_args()
 
     os.makedirs(args.output_dir, exist_ok=True)
 
-    img_ls = gen_markers(args.marker_size, args.num_markers)
+    img_ls = gen_markers(args.marker_size, args.num_markers, dict_type=PREDEFINED_DICT_4X4_50)
     for i, img in enumerate(img_ls):
         img = cv2.copyMakeBorder(img, 50, 50, 50, 50, cv2.BORDER_CONSTANT, value=(255, 255, 255))
 
