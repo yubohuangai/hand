@@ -112,8 +112,8 @@ if __name__ == "__main__":
     #     else:
     #         corners_ls_new.append(None)
 
-    # viz_aruco(rgb_dir, cam_K, rvec_ls, tvec_ls, obj_id_ls, corners_ls, ind=100, suffix="original")
-    # viz_aruco(rgb_dir, cam_K, op_rvec_ls, op_tvec_ls, obj_id_ls, corners_ls, ind=100, suffix="optimized")
+    viz_aruco(rgb_dir, cam_K, rvec_ls, tvec_ls, obj_id_ls, corners_ls, ind=100, suffix="original")
+    viz_aruco(rgb_dir, cam_K, op_rvec_ls, op_tvec_ls, obj_id_ls, corners_ls, ind=100, suffix="optimized")
 
-    viz_rel(op_aruco_rel_quat, op_aruco_rel_trans)
+    # viz_rel(op_aruco_rel_quat, op_aruco_rel_trans)
 

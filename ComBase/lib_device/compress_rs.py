@@ -5,6 +5,8 @@ import tqdm
 import av
 import os
 import numpy as np
+import threading
+import shutil
 
 from .redis_helper import RedisHelper
 
@@ -116,6 +118,12 @@ def compress_rs(bag_path, output_dir="", redis_helper: RedisHelper=None, camera_
     cv2.destroyAllWindows()
     if output_container:
         output_container.close()
+
+    zip_file_name = depth_dir + '.zip'
+    zip_dir = depth_dir
+    thread_i = threading.Thread(target=shutil.make_archive, args=(zip_file_name, 'zip', zip_dir))
+    thread_i.start()
+    thread_i.joint
 
     with open(os.path.join(output_dir, file_name+".txt"), 'w') as f:
         for ts in timestamp_ls:

@@ -80,6 +80,6 @@ def mp4_to_png_cv2(video_path: str, output_dir: str, fps: int = None):
 
 
 if __name__ == "__main__":
-    input_path = r"C:\JunZhou\project\data\device_k4a_0\calib_pressure_2\000050215012\2025-02-07_17-43-15.mp4"
-    output_dir = r"C:\JunZhou\project\data\device_k4a_0\calib_pressure_2\000050215012\2025-02-07_17-43-15.png"
+    input_path = r"C:\JunZhou\project\data\device_k4a_0\ccc\000050215012\2025-02-10_18-39-30.mkv"
+    output_dir = r"C:\JunZhou\project\data\device_k4a_0\ccc\000050215012\2025-02-10_18-39-30.png"
     mp4_to_png_cv2(input_path, output_dir)

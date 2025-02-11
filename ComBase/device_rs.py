@@ -341,6 +341,8 @@ def compress(is_del_src=args.is_delete_src):
 
         if is_del_src:
             os.remove(file_name)
+            depth_dir = os.path.join(output_dir, file_name.replace(".bag", ".depth"))
+            shutil.rmtree(depth_dir)
 
         print('compress done')
         redis_helper.clear_log('compress')

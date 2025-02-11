@@ -3,8 +3,12 @@ import cv2
 import numpy as np
 import os
 import tqdm
-from .redis_helper import RedisHelper
+import time
+import pyk4a
+from pyk4a import PyK4APlayback
+from pyk4a.transformation import depth_image_to_color_camera
 
+from .redis_helper import RedisHelper
 
 def compress_rgb(video_path, output_path, redis_helper: RedisHelper, camera_id, interval=30):
     src_container = av.open(video_path)
@@ -43,21 +47,43 @@ def compress_depth(video_path, output_dir):
     src_container = av.open(video_path)
     depth_stream = src_container.streams.video[1]
 
+    k4a = PyK4APlayback(video_path)
+    k4a.open()
+    calibration = k4a.calibration
+
     bar = tqdm.tqdm(total=depth_stream.frames, desc=f"Compress Depth: {output_dir}")
-    for frame in src_container.decode(depth_stream):
-        img = frame.to_ndarray()
-        img = img.astype(np.uint16)
+    while True:
+        try:
+            capture = k4a.get_next_capture()
+            depth = capture.depth
+            if depth is not None:
+                depth = depth_image_to_color_camera(depth, calibration, True)
+                depth = depth.astype(np.uint16)
+                if bar.n == 0:
+                    os.makedirs(output_dir, exist_ok=True)
+                cv2.imwrite(f"{output_dir}/{bar.n:06d}.png", depth)
+                bar.update(1)
+        except EOFError:
+            k4a.close()
+            break
 
-        # fake_img = np.zeros((img.shape[0], img.shape[1], 3), dtype=np.uint8)
-        # fake_img[:, :, 0] = img % 256
-        # fake_img[:, :, 1] = img // 256
+    time.sleep(2)
 
-        if bar.n == 0:
-            os.makedirs(output_dir, exist_ok=True)
-        cv2.imwrite(f"{output_dir}/{bar.n:06d}.png", img)
-        bar.update(1)
+
+    # for frame in src_container.decode(depth_stream):
+    #     img = frame.to_ndarray()
+    #     img = img.astype(np.uint16)
+
+    #     # fake_img = np.zeros((img.shape[0], img.shape[1], 3), dtype=np.uint8)
+    #     # fake_img[:, :, 0] = img % 256
+    #     # fake_img[:, :, 1] = img // 256
+
+    #     if bar.n == 0:
+    #         os.makedirs(output_dir, exist_ok=True)
+    #     cv2.imwrite(f"{output_dir}/{bar.n:06d}.png", img)
+    #     bar.update(1)
     
-    src_container.close()
+    # src_container.close()
 
 
 

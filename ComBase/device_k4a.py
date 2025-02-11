@@ -450,6 +450,8 @@ def compress(is_del_src=args.is_delete_src):
         if is_del_src:
             for file_name in file_name_ls:
                 os.remove(file_name)
+                zip_dir = file_name.replace('.mkv', '.depth')
+                shutil.rmtree(zip_dir)
 
         print('compress done')
         redis_helper.clear_log('compress')

@@ -74,10 +74,10 @@ def sync_cam_pressure(rel_red_ls, pressure_time_ls, pressure_ls):
     led_time_ls, led_change_mask = detect_led_pulse(rel_red_ls)
     pressure_change_mask = detect_pressure_pulse(pressure_ls)
 
-    led_off_time_ls = led_time_ls[led_change_mask]
-    pressure_on_time_ls = pressure_time_ls[pressure_change_mask]
+    led_change_time_ls = led_time_ls[led_change_mask]
+    pressure_change_time_ls = pressure_time_ls[pressure_change_mask]
 
-    _, rectify_params = ICP_align(led_off_time_ls, pressure_on_time_ls)
+    _, rectify_params = ICP_align(led_change_time_ls, pressure_change_time_ls)
     aligned_led_off_time_ls = led_time_ls.copy()
     aligned_led_off_time_ls = aligned_led_off_time_ls * rectify_params[0] + rectify_params[1]
 
