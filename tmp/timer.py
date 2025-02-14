@@ -21,7 +21,7 @@ def create_timer_video(fps=30, duration=5, resolution=(640, 480), output_path='t
     
     # Create output video file
     container = av.open(output_path, mode='w')
-    stream = container.add_stream('mpeg4', rate=fps)
+    stream = container.add_stream('h264', rate=fps)
     stream.width = resolution[0]
     stream.height = resolution[1]
     stream.pix_fmt = 'yuv420p'
