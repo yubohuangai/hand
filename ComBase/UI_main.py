@@ -55,7 +55,7 @@ class SharedValue:
         self.preview_dir = None
         self.compress_start_time = time.time()
         self.compress_temp_wait = True
-        self.num_k4a = 2
+        self.num_k4a = 6
         self.num_rs = 1
 
 
@@ -210,7 +210,7 @@ class MainApp(PySide6.QtWidgets.QDialog, Ui_Dialog):
 
     def setup_spinbox(self):
         self.spinBox_preview_interval.setValue(SV.preview_interval)
-        self.spinBox_num_k4a.setValue(2)
+        self.spinBox_num_k4a.setValue(6)
         self.spinBox_preview_interval.valueChanged.connect(self.click_spinbox_preview_interval)
         self.spinBox_num_k4a.valueChanged.connect(self.click_spinbox_num_k4a)
 

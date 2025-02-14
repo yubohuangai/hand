@@ -170,7 +170,7 @@ class DeviceMain:
                     self.compress_sub_process = None
                 else:
                     self.redis_helper.send_log('compress', 'warning', 'compress is not running')
-                    self.redis_helper.update_command('compress', 'done')
+                self.redis_helper.update_command('compress', 'done')
             else:
                 self.redis_helper.send_log('compress', 'warning', 'compress is not running')
                 self.redis_helper.update_command('compress', 'done')
@@ -429,7 +429,7 @@ def compress(is_del_src=args.is_delete_src):
 
         thread_ls = []
         for file_name in file_name_ls: # zip depth dir
-            zip_file_name = file_name.replace('.mkv', '.depth.zip')
+            zip_file_name = file_name.replace('.mkv', '.depth')
             zip_dir = file_name.replace('.mkv', '.depth')
             thread_i = threading.Thread(target=shutil.make_archive, args=(zip_file_name, 'zip', zip_dir))
             thread_ls.append(thread_i)
@@ -448,6 +448,7 @@ def compress(is_del_src=args.is_delete_src):
                 redis_helper.send_log('compress', 'warning', f'recording file for device {device_dict[i]} is too small {depth_size} MB')
 
         if is_del_src:
+            time.sleep(2)
             for file_name in file_name_ls:
                 os.remove(file_name)
                 zip_dir = file_name.replace('.mkv', '.depth')

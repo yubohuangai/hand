@@ -11,7 +11,7 @@ from tqdm import tqdm
 np.set_printoptions(suppress=True, precision=4)
 
 from lib.ChArUco_utils import ChArUcoBoard
-from lib.camera_transf import RelTransfRt
+from lib.rel_rt_transf import RelTransfRt
 
 ori_square_size = 40 * 5
 ori_marker_size = 28 * 5
@@ -433,18 +433,28 @@ def validation(cam_Rt, w2c_R_quat, w2c_t, data_ls, frame_shared_pt_id_ls, intrin
 
 
 if __name__ == '__main__':
-    root_dir = r'C:\JunZhou\code\HandForceCollection\CalibCam\data\yilintest'
+    # root_dir = r'C:\JunZhou\project\data\protect\calib_k4a'
+
+    # data_path_ls = [
+    #     r'000757214012\2025-02-02_12-54-02.pkl',
+    #     r'001512595012\2025-02-02_12-54-02.pkl',
+    #     r'000623301312\2025-02-02_12-57-52.pkl',
+    #     r'000756301312\2025-02-02_12-57-52.pkl',
+    #     r'000619514412\2025-02-02_12-53-00.pkl',
+    #     r'000050215012\2025-02-02_12-53-00.pkl',
+        
+    # ]
+    # data_path_ls = [os.path.join(root_dir, data_path) for data_path in data_path_ls]
 
     data_path_ls = [
-        r'000757214012\2025-02-02_12-54-02.pkl',
-        r'001512595012\2025-02-02_12-54-02.pkl',
-        r'000623301312\2025-02-02_12-57-52.pkl',
-        r'000756301312\2025-02-02_12-57-52.pkl',
-        r'000619514412\2025-02-02_12-53-00.pkl',
-        r'000050215012\2025-02-02_12-53-00.pkl',
-        
+        r"C:\JunZhou\project\data\protect\calib_k4a\000050215012\2025-02-13_11-19-31.pkl",
+        r"C:\JunZhou\project\data\protect\calib_k4a\000619514412\2025-02-13_11-19-31.pkl",
+        r"C:\JunZhou\project\data\protect\calib_k4a\000623301312\2025-02-13_10-13-55.pkl",
+        r"C:\JunZhou\project\data\protect\calib_k4a\000756301312\2025-02-13_10-13-55.pkl",
+        r"C:\JunZhou\project\data\protect\calib_k4a\000757214012\2025-02-13_11-23-05.pkl",
+        r"C:\JunZhou\project\data\protect\calib_k4a\001512595012\2025-02-13_11-23-05.pkl",
     ]
-    data_path_ls = [os.path.join(root_dir, data_path) for data_path in data_path_ls]
+    initial_data_save_path = r"C:\JunZhou\project\data\protect\calib_k4a\initial_data.pkl"
 
     # region [Intrinsic & Distortion]
     device_serial_ls = []
@@ -452,8 +462,7 @@ if __name__ == '__main__':
         serial = data_path.split('\\')[-2]
         device_serial_ls.append(serial)
 
-    initial_data_path = os.path.join(root_dir, 'initial_data.pkl')
-    is_load_initial_data = os.path.exists(initial_data_path)
+    is_load_initial_data = os.path.exists(initial_data_save_path)
 
     from lib.camera_info import AZURE_KINECT
     intrinsic_ls = {}
@@ -464,7 +473,7 @@ if __name__ == '__main__':
 
     # region [load 2D & 3D points]
     if is_load_initial_data:
-        with open(initial_data_path, 'rb') as f:
+        with open(initial_data_save_path, 'rb') as f:
             initial_Rt_dt, data_ls, frame_shared_pt_id_ls, max_point_num = pickle.load(f)
 
     else:
@@ -480,7 +489,7 @@ if __name__ == '__main__':
         print('initial process done')
 
         tmp_initial_data = [initial_Rt_dt, data_ls, frame_shared_pt_id_ls, max_point_num]
-        with open(initial_data_path, 'wb') as f:
+        with open(initial_data_save_path, 'wb') as f:
             pickle.dump(tmp_initial_data, f)
     # endregion [load 2D & 3D points]
 

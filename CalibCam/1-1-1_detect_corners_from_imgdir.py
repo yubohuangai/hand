@@ -6,17 +6,17 @@ import tqdm
 import multiprocessing as mp
 
 from lib.ChArUco_utils import ChArUcoBoard
+from lib.video import ImgDirReader
 
 ori_square_size = 40 * 5
 ori_marker_size = 28 * 5
-phy_square_size = 79.4444  #38.2857
+phy_square_size = 38.2857
 ori2phy_ratio = phy_square_size / ori_square_size
-shape = (6, 9) #(5, 7)
-board = ChArUcoBoard(shape, ori_square_size, ori_marker_size, (480*10, 720*10))
+shape = (5, 7)
+board = ChArUcoBoard(shape, ori_square_size, ori_marker_size, (210*5, 297*5))
 
 
 def detect_aruco_chboard(img):
-    
     ch_ids, ori_ch_3D_points, ch_2D_points = board.detect_markers(img)
     if ch_ids is not None:
         phy_ch_3D_points = ori_ch_3D_points * ori2phy_ratio
@@ -66,19 +66,38 @@ def process_single_video(args):
     return detect_aruco_chboard_from_video(video_path, save_path, intrinsic, distortion)
 
 
+def detect_aruco_chboard_from_imgdir(img_dir, save_path, intrinsic, distortion):
+    data_ls = []
+    img_reader = ImgDirReader(img_dir)
+    for img in tqdm.tqdm(img_reader, desc=f"Detect Aruco Chboard: {img_dir}"):
+        img = cv2.undistort(img, intrinsic, distortion)
+        img, ch_ids, ori_ch_3D_points, ch_2D_points, phy_ch_3D_points = detect_aruco_chboard(img)
+        data_ls.append((ch_ids, ori_ch_3D_points, ch_2D_points, phy_ch_3D_points))
+
+    with open(save_path, 'wb') as f:
+        pickle.dump(data_ls, f)
+
+    return data_ls
+
+
+def process_single_imgdir(args):
+    img_dir, intrinsic, distortion = args
+    save_path = img_dir.replace('.png', '.pkl')
+    return detect_aruco_chboard_from_imgdir(img_dir, save_path, intrinsic, distortion)
+
+
 if __name__ == '__main__':
     video_path_ls = [
-        r'C:\JunZhou\code\HandForceCollection\CalibCam\data\yilintest\000050215012\2025-02-02_12-53-00.mp4',
-        r'C:\JunZhou\code\HandForceCollection\CalibCam\data\yilintest\000619514412\2025-02-02_12-53-00.mp4',
-        r'C:\JunZhou\code\HandForceCollection\CalibCam\data\yilintest\000623301312\2025-02-02_12-57-52.mp4',
-        r'C:\JunZhou\code\HandForceCollection\CalibCam\data\yilintest\000756301312\2025-02-02_12-57-52.mp4',
-        r'C:\JunZhou\code\HandForceCollection\CalibCam\data\yilintest\000757214012\2025-02-02_12-54-02.mp4',
-        r'C:\JunZhou\code\HandForceCollection\CalibCam\data\yilintest\001512595012\2025-02-02_12-54-02.mp4',
+        r"C:\JunZhou\project\data\protect\calib_k4a\000050215012\2025-02-13_11-19-31.png",
+        r"C:\JunZhou\project\data\protect\calib_k4a\000619514412\2025-02-13_11-19-31.png",
+        r"C:\JunZhou\project\data\protect\calib_k4a\000623301312\2025-02-13_10-13-55.png",
+        r"C:\JunZhou\project\data\protect\calib_k4a\000756301312\2025-02-13_10-13-55.png",
+        r"C:\JunZhou\project\data\protect\calib_k4a\000757214012\2025-02-13_11-23-05.png",
+        r"C:\JunZhou\project\data\protect\calib_k4a\001512595012\2025-02-13_11-23-05.png",
     ]
 
     from lib.camera_info import AZURE_KINECT
 
-    # Prepare arguments for multiprocessing
     process_args = []
     for video_path in video_path_ls:
         device_serial = video_path.split('\\')[-2]
@@ -88,4 +107,4 @@ if __name__ == '__main__':
 
     # Use multiprocessing to process videos in parallel
     with mp.Pool(processes=min(mp.cpu_count(), len(video_path_ls))) as pool:
-        results = pool.map(process_single_video, process_args)
+        results = pool.map(process_single_imgdir, process_args)

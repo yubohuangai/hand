@@ -3,6 +3,9 @@ import os
 from pathlib import Path
 from tqdm import tqdm
 import cv2
+import multiprocessing as mp
+import shutil
+
 
 def mp4_to_png(video_path: str, output_dir: str, fps: int = None):
     """
@@ -80,6 +83,29 @@ def mp4_to_png_cv2(video_path: str, output_dir: str, fps: int = None):
 
 
 if __name__ == "__main__":
-    input_path = r"C:\JunZhou\project\data\device_k4a_0\ccc\000050215012\2025-02-10_18-39-30.mkv"
-    output_dir = r"C:\JunZhou\project\data\device_k4a_0\ccc\000050215012\2025-02-10_18-39-30.png"
-    mp4_to_png_cv2(input_path, output_dir)
+    # input_path = r"C:\JunZhou\project\data\device_k4a_0\calib_pressure_2\000050215012\2025-02-07_17-43-15.mp4"
+    # output_dir = r"C:\JunZhou\project\data\device_k4a_0\calib_pressure_2\000050215012\2025-02-07_17-43-15.png"
+
+    input_path_ls = [
+        r"C:\JunZhou\project\data\protect\hand_shape\000050215012\2025-02-13_11-31-12.mp4",
+        r"C:\JunZhou\project\data\protect\hand_shape\000619514412\2025-02-13_11-31-12.mp4",
+        r"C:\JunZhou\project\data\protect\hand_shape\000623301312\2025-02-13_10-25-36.mp4",
+        r"C:\JunZhou\project\data\protect\hand_shape\000756301312\2025-02-13_10-25-36.mp4",
+        r"C:\JunZhou\project\data\protect\hand_shape\000757214012\2025-02-13_11-34-45.mp4",
+        r"C:\JunZhou\project\data\protect\hand_shape\001512595012\2025-02-13_11-34-45.mp4",
+    ]
+
+    output_dir_ls = []
+    for input_path in input_path_ls:
+        output_dir = input_path.replace('.mp4', '.png')
+        if os.path.exists(output_dir):
+            shutil.rmtree(output_dir)
+        os.makedirs(output_dir)
+        
+        output_dir_ls.append(output_dir)
+        
+    
+    with mp.Pool(processes=len(input_path_ls)) as pool:
+        pool.starmap(mp4_to_png_cv2, zip(input_path_ls, output_dir_ls))
+
+    print("Done")

@@ -107,6 +107,9 @@ def viz_cam_traj(
         o3d_pt3d.rotate(R.from_rotvec(rvec).as_matrix(), center=[0, 0, 0])
         o3d_pt3d.translate(tvec)
         o3d_pts.append(o3d_pt3d)
+
+    # with open("traj_3d.pkl", 'wb') as f:
+    #     pickle.dump([rel_rvec_cam_4_avg_ls, rel_tvec_cam_4_avg_ls], f)
     o3d.visualization.draw_geometries(o3d_pts)
 
 
