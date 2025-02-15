@@ -4,6 +4,7 @@ import av
 import pickle
 import tqdm
 import multiprocessing as mp
+import os
 
 from lib.ChArUco_utils import ChArUcoBoard
 from lib.video import ImgDirReader
@@ -88,19 +89,19 @@ def process_single_imgdir(args):
 
 if __name__ == '__main__':
     video_path_ls = [
-        r"C:\JunZhou\project\data\protect\calib_k4a\000050215012\2025-02-13_11-19-31.png",
-        r"C:\JunZhou\project\data\protect\calib_k4a\000619514412\2025-02-13_11-19-31.png",
-        r"C:\JunZhou\project\data\protect\calib_k4a\000623301312\2025-02-13_10-13-55.png",
-        r"C:\JunZhou\project\data\protect\calib_k4a\000756301312\2025-02-13_10-13-55.png",
-        r"C:\JunZhou\project\data\protect\calib_k4a\000757214012\2025-02-13_11-23-05.png",
-        r"C:\JunZhou\project\data\protect\calib_k4a\001512595012\2025-02-13_11-23-05.png",
+        r"/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/calib_k4a/000050215012/2025-02-13_11-19-31.png",
+        r"/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/calib_k4a/000619514412/2025-02-13_11-19-31.png",
+        r"/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/calib_k4a/000623301312/2025-02-13_10-13-55.png",
+        r"/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/calib_k4a/000756301312/2025-02-13_10-13-55.png",
+        r"/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/calib_k4a/000757214012/2025-02-13_11-23-05.png",
+        r"/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/calib_k4a/001512595012/2025-02-13_11-23-05.png",
     ]
 
     from lib.camera_info import AZURE_KINECT
 
     process_args = []
     for video_path in video_path_ls:
-        device_serial = video_path.split('\\')[-2]
+        device_serial = os.path.split(os.path.split(video_path)[0])[-1]
         intrinsic = AZURE_KINECT[device_serial]['1080P']['INTRINSIC']
         distortion = AZURE_KINECT[device_serial]['1080P']['DISTORTION']
         process_args.append((video_path, intrinsic, distortion))
