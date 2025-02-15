@@ -18,7 +18,7 @@ for device_id in range(cnt):
 
 
 if __name__ == "__main__":
-    device_id = 1
+    device_id = 0
 
     k4a = pyk4a.PyK4A(
         pyk4a.Config(
@@ -33,8 +33,11 @@ if __name__ == "__main__":
 
     k4a.start()
 
-    intrinsic = k4a.calibration.get_camera_matrix(pyk4a.calibration.CalibrationType.COLOR)
-    distortion = k4a.calibration.get_distortion_coefficients(pyk4a.calibration.CalibrationType.COLOR)
+    rgb_intrinsic = k4a.calibration.get_camera_matrix(pyk4a.calibration.CalibrationType.COLOR)
+    rgb_distortion = k4a.calibration.get_distortion_coefficients(pyk4a.calibration.CalibrationType.COLOR)
+
+    depth_intrinsic = k4a.calibration.get_camera_matrix(pyk4a.calibration.CalibrationType.DEPTH)
+    depth_distortion = k4a.calibration.get_distortion_coefficients(pyk4a.calibration.CalibrationType.DEPTH)
 
     d2c_extrinsic_R, d2c_extrinsic_t = k4a.calibration.get_extrinsic_parameters(pyk4a.calibration.CalibrationType.DEPTH, pyk4a.calibration.CalibrationType.COLOR)
     d2c_extrinsic = np.eye(4)
@@ -44,11 +47,17 @@ if __name__ == "__main__":
     print("device serial: ")
     print(device_dt[device_id])
 
-    print("intrinsic: ")
-    print(np.array2string(intrinsic, separator=', '))
+    print("RGB intrinsic: ")
+    print(np.array2string(rgb_intrinsic, separator=', '))
 
-    print("distortion")
-    print(np.array2string(distortion, separator=', '))
+    print("RGB distortion: ")
+    print(np.array2string(rgb_distortion, separator=', '))
+
+    print("Depth intrinsic: ")
+    print(np.array2string(depth_intrinsic, separator=', '))
+
+    print("Depth distortion: ")
+    print(np.array2string(depth_distortion, separator=', '))
 
     print("d2c_extrinsic: ")
     print(np.array2string(d2c_extrinsic, separator=', '))
