@@ -3,12 +3,14 @@ import numpy as np
 import os 
 import open3d as o3d
 import cv2
+from natsort import natsorted
 
 from lib.pcl import depth_to_pcl
+from lib.viz_pcl import visualize_3d_data
 
 
 def check_pt3d(pt3d_dir, depth_dir_ls, cam_K_ls, cam_E_ls):
-    for pt3d_p in os.listdir(pt3d_dir):
+    for pt3d_p in natsorted(os.listdir(pt3d_dir)):
         pt3d_p = os.path.join(pt3d_dir, pt3d_p)
         with open(pt3d_p, "rb") as f:
             pt3d = pickle.load(f)
@@ -29,16 +31,35 @@ def check_pt3d(pt3d_dir, depth_dir_ls, cam_K_ls, cam_E_ls):
         for i in range(cam_E_ls.shape[0]):
             bbox = np.array([
                 pt2d_cam_ls[i][:, 0].min(),
-                pt2d_cam_ls[i][:, 0].max(),
                 pt2d_cam_ls[i][:, 1].min(),
+                pt2d_cam_ls[i][:, 0].max(),
                 pt2d_cam_ls[i][:, 1].max(),
             ])
-            bbox_cam_ls.append(bbox)
+            ct = (bbox[:2] + bbox[2:]) / 2
+            w = bbox[2] - bbox[0]
+            h = bbox[3] - bbox[1]
+            hw = max(w, h) * SCLAE
+            new_bbox = np.array([ct[0] - hw/2, ct[0] + hw/2, ct[1] - hw/2, ct[1] + hw/2])
+            bbox_cam_ls.append(new_bbox)
         bbox_cam_ls = np.array(bbox_cam_ls)
 
-        print(bbox_cam_ls.shape)
-        exit()
+        pcl_ls = []
+        for i in range(cam_E_ls.shape[0]):
+            depth_p = os.path.join(depth_dir_ls[i], os.path.splitext(os.path.basename(pt3d_p))[0]+".png")
+            depth = cv2.imread(depth_p, -1)
+            bbox_i = bbox_cam_ls[i]
+            pcl = depth_to_pcl(depth, cam_K_ls[i], bbox=bbox_i, min_depth=400, max_depth=1500)
+            cam_E_inv = np.linalg.inv(cam_E_ls[i])
+            pcl = pcl @ cam_E_inv[:3, :3].T + cam_E_inv[:3, 3]
+            pcl_ls.append(pcl)
+
         
+        cam_E_inv_ls = [np.linalg.inv(cam_E) for cam_E in cam_E_ls]
+        cam_E_inv_ls = np.array(cam_E_inv_ls)
+
+        random_color = np.random.rand(6, 3)
+        visualize_3d_data([pcl_ls[0], pcl_ls[2]], pcls_color=random_color[[0, 2]], frames=cam_E_inv_ls[[0, 2]], frames_color=random_color[[0, 2]])
+        exit()
         
 if __name__ == "__main__":
     depth_dir_ls = [
@@ -51,7 +72,7 @@ if __name__ == "__main__":
     ]
     pt3d_dir = "/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/hand_shape/trianglulation_pt3d"
 
-
+    SCLAE = 2
 
     from lib.camera_info import AZURE_KINECT
     cam_K_ls = []
