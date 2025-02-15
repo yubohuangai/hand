@@ -89,12 +89,12 @@ def process_single_imgdir(args):
 
 if __name__ == '__main__':
     video_path_ls = [
-        r"/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/calib_k4a/000050215012/2025-02-13_11-19-31.png",
-        r"/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/calib_k4a/000619514412/2025-02-13_11-19-31.png",
-        r"/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/calib_k4a/000623301312/2025-02-13_10-13-55.png",
-        r"/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/calib_k4a/000756301312/2025-02-13_10-13-55.png",
-        r"/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/calib_k4a/000757214012/2025-02-13_11-23-05.png",
-        r"/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/calib_k4a/001512595012/2025-02-13_11-23-05.png",
+        r"/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/calib_and_hand_shape/000050215012/2025-02-15_10-18-14.png_split_0",
+        r"/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/calib_and_hand_shape/000619514412/2025-02-15_10-18-14.png_split_0",
+        r"/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/calib_and_hand_shape/000623301312/2025-02-15_09-12-37.png_split_0",
+        r"/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/calib_and_hand_shape/000756301312/2025-02-15_09-12-37.png_split_0",
+        r"/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/calib_and_hand_shape/000757214012/2025-02-15_10-21-47.png_split_0",
+        r"/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/calib_and_hand_shape/001512595012/2025-02-15_10-21-47.png_split_0",
     ]
 
     from lib.camera_info import AZURE_KINECT

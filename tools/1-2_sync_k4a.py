@@ -37,29 +37,29 @@ def sync_k4a(img_dir_ls, time_delay_ls, start_frame, end_frame):
 
 
 if __name__ == "__main__":
-    # img_dir_ls = [
-    #     r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/hand_shape/hand_shape/000050215012/2025-02-13_11-31-12.png",
-    #     r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/hand_shape/hand_shape/000619514412/2025-02-13_11-31-12.png",
-    #     r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/hand_shape/hand_shape/000623301312/2025-02-13_10-25-36.png",
-    #     r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/hand_shape/hand_shape/000756301312/2025-02-13_10-25-36.png",
-    #     r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/hand_shape/hand_shape/000757214012/2025-02-13_11-34-45.png",
-    #     r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/hand_shape/hand_shape/001512595012/2025-02-13_11-34-45.png",
-    # ]
     img_dir_ls = [
-        r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/hand_shape/hand_shape/000050215012/2025-02-13_11-31-12.depth",
-        r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/hand_shape/hand_shape/000619514412/2025-02-13_11-31-12.depth",
-        r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/hand_shape/hand_shape/000623301312/2025-02-13_10-25-36.depth",
-        r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/hand_shape/hand_shape/000756301312/2025-02-13_10-25-36.depth",
-        r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/hand_shape/hand_shape/000757214012/2025-02-13_11-34-45.depth",
-        r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/hand_shape/hand_shape/001512595012/2025-02-13_11-34-45.depth",
+        r"/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/calib_and_hand_shape/000050215012/2025-02-15_10-18-14.png",
+        r"/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/calib_and_hand_shape/000619514412/2025-02-15_10-18-14.png",
+        r"/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/calib_and_hand_shape/000623301312/2025-02-15_09-12-37.png",
+        r"/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/calib_and_hand_shape/000756301312/2025-02-15_09-12-37.png",
+        r"/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/calib_and_hand_shape/000757214012/2025-02-15_10-21-47.png",
+        r"/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/calib_and_hand_shape/001512595012/2025-02-15_10-21-47.png",
     ]
+    # img_dir_ls = [
+    #     r"/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/calib_and_hand_shape/000050215012/2025-02-15_10-18-14.depth",
+    #     r"/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/calib_and_hand_shape/000619514412/2025-02-15_10-18-14.depth",
+    #     r"/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/calib_and_hand_shape/000623301312/2025-02-15_09-12-37.depth",
+    #     r"/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/calib_and_hand_shape/000756301312/2025-02-15_09-12-37.depth",
+    #     r"/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/calib_and_hand_shape/000757214012/2025-02-15_10-21-47.depth",
+    #     r"/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/calib_and_hand_shape/001512595012/2025-02-15_10-21-47.depth",
+    # ]
 
     time_delay_ls = [0, 2, 2, 2, 2, 2]
     # start_frame = -1
     # end_frame = -1
 
     # time_delay_ls = [0] * len(img_dir_ls)
-    start_frame = 1043
-    end_frame = 1589
+    start_frame = -1
+    end_frame = -1
 
     sync_k4a(img_dir_ls, time_delay_ls, start_frame, end_frame)
