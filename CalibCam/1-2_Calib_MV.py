@@ -10,25 +10,15 @@ import os
 from tqdm import tqdm
 np.set_printoptions(suppress=True, precision=4)
 
-from lib.ChArUco_utils import ChArUcoBoard
 from lib.rel_rt_transf import RelTransfRt
+from lib.avg_rot import average_quaternion_numpy, average_quaternion_torch
 
-ori_square_size = 40 * 5
-ori_marker_size = 28 * 5
-phy_square_size = 79.4444  #38.2857
-ori2phy_ratio = phy_square_size / ori_square_size
-shape = (6, 9) #(5, 7)
-board = ChArUcoBoard(shape, ori_square_size, ori_marker_size, (480*10, 720*10))
-
-
-def cal_angle_between_two_vectors(v1, v2):
-    v1_norm = np.linalg.norm(v1)
-    v2_norm = np.linalg.norm(v2)
-    if v1_norm == 0 or v2_norm == 0:
-        return 0
-    cos_theta = np.dot(v1, v2) / (v1_norm * v2_norm)
-    theta = np.arccos(cos_theta) * 180 / np.pi
-    return theta
+def cal_chboard_angle(rvec):
+    rmat = R.from_rotvec(rvec[:, 0]).as_matrix()
+    zvec = rmat[:, 2]
+    op_vec = np.array([0, 0, 1])
+    angle = np.rad2deg(np.arccos(np.dot(zvec, op_vec)))
+    return angle
 
 
 def clean_data_ls(data_ls):
@@ -78,10 +68,9 @@ def initial_process(data_ls, intrinsic_ls):
     num_frame = len(data_ls[0])
 
     frame_shared_pt_id_ls = []
-    best_shared_data = {}
-    zero_fn = lambda : 0
-    best_shared_num = defaultdict(zero_fn)
+    avg_shared_data = defaultdict(list)
     max_point_num = 0
+
     for i in range(num_frame):
         valid_camera_id_ls = []
         for j in range(num_camera):
@@ -89,7 +78,6 @@ def initial_process(data_ls, intrinsic_ls):
             rvec = None
             tvec = None
             if data_ls[j][i][0] is not None:
-                valid_camera_id_ls.append(j)
 
                 device_serial = device_serial_ls[j]
                 intrinsic = intrinsic_ls[device_serial]
@@ -105,12 +93,20 @@ def initial_process(data_ls, intrinsic_ls):
                     flag = False
 
                 # the r, t are from world to camera
-                if flag:
-                    rvec = _rvec
-                    tvec = _tvec
+                angle = cal_chboard_angle(_rvec)
+
+                if np.abs(angle - 90) < 30 or np.abs(angle) < 10:
+                    flag = False
                 
                 if len(data_ls[j][i][0]) > max_point_num:
                     max_point_num = len(data_ls[j][i][0])
+
+                if flag:
+                    rvec = _rvec
+                    tvec = _tvec
+                    valid_camera_id_ls.append(j)
+                else:
+                    data_ls[j][i] = [None, None, None, None]
 
             data_ls[j][i].append(rvec)
             data_ls[j][i].append(tvec)
@@ -143,32 +139,51 @@ def initial_process(data_ls, intrinsic_ls):
                     shared_pt_id_ls[(n, m)] = (n_ordered_id, m_ordered_id)
                     shared_pt_id_ls[(m, n)] = (m_ordered_id, n_ordered_id)
 
-                    if len(intersect_id) > best_shared_num[(n, m)]:
-                        best_shared_num[(n, m)] = len(intersect_id)
-                        best_shared_data[(n, m)] = (data_ls[n][i], data_ls[m][i])
+                    avg_shared_data[(n, m)].append((data_ls[n][i], data_ls[m][i]))
 
         frame_shared_pt_id_ls.append(shared_pt_id_ls)
+
 
     # for the cameras that have shared points
     initial_Rt_dt = {}
     for n in range(num_camera):
         initial_Rt_dt[(n, n)] = np.eye(4)
         for m in range(n+1, num_camera):
-            if best_shared_num[(n, m)] > 0:
-                cam_n_rvec = best_shared_data[(n, m)][0][4].squeeze()
-                cam_n_tvec = best_shared_data[(n, m)][0][5].squeeze()
-                cam_m_rvec = best_shared_data[(n, m)][1][4].squeeze()
-                cam_m_tvec = best_shared_data[(n, m)][1][5].squeeze()
+            if len(avg_shared_data[(n, m)]) > 0:
+                n2m_q_ls = []
+                n2m_t_ls = []
+                for data_n, data_m in avg_shared_data[(n, m)]:
+                    cam_n_rvec = data_n[4].squeeze()
+                    cam_n_tvec = data_n[5].squeeze()
+                    cam_m_rvec = data_m[4].squeeze()
+                    cam_m_tvec = data_m[5].squeeze()
 
-                cam_n_rmat = R.from_rotvec(cam_n_rvec).as_matrix()
-                cam_m_rmat = R.from_rotvec(cam_m_rvec).as_matrix()
+                    cam_n_rmat = R.from_rotvec(cam_n_rvec).as_matrix()
+                    cam_m_rmat = R.from_rotvec(cam_m_rvec).as_matrix()
 
-                cam_n_Rt = np.concatenate([cam_n_rmat, cam_n_tvec[:, None]], axis=1)
-                cam_n_Rt = np.vstack([cam_n_Rt, np.array([0, 0, 0, 1])])
-                cam_m_Rt = np.concatenate([cam_m_rmat, cam_m_tvec[:, None]], axis=1)
-                cam_m_Rt = np.vstack([cam_m_Rt, np.array([0, 0, 0, 1])])
+                    cam_n_Rt = np.concatenate([cam_n_rmat, cam_n_tvec[:, None]], axis=1)
+                    cam_n_Rt = np.vstack([cam_n_Rt, np.array([0, 0, 0, 1])])
+                    cam_m_Rt = np.concatenate([cam_m_rmat, cam_m_tvec[:, None]], axis=1)
+                    cam_m_Rt = np.vstack([cam_m_Rt, np.array([0, 0, 0, 1])])
 
-                initial_Rt_dt[(n, m)] = cam_m_Rt @ np.linalg.inv(cam_n_Rt)
+                    n2m_t = cam_m_Rt @ np.linalg.inv(cam_n_Rt)
+                    n2m_q = R.from_matrix(n2m_t[:3, :3]).as_quat()
+                    n2m_t = n2m_t[:3, 3]
+
+                    n2m_q_ls.append(n2m_q)
+                    n2m_t_ls.append(n2m_t)
+                
+                n2m_q_ls = np.array(n2m_q_ls)
+                n2m_t_ls = np.array(n2m_t_ls)
+
+                n2m_q = average_quaternion_numpy(n2m_q_ls)
+                n2m_t = n2m_t_ls.mean(axis=0)
+
+                n2m_rmat = R.from_quat(n2m_q).as_matrix()
+                n2m_rt = np.concatenate([n2m_rmat, n2m_t[:, None]], axis=1)
+                n2m_rt = np.vstack([n2m_rt, np.array([0, 0, 0, 1])])
+
+                initial_Rt_dt[(n, m)] = n2m_rt
                 initial_Rt_dt[(m, n)] = np.linalg.inv(initial_Rt_dt[(n, m)])
 
     # import pprint
@@ -255,8 +270,8 @@ def optimize_Rt(
         [    
             {'params': cam_R_quat, 'lr': 1e-4},
             {'params': cam_t, 'lr': 1e-2},
-            {'params': w2c_R_quat, 'lr':1e-3},
-            {'params': w2c_t, 'lr': 1e-1},
+            {'params': w2c_R_quat, 'lr':1e-4},
+            {'params': w2c_t, 'lr': 1e-2},
             # {'params': w2c_R_quat, 'lr':0},
             # {'params': w2c_t, 'lr': 0},
         ], 
@@ -264,11 +279,13 @@ def optimize_Rt(
         betas=(0.9, 0.999)
     )
 
-    milestone = [12, 24, 36]
+    milestone = [100, 200]
     scheduler = torch.optim.lr_scheduler.MultiStepLR(optimizer, milestones=milestone, gamma=0.3)
     
     validation(cam_Rt, w2c_R_quat, w2c_t, data_ls, frame_shared_pt_id_ls, intrinsic)
 
+
+    accum_step = 0
     for epoch in range(epoch_num):
         random_index = np.arange(num_frame)
         np.random.shuffle(random_index)
@@ -278,7 +295,6 @@ def optimize_Rt(
         iter_num = 0
         overall_loss_reproj = 0
         overall_loss_proj = 0
-        accum_step = 0
         for i in bar:
             data_i = [data_ls[j][i] for j in range(len(data_ls))]
             # data_i = [cam_data, ...]
@@ -344,19 +360,27 @@ def optimize_Rt(
                 overall_loss_proj += loss_proj.item()
             
             if accum_step == accumulate_num:
+                for param_group in optimizer.param_groups:
+                    for param in param_group['params']:
+                        param.grad /= accumulate_num
+
                 optimizer.step()
                 optimizer.zero_grad()
                 accum_step = 0
 
+                if num_frame - iter_num < accumulate_num:
+                    break
+
             iter_num += 1
             lr = optimizer.param_groups[0]['lr']
-            bar.set_description(f'epoch: {epoch} iter {iter_num} lr: {lr:.2e} loss_reproj: {overall_loss_reproj / iter_num:.4f} loss_proj: {overall_loss_proj / iter_num:.4f}')
+            bar.set_description(f'epoch: {epoch} iter {iter_num} lr: {lr:.2e} acc_step: {accum_step} loss_reproj: {overall_loss_reproj / iter_num:.4f} loss_proj: {overall_loss_proj / iter_num:.4f}')
+
 
         print(cam_Rt.cam_R_quat)
         print(cam_Rt.cam_t)
         scheduler.step()
 
-        if epoch % 3 == 0:
+        if epoch % 5 == 0:
             validation(cam_Rt, w2c_R_quat, w2c_t, data_ls, frame_shared_pt_id_ls, intrinsic)
 
 @torch.no_grad()
@@ -464,19 +488,19 @@ if __name__ == '__main__':
     # data_path_ls = [os.path.join(root_dir, data_path) for data_path in data_path_ls]
 
     data_path_ls = [
-        r"C:\JunZhou\project\data\protect\calib_k4a\000050215012\2025-02-13_11-19-31.pkl",
-        r"C:\JunZhou\project\data\protect\calib_k4a\000619514412\2025-02-13_11-19-31.pkl",
-        r"C:\JunZhou\project\data\protect\calib_k4a\000623301312\2025-02-13_10-13-55.pkl",
-        r"C:\JunZhou\project\data\protect\calib_k4a\000756301312\2025-02-13_10-13-55.pkl",
-        r"C:\JunZhou\project\data\protect\calib_k4a\000757214012\2025-02-13_11-23-05.pkl",
-        r"C:\JunZhou\project\data\protect\calib_k4a\001512595012\2025-02-13_11-23-05.pkl",
+        r"/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/calib_k4a/000050215012/2025-02-13_11-19-31.pkl",
+        r"/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/calib_k4a/000619514412/2025-02-13_11-19-31.pkl",
+        r"/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/calib_k4a/000623301312/2025-02-13_10-13-55.pkl",
+        r"/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/calib_k4a/000756301312/2025-02-13_10-13-55.pkl",
+        r"/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/calib_k4a/000757214012/2025-02-13_11-23-05.pkl",
+        r"/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/calib_k4a/001512595012/2025-02-13_11-23-05.pkl",
     ]
-    initial_data_save_path = r"C:\JunZhou\project\data\protect\calib_k4a\initial_data4.pkl"
+    initial_data_save_path = r"/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/calib_k4a/initial_data.pkl"
 
     # region [Intrinsic & Distortion]
     device_serial_ls = []
     for data_path in data_path_ls:
-        serial = data_path.split('\\')[-2]
+        serial = os.path.split(os.path.split(data_path)[0])[-1]
         device_serial_ls.append(serial)
 
     is_load_initial_data = os.path.exists(initial_data_save_path)
@@ -516,7 +540,7 @@ if __name__ == '__main__':
         frame_shared_pt_id_ls, 
         intrinsic_ls,
         epoch_num=1000,
-        accumulate_num=200,
+        accumulate_num=500,
     )
 
     # [[0.     0.5568 1.2585 0.753  0.     0.    ]

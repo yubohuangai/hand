@@ -37,13 +37,21 @@ def sync_k4a(img_dir_ls, time_delay_ls, start_frame, end_frame):
 
 
 if __name__ == "__main__":
+    # img_dir_ls = [
+    #     r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/hand_shape/hand_shape/000050215012/2025-02-13_11-31-12.png",
+    #     r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/hand_shape/hand_shape/000619514412/2025-02-13_11-31-12.png",
+    #     r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/hand_shape/hand_shape/000623301312/2025-02-13_10-25-36.png",
+    #     r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/hand_shape/hand_shape/000756301312/2025-02-13_10-25-36.png",
+    #     r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/hand_shape/hand_shape/000757214012/2025-02-13_11-34-45.png",
+    #     r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/hand_shape/hand_shape/001512595012/2025-02-13_11-34-45.png",
+    # ]
     img_dir_ls = [
-        r"C:\JunZhou\project\data\protect\calib_k4a\000050215012\2025-02-13_11-19-31.png",
-        r"C:\JunZhou\project\data\protect\calib_k4a\000619514412\2025-02-13_11-19-31.png",
-        r"C:\JunZhou\project\data\protect\calib_k4a\000623301312\2025-02-13_10-13-55.png",
-        r"C:\JunZhou\project\data\protect\calib_k4a\000756301312\2025-02-13_10-13-55.png",
-        r"C:\JunZhou\project\data\protect\calib_k4a\000757214012\2025-02-13_11-23-05.png",
-        r"C:\JunZhou\project\data\protect\calib_k4a\001512595012\2025-02-13_11-23-05.png",
+        r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/hand_shape/hand_shape/000050215012/2025-02-13_11-31-12.depth",
+        r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/hand_shape/hand_shape/000619514412/2025-02-13_11-31-12.depth",
+        r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/hand_shape/hand_shape/000623301312/2025-02-13_10-25-36.depth",
+        r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/hand_shape/hand_shape/000756301312/2025-02-13_10-25-36.depth",
+        r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/hand_shape/hand_shape/000757214012/2025-02-13_11-34-45.depth",
+        r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/hand_shape/hand_shape/001512595012/2025-02-13_11-34-45.depth",
     ]
 
     time_delay_ls = [0, 2, 2, 2, 2, 2]
@@ -51,7 +59,7 @@ if __name__ == "__main__":
     # end_frame = -1
 
     # time_delay_ls = [0] * len(img_dir_ls)
-    start_frame = 1478
-    end_frame = 3633
+    start_frame = 1043
+    end_frame = 1589
 
     sync_k4a(img_dir_ls, time_delay_ls, start_frame, end_frame)
