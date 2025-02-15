@@ -57,8 +57,9 @@ def check_pt3d(pt3d_dir, depth_dir_ls, cam_K_ls, cam_E_ls):
         cam_E_inv_ls = [np.linalg.inv(cam_E) for cam_E in cam_E_ls]
         cam_E_inv_ls = np.array(cam_E_inv_ls)
 
+        n, m = 2, 5
         random_color = np.random.rand(6, 3)
-        visualize_3d_data([pcl_ls[0], pcl_ls[2]], pcls_color=random_color[[0, 2]], frames=cam_E_inv_ls[[0, 2]], frames_color=random_color[[0, 2]])
+        visualize_3d_data([pcl_ls[n], pcl_ls[m]], pcls_color=random_color[[n, m]], frames=cam_E_inv_ls[[n, m]], frames_color=random_color[[n, m]])
         exit()
         
 if __name__ == "__main__":
@@ -84,18 +85,18 @@ if __name__ == "__main__":
 
     from lib.camera_transf import CamTransfRt
     rotquat = np.array([
-        [-0.0411, -0.4198, -0.3099,  0.8518],
-        [ 0.0203, -0.3070, -0.1679,  0.9351],
-        [-0.0314, -0.2741, -0.1811,  0.9437],
-        [ 0.0505, -0.2824, -0.2179,  0.9331],
-        [ 0.0083, -0.3815, -0.2758,  0.8824]
+        [-0.0410, -0.4190, -0.3092,  0.8518],
+        [ 0.0191, -0.3096, -0.1681,  0.9360],
+        [-0.0316, -0.2736, -0.1815,  0.9438],
+        [ 0.0498, -0.2811, -0.2183,  0.9333],
+        [ 0.0083, -0.3807, -0.2759,  0.8821]
     ])
     trans = np.array([
-        [ 348.5165, -112.9065,  211.7710],
-        [ 418.9209,  -51.1630,  112.7252],
-        [ 410.1252,  -80.4089,  150.6835],
-        [ 364.1458,  -64.8224,   69.5887],
-        [ 394.6428, -175.4034,  159.0797]
+        [ 347.5186, -112.2869,  210.8281],
+        [ 421.0571,  -52.8323,  114.1237],
+        [ 409.5926,  -80.7221,  150.2710],
+        [ 362.6998,  -65.3342,   68.2398],
+        [ 393.3906, -175.0073,  158.6302]
     ])
     cam_Rt = CamTransfRt(rotquat, trans)
 

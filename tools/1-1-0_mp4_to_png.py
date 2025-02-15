@@ -87,12 +87,12 @@ if __name__ == "__main__":
     # output_dir = r"C:\JunZhou\project\data\device_k4a_0\calib_pressure_2\000050215012\2025-02-07_17-43-15.png"
 
     input_path_ls = [
-        r"/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/calib_k4a/000050215012/2025-02-13_11-19-31.mp4",
-        r"/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/calib_k4a/000619514412/2025-02-13_11-19-31.mp4",
-        r"/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/calib_k4a/000623301312/2025-02-13_10-13-55.mp4",
-        r"/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/calib_k4a/000756301312/2025-02-13_10-13-55.mp4",
-        r"/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/calib_k4a/000757214012/2025-02-13_11-23-05.mp4",
-        r"/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/calib_k4a/001512595012/2025-02-13_11-23-05.mp4",
+        r"/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/calib_and_hand_shape/000050215012/2025-02-15_10-18-14.mp4",
+        r"/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/calib_and_hand_shape/000619514412/2025-02-15_10-18-14.mp4",
+        r"/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/calib_and_hand_shape/000623301312/2025-02-15_09-12-37.mp4",
+        r"/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/calib_and_hand_shape/000756301312/2025-02-15_09-12-37.mp4",
+        r"/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/calib_and_hand_shape/000757214012/2025-02-15_10-21-47.mp4",
+        r"/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/calib_and_hand_shape/001512595012/2025-02-15_10-21-47.mp4",
     ]
 
     output_dir_ls = []
