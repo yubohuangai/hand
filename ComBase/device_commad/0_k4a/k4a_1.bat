@@ -1,1 +1,1 @@
-"C:\Program Files\Azure Kinect SDK v1.4.2\tools\k4arecorder.exe" -d NFOV_UNBINNED --external-sync Subordinate --device 1 --imu off -c 1080p -r 30 C:\JunZhou\project\HandForceCollection-main\ComBase\../../data/device_k4a_0\hand_shape\000619514412\2025-02-13_11-31-12.mkv
+"C:\Program Files\Azure Kinect SDK v1.4.2\tools\k4arecorder.exe" -d NFOV_UNBINNED --external-sync Subordinate --device 1 --imu off -c 1080p -r 30 C:\JunZhou\project\HandForceCollection-main\ComBase\../../data/device_k4a_0\calib_and_hand_shape\000619514412\2025-02-15_10-18-14.mkv
