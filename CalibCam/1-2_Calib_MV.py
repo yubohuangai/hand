@@ -21,6 +21,16 @@ shape = (6, 9) #(5, 7)
 board = ChArUcoBoard(shape, ori_square_size, ori_marker_size, (480*10, 720*10))
 
 
+def cal_angle_between_two_vectors(v1, v2):
+    v1_norm = np.linalg.norm(v1)
+    v2_norm = np.linalg.norm(v2)
+    if v1_norm == 0 or v2_norm == 0:
+        return 0
+    cos_theta = np.dot(v1, v2) / (v1_norm * v2_norm)
+    theta = np.arccos(cos_theta) * 180 / np.pi
+    return theta
+
+
 def clean_data_ls(data_ls):
     valid_mask_ls = []
     min_len = np.inf
@@ -86,6 +96,13 @@ def initial_process(data_ls, intrinsic_ls):
                 distortion = np.zeros(5)
                 flag, _rvec, _tvec = cv2.solvePnP(data_ls[j][i][3], data_ls[j][i][2], intrinsic, distortion)
                 # flag, _rvec, _tvec, inliers = cv2.solvePnPRansac(data_ls[j][i][3], data_ls[j][i][2], intrinsic, distortion)
+
+                _rmat = R.from_rotvec(_rvec[:, 0]).as_matrix()
+                _zvec = _rmat[:, 2]
+                opim_vec = np.array([0, 0, 1])
+                angle = cal_angle_between_two_vectors(_zvec, opim_vec)
+                if np.abs(angle - 90) < 20 or np.abs(angle) < 15:
+                    flag = False
 
                 # the r, t are from world to camera
                 if flag:
@@ -236,10 +253,10 @@ def optimize_Rt(
 
     optimizer = torch.optim.AdamW(
         [    
-            {'params': cam_R_quat, 'lr': 1e-5},
-            {'params': cam_t, 'lr': 1e-3},
-            {'params': w2c_R_quat, 'lr':1e-4},
-            {'params': w2c_t, 'lr': 1e-2},
+            {'params': cam_R_quat, 'lr': 1e-4},
+            {'params': cam_t, 'lr': 1e-2},
+            {'params': w2c_R_quat, 'lr':1e-3},
+            {'params': w2c_t, 'lr': 1e-1},
             # {'params': w2c_R_quat, 'lr':0},
             # {'params': w2c_t, 'lr': 0},
         ], 
@@ -454,7 +471,7 @@ if __name__ == '__main__':
         r"C:\JunZhou\project\data\protect\calib_k4a\000757214012\2025-02-13_11-23-05.pkl",
         r"C:\JunZhou\project\data\protect\calib_k4a\001512595012\2025-02-13_11-23-05.pkl",
     ]
-    initial_data_save_path = r"C:\JunZhou\project\data\protect\calib_k4a\initial_data.pkl"
+    initial_data_save_path = r"C:\JunZhou\project\data\protect\calib_k4a\initial_data4.pkl"
 
     # region [Intrinsic & Distortion]
     device_serial_ls = []
