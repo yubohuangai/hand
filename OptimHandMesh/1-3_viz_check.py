@@ -1,0 +1,152 @@
+import torch
+import numpy as np
+import os
+import pickle
+from natsort import natsorted
+import roma
+from manopth.manolayer import ManoLayer
+import copy
+import tqdm
+import cv2
+
+
+from lib.mano_warper import MANO
+from lib.viz_pcl import visualize_3d_data, visualize_mesh
+from lib.avg_rot import average_quaternion_torch, average_quaternion_batch
+from lib.render import RGBRenderer
+from lib.camera_info import AZURE_KINECT
+
+mano_layer = ManoLayer(
+    center_idx=0,
+    ncomps=45,
+    side='right',
+    mano_root="./mano_data/",
+    use_pca=False,
+    root_rot_mode='axisang',
+    joint_rot_mode='axisang',
+)
+
+
+def viz_mano(mano_params_path, init_pt3d_dir, image_dir_ls, cam_E_ls, cam_K_ls):
+    with open(mano_params_path, "rb") as f:
+        mano_params = pickle.load(f)
+
+    betas = torch.from_numpy(mano_params["betas"]).to(device)
+    pose = torch.from_numpy(mano_params["pose"]).to(device)
+    global_orient = torch.from_numpy(mano_params["global_orient"]).to(device)
+    transl = torch.from_numpy(mano_params["transl"]).to(device)
+
+    img_n_ls = natsorted(os.listdir(init_pt3d_dir))
+    for i in range(len(img_n_ls)):
+        pt3d_p = os.path.join(init_pt3d_dir, img_n_ls[i])
+        with open(pt3d_p, "rb") as f:
+            pt3d = pickle.load(f)
+
+        vi, ji = mano_layer(
+            th_pose_coeffs=torch.cat([global_orient[[i]], pose[[i]]], dim=-1),
+            th_betas=betas,
+            th_trans=transl[[i]],
+        )
+        fi = mano_layer.th_faces.clone().detach().cpu().numpy()
+        vi = vi.clone().detach().cpu().numpy()[0]
+        ji = ji.clone().detach().cpu().numpy()[0]
+        
+
+        error = (ji - pt3d)**2
+        print(error.mean())
+        # exit()
+
+
+        # visualize_3d_data(
+        #     pcls=[vi],
+        #     pcls_color=[np.array([1.0, 0.0, 0.0])],
+        #     frames=[np.eye(4)],
+        #     frames_color=[np.array([0.0, 1.0, 0.0])],
+        # )
+        # visualize_mesh((vi, fi))
+
+
+        for j in range(len(image_dir_ls)):
+            img_p = os.path.join(image_dir_ls[j], img_n_ls[i]).replace(".pkl", ".png")
+            img = cv2.imread(img_p)
+
+            vij = vi @ cam_E_ls[j][:3, :3].T + cam_E_ls[j][:3, 3]
+            jij = ji @ cam_E_ls[j][:3, :3].T + cam_E_ls[j][:3, 3]
+            jij[20] = vij[[672, 693]].mean(axis=-2)
+            jij[8] = vij[333]
+            pt3d_j = pt3d @ cam_E_ls[j][:3, :3].T + cam_E_ls[j][:3, 3]
+
+            render = RGBRenderer(
+                resolution=(1920, 1080),
+                intrinsic_matrix=cam_K_ls[j],
+            )
+            rendered_img, depth = render.get_rgb_img(vij, fi)
+            render.release()
+
+            mask = depth > 0
+            img[mask] = img[mask] * 0.3 + rendered_img[mask] * 0.7
+
+            pt2d_j = pt3d_j @ cam_K_ls[j][:3, :3].T
+            pt2d_j = pt2d_j[:, :2] / pt2d_j[:, 2:3]
+            pt2d_j = pt2d_j.astype(np.int32)
+            for pt2d in pt2d_j:
+                img = cv2.circle(img, tuple(pt2d), 4, (255, 0, 0), -1)
+
+            j2d_j = jij @ cam_K_ls[j][:3, :3].T
+            j2d_j = j2d_j[:, :2] / j2d_j[:, 2:3]
+            j2d_j = j2d_j.astype(np.int32)
+            for pt2d in j2d_j:
+                img = cv2.circle(img, tuple(pt2d), 2, (0, 255, 0), -1)
+
+            save_p = os.path.join(save_dir, img_n_ls[i].replace(".pkl", f"_{j}.png"))
+            cv2.imwrite(save_p, img)
+        #     cv2.imshow("img", img)
+        #     cv2.waitKey(0)
+        # exit()
+
+
+if __name__ == "__main__":
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    mano_layer = mano_layer.to(device)
+
+    image_dir_ls = [
+        "/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/calib_and_hand_shape/000050215012/2025-02-15_10-18-14.png_split_1",
+        "/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/calib_and_hand_shape/000619514412/2025-02-15_10-18-14.png_split_1",
+        "/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/calib_and_hand_shape/000623301312/2025-02-15_09-12-37.png_split_1",
+        "/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/calib_and_hand_shape/000756301312/2025-02-15_09-12-37.png_split_1",
+        "/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/calib_and_hand_shape/000757214012/2025-02-15_10-21-47.png_split_1",
+        "/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/calib_and_hand_shape/001512595012/2025-02-15_10-21-47.png_split_1",
+    ]
+    init_pt3d_dir = "/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/calib_and_hand_shape/trianglulation_pt3d"
+    mano_params_path = "/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/calib_and_hand_shape/shape_optim/mano_params.pkl"
+    save_dir = "/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/calib_and_hand_shape/viz_check"
+    os.makedirs(save_dir, exist_ok=True)
+    
+    from lib.camera_transf import CamTransfRt
+    rotquat = np.array([
+        [-0.0411, -0.4198, -0.3099,  0.8518],
+        [ 0.0203, -0.3070, -0.1679,  0.9351],
+        [-0.0314, -0.2741, -0.1811,  0.9437],
+        [ 0.0505, -0.2824, -0.2179,  0.9331],
+        [ 0.0083, -0.3815, -0.2758,  0.8824]
+    ])
+    trans = np.array([
+        [ 348.5165, -112.9065,  211.7710],
+        [ 418.9209,  -51.1630,  112.7252],
+        [ 410.1252,  -80.4089,  150.6835],
+        [ 364.1458,  -64.8224,   69.5887],
+        [ 394.6428, -175.4034,  159.0797]
+    ])
+    cam_Rt = CamTransfRt(rotquat, trans)
+    cam_E_ls = [np.eye(4)]
+    for i in range(rotquat.shape[0]):
+        cam_E_ls.append(cam_Rt.get_n2m_Rt(0, i+1))
+    cam_E_ls = np.array(cam_E_ls)
+
+    cam_K_ls = []
+    for dir_p in image_dir_ls:
+        cam_name = dir_p.split("/")[-2]
+        cam_K_ls.append(AZURE_KINECT[cam_name]["1080P"]["INTRINSIC"])
+    cam_K_ls = np.array(cam_K_ls)
+    
+    viz_mano(mano_params_path, init_pt3d_dir, image_dir_ls, cam_E_ls, cam_K_ls)

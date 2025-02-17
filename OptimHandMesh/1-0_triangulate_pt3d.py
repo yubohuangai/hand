@@ -67,14 +67,14 @@ def cal_pt3d_dir(dir_ls, save_dir):
 
 if __name__ == "__main__":
     dir_ls = [
-        "/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/hand_shape/000050215012/2025-02-13_11-31-12.HandDetect",
-        "/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/hand_shape/000619514412/2025-02-13_11-31-12.HandDetect",
-        "/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/hand_shape/000623301312/2025-02-13_10-25-36.HandDetect",
-        "/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/hand_shape/000756301312/2025-02-13_10-25-36.HandDetect",
-        "/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/hand_shape/000757214012/2025-02-13_11-34-45.HandDetect",
-        "/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/hand_shape/001512595012/2025-02-13_11-34-45.HandDetect",
+        "/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/calib_and_hand_shape/000050215012/2025-02-15_10-18-14.HandDetect_split_1",
+        "/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/calib_and_hand_shape/000619514412/2025-02-15_10-18-14.HandDetect_split_1",
+        "/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/calib_and_hand_shape/000623301312/2025-02-15_09-12-37.HandDetect_split_1",
+        "/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/calib_and_hand_shape/000756301312/2025-02-15_09-12-37.HandDetect_split_1",
+        "/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/calib_and_hand_shape/000757214012/2025-02-15_10-21-47.HandDetect_split_1",
+        "/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/calib_and_hand_shape/001512595012/2025-02-15_10-21-47.HandDetect_split_1",
     ]
-    save_dir = "/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/hand_shape/trianglulation_pt3d"
+    save_dir = "/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/calib_and_hand_shape/trianglulation_pt3d"
     os.makedirs(save_dir, exist_ok=True)
 
     TOPK = 5

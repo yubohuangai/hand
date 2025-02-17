@@ -1,0 +1,134 @@
+import torch
+import numpy as np
+import os
+import pickle
+from natsort import natsorted
+import roma
+from manopth.manolayer import ManoLayer
+import copy
+import tqdm
+
+from lib.mano_warper import MANO
+from lib.viz_pcl import visualize_3d_data, visualize_mesh, visulize_o3d
+from lib.avg_rot import average_quaternion_torch, average_quaternion_batch
+
+
+mano_layer = ManoLayer(
+    center_idx=0,
+    ncomps=45,
+    side='right',
+    mano_root="./mano_data/",
+    use_pca=False,
+    root_rot_mode='axisang',
+    joint_rot_mode='axisang',
+)
+
+
+def optim_mano(init_3d_dir, init_mano_dir, device):
+    init_3d_p_ls = natsorted(os.listdir(init_3d_dir))
+    init_mano_p_ls = natsorted(os.listdir(init_mano_dir))
+
+    init_3d_ls = []
+    init_global_orient_ls = []
+    init_hand_pose_ls = []
+    init_betas_ls = []
+    init_transl_ls = []
+    for init_3d_p, init_mano_p in zip(init_3d_p_ls, init_mano_p_ls):
+        init_3d_p = os.path.join(init_3d_dir, init_3d_p)
+        init_mano_p = os.path.join(init_mano_dir, init_mano_p)
+        with open(init_3d_p, "rb") as f:
+            init_3d = pickle.load(f)
+        with open(init_mano_p, "rb") as f:
+            init_mano = pickle.load(f)
+
+        init_3d_ls.append(init_3d)
+        init_global_orient_ls.append(init_mano['th_global_orient'])
+        init_hand_pose_ls.append(init_mano['th_hand_pose'])
+        init_betas_ls.append(init_mano['th_betas'])
+        init_transl_ls.append(init_mano['transl'])
+
+    init_3d_ls = torch.tensor(init_3d_ls).to(device)
+    init_global_orient_ls = torch.cat(init_global_orient_ls, dim=0).to(device)
+    init_hand_pose_ls = torch.cat(init_hand_pose_ls, dim=0).to(device)
+    init_betas_ls = torch.cat(init_betas_ls, dim=0).to(device)
+    init_transl_ls = torch.cat(init_transl_ls, dim=0).to(device)
+
+    op_betas = init_betas_ls.mean(dim=0, keepdim=True).requires_grad_(True)
+    op_global_orient = init_global_orient_ls.requires_grad_(True)
+    op_pose = init_hand_pose_ls.requires_grad_(True)
+    op_transl = init_transl_ls.requires_grad_(True)
+
+    optimizer = torch.optim.AdamW(
+        [
+            {"params": op_betas, "lr": 0.001},
+            {"params": op_global_orient, "lr": 0.001},
+            {"params": op_pose, "lr": 0.0001},
+            {"params": op_transl, "lr": 0.01},
+        ],
+        lr=0.001,
+    )
+
+    for i in range(3000):
+        betas = op_betas.repeat(init_3d_ls.shape[0], 1)
+        pose = torch.cat([op_global_orient, op_pose], dim=-1)
+        
+        v, j = mano_layer(
+            th_pose_coeffs=pose,
+            th_betas=betas,
+            th_trans=op_transl,
+        )
+
+        j[:, 20] = v[:, [672, 693]].mean(dim=-2)
+        j[:, 8] = v[:, 333]
+
+        error_abs = torch.norm(j - init_3d_ls, dim=-1).mean()
+        # error_abs_2 = (torch.norm(j - init_3d_ls, dim=-1)**4).mean()
+        loss = error_abs
+
+        optimizer.zero_grad()
+        loss.backward()
+        optimizer.step()
+
+        if i % 100 == 0:
+            info = f"step {i} error_abs: {error_abs.item()}, loss: {loss.item()}"
+            print(info)
+
+        for param_group in optimizer.param_groups:
+            param_group['lr'] = param_group['lr'] * 0.999
+
+
+    v = v.detach().cpu().numpy()[0]
+    j = j.detach().cpu().numpy()[0]
+    f = mano_layer.th_faces.clone().detach().cpu().numpy()
+    visulize_o3d(
+        pcls=[init_3d_ls[0], j], 
+        pcls_color=[np.array([1.0, 0.0, 0.0]), np.array([0.0, 1.0, 0.0])],
+        meshes=((v, f))
+    )
+
+
+    save_dt = {
+        "betas": op_betas.detach().cpu().numpy(),
+        "pose": op_pose.detach().cpu().numpy(),
+        "global_orient": op_global_orient.detach().cpu().numpy(),
+        "transl": op_transl.detach().cpu().numpy(),
+    }
+    with open(os.path.join(save_dir, "mano_params.pkl"), "wb") as f:
+        pickle.dump(save_dt, f)
+
+    betas = op_betas.detach().cpu().numpy()
+    with open(os.path.join(save_dir, "mano_shape.pkl"), "wb") as f:
+        pickle.dump(betas, f)
+
+
+if __name__ == "__main__":
+    init_3d_dir = "/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/calib_and_hand_shape/trianglulation_pt3d"
+    init_mano_dir = "/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/calib_and_hand_shape/shape_init_registration"
+
+    save_dir = "/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/calib_and_hand_shape/shape_optim"
+    os.makedirs(save_dir, exist_ok=True)
+
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    mano_layer = mano_layer.to(device)
+
+    optim_mano(init_3d_dir, init_mano_dir, device)
