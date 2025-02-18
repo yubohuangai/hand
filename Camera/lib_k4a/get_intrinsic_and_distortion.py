@@ -44,6 +44,8 @@ if __name__ == "__main__":
     d2c_extrinsic[:3, :3] = d2c_extrinsic_R
     d2c_extrinsic[:3, 3] = d2c_extrinsic_t * 1000
 
+    
+
     print("device serial: ")
     print(device_dt[device_id])
 

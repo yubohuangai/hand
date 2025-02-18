@@ -21,7 +21,7 @@ from lib_device.HyperParameter import REDIS_IP, REDIS_PORT
 from lib_device.redis_helper import RedisHelper
 from lib_device.launch_k4a import CmdWindowController
 from lib_device.device_k4a import device_dict
-from lib_device.compress_k4a import compress_rgb, compress_depth
+from lib_device.compress_k4a import compress_rgb, compress_depth, compress_ir
 from lib_device.check_file import get_folder_size
 
 parser = argparse.ArgumentParser()
@@ -32,6 +32,7 @@ parser.add_argument('--redis_port', type=int, default=REDIS_PORT)
 parser.add_argument('--redis_password', type=str, default='jzhou32')
 parser.add_argument('--master_delay', type=int, default=2)
 parser.add_argument('--is_delete_src', action='store_false', default=True)
+parser.add_argument('--save_ir', action='store_true', default=False)
 args = parser.parse_args()
 args.root_dir = args.root_dir + f'_{args.device_id}'
 
@@ -396,25 +397,6 @@ def compress(is_del_src=args.is_delete_src):
             mp4_file_name = file_name.replace('.mkv', '.mp4')
             file_name_ls.append(file_name)
 
-        # compress rgb
-        thread_ls = []
-        for i, file_name in enumerate(file_name_ls):
-            mp4_file_name = file_name.replace('.mkv', '.mp4')
-            thread_i = threading.Thread(target=compress_rgb, args=(file_name, mp4_file_name, redis_helper, i, preview_interval))
-            thread_ls.append(thread_i)
-            thread_i.start()
-        
-        for thread_i in thread_ls:
-            thread_i.join()
-
-        for i, file_name in enumerate(file_name_ls[::-1]):
-            mp4_file_name = file_name.replace('.mkv', '.mp4')
-            mp4_size = get_folder_size(mp4_file_name)
-            if mp4_size < 10:
-
-                redis_helper.send_log('compress', 'warning', f'recording file for device {device_dict[i]} is too small {mp4_size} MB')
-                redis_helper.update_command('compress', 'warning')
-
 
         # compress depth
         thread_ls = []
@@ -440,7 +422,6 @@ def compress(is_del_src=args.is_delete_src):
         for thread_i in thread_ls:
             thread_i.join()
 
-
         for i, file_name in enumerate(file_name_ls[::-1]):
             depth_file_name = file_name.replace('.mkv', '.depth')
             depth_size = get_folder_size(depth_file_name)
@@ -448,11 +429,80 @@ def compress(is_del_src=args.is_delete_src):
                 redis_helper.send_log('compress', 'warning', f'recording file for device {device_dict[i]} is too small {depth_size} MB')
 
         if is_del_src:
-            time.sleep(2)
             for file_name in file_name_ls:
-                os.remove(file_name)
                 zip_dir = file_name.replace('.mkv', '.depth')
                 shutil.rmtree(zip_dir)
+            
+
+        # compress rgb
+        thread_ls = []
+        for i, file_name in enumerate(file_name_ls):
+            mp4_file_name = file_name.replace('.mkv', '.mp4')
+            thread_i = threading.Thread(target=compress_rgb, args=(file_name, mp4_file_name, redis_helper, i, preview_interval))
+            thread_ls.append(thread_i)
+            thread_i.start()
+        
+        for thread_i in thread_ls:
+            thread_i.join()
+
+        for i, file_name in enumerate(file_name_ls[::-1]):
+            mp4_file_name = file_name.replace('.mkv', '.mp4')
+            mp4_size = get_folder_size(mp4_file_name)
+            if mp4_size < 10:
+
+                redis_helper.send_log('compress', 'warning', f'recording file for device {device_dict[i]} is too small {mp4_size} MB')
+                redis_helper.update_command('compress', 'warning')
+
+
+        # compress ir
+        if args.save_ir:
+            thread_ls = []
+            for file_name in file_name_ls:
+                depth_file_name = file_name.replace('.mkv', '.ir')
+                thread_i = threading.Thread(target=compress_ir, args=(file_name, depth_file_name))
+                thread_ls.append(thread_i)
+                thread_i.start()
+            
+            for thread_i in thread_ls:
+                thread_i.join()
+
+            thread_ls = []
+            for file_name in file_name_ls: # zip depth dir
+                zip_file_name = file_name.replace('.mkv', '.ir')
+                zip_dir = file_name.replace('.mkv', '.ir')
+                thread_i = threading.Thread(target=shutil.make_archive, args=(zip_file_name, 'zip', zip_dir))
+                thread_ls.append(thread_i)
+
+                thread_i.start()
+            
+            for thread_i in thread_ls:
+                thread_i.join()
+
+            if is_del_src:
+                for file_name in file_name_ls:
+                    zip_dir = file_name.replace('.mkv', '.ir')
+                    shutil.rmtree(zip_dir)
+
+        def fn(file_name):
+            try:
+                os.remove(file_name)
+                return True
+            except:
+                return False
+
+        if is_del_src:
+            time.sleep(4)
+            for file_name in file_name_ls:
+                n = 0
+                while True:
+                    n += 1
+                    if n > 2:
+                        print(f'{n} times try delete file: {file_name}')
+                    flag = fn(file_name)
+                    if flag:
+                        break
+                    else:
+                        time.sleep(2)
 
         print('compress done')
         redis_helper.clear_log('compress')
