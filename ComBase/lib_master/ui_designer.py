@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 
 ################################################################################
-## Form generated from reading UI file 'untitledUoYbeu.ui'
+## Form generated from reading UI file 'untitledTUQhCW.ui'
 ##
 ## Created by: Qt User Interface Compiler version 6.8.1
 ##
@@ -178,7 +178,7 @@ class Ui_Dialog(object):
 
         self.verticalLayoutWidget_3 = QWidget(Dialog)
         self.verticalLayoutWidget_3.setObjectName(u"verticalLayoutWidget_3")
-        self.verticalLayoutWidget_3.setGeometry(QRect(270, 50, 69, 100))
+        self.verticalLayoutWidget_3.setGeometry(QRect(270, 50, 69, 81))
         self.verticalLayout_3 = QVBoxLayout(self.verticalLayoutWidget_3)
         self.verticalLayout_3.setObjectName(u"verticalLayout_3")
         self.verticalLayout_3.setContentsMargins(0, 0, 0, 0)
@@ -212,7 +212,7 @@ class Ui_Dialog(object):
 
         self.verticalLayoutWidget_4 = QWidget(Dialog)
         self.verticalLayoutWidget_4.setObjectName(u"verticalLayoutWidget_4")
-        self.verticalLayoutWidget_4.setGeometry(QRect(430, 80, 104, 141))
+        self.verticalLayoutWidget_4.setGeometry(QRect(430, 80, 110, 141))
         self.verticalLayout_4 = QVBoxLayout(self.verticalLayoutWidget_4)
         self.verticalLayout_4.setObjectName(u"verticalLayout_4")
         self.verticalLayout_4.setContentsMargins(0, 0, 0, 0)
@@ -230,6 +230,11 @@ class Ui_Dialog(object):
         self.checkBox_aligned_depth.setObjectName(u"checkBox_aligned_depth")
 
         self.verticalLayout_4.addWidget(self.checkBox_aligned_depth)
+
+        self.checkBox_del_src = QCheckBox(self.verticalLayoutWidget_4)
+        self.checkBox_del_src.setObjectName(u"checkBox_del_src")
+
+        self.verticalLayout_4.addWidget(self.checkBox_del_src)
 
         self.label_5 = QLabel(Dialog)
         self.label_5.setObjectName(u"label_5")
@@ -268,6 +273,7 @@ class Ui_Dialog(object):
         self.checkBox_save_ir.setText(QCoreApplication.translate("Dialog", u"IR", None))
         self.checkBox_origin_depth.setText(QCoreApplication.translate("Dialog", u"Origin Depth", None))
         self.checkBox_aligned_depth.setText(QCoreApplication.translate("Dialog", u"Aligned Depth", None))
+        self.checkBox_del_src.setText(QCoreApplication.translate("Dialog", u"Remove Source", None))
         self.label_5.setText(QCoreApplication.translate("Dialog", u"<html><head/><body><p><span style=\" font-size:12pt; font-weight:700;\">Save Data</span></p></body></html>", None))
     # retranslateUi
 

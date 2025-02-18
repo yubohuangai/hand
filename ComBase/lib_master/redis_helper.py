@@ -107,6 +107,13 @@ class RedisHelper:
             self.redis.set('do_save_aligned_depth', '1')
         else:
             self.redis.set('do_save_aligned_depth', '0')
+
+    def send_do_del_src(self, do_del_src):
+        if do_del_src:
+            self.redis.set('do_delete_source', '1')
+        else:
+            self.redis.set('do_delete_source', '0')
+
         
 
     def de_queue_ls(self, queue_name):

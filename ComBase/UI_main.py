@@ -20,7 +20,6 @@ parser.add_argument('--root_dir', type=str, default='../../data/data_master')
 parser.add_argument('--device_num', type=int, default=1)
 parser.add_argument('--redis_ip', type=str, default=REDIS_IP)
 parser.add_argument('--redis_port', type=int, default=REDIS_PORT)
-
 parser.add_argument('--redis_password', type=str, default='jzhou32')
 args = parser.parse_args()
 
@@ -60,6 +59,7 @@ class SharedValue:
         self.do_save_ir = False
         self.do_save_origin_depth = False
         self.do_save_aligned_depth = True
+        self.do_del_src = True
 
 
 SV = SharedValue()
@@ -130,9 +130,12 @@ class MainApp(PySide6.QtWidgets.QDialog, Ui_Dialog):
         self.checkBox_save_ir.stateChanged.connect(self.click_checkbox_save_ir)
         self.checkBox_origin_depth.stateChanged.connect(self.click_checkbox_origin_depth)
         self.checkBox_aligned_depth.stateChanged.connect(self.click_checkbox_aligned_depth)
+        self.checkBox_aligned_depth.stateChanged.connect(self.click_checkbox_aligned_depth)
+        self.checkBox_del_src.stateChanged.connect(self.click_checkbox_del_src)
         self.checkBox_save_ir.setChecked(False)
         self.checkBox_origin_depth.setChecked(False)
         self.checkBox_aligned_depth.setChecked(True)
+        self.checkBox_del_src.setChecked(True)
 
     def click_checkbox_720p(self):
         if self.checkBox_720p.isChecked():
@@ -226,6 +229,11 @@ class MainApp(PySide6.QtWidgets.QDialog, Ui_Dialog):
     def click_checkbox_aligned_depth(self):
         SV.do_save_aligned_depth = self.checkBox_aligned_depth.isChecked()
         self.redis_helper.send_do_save_aligned_depth(SV.do_save_aligned_depth)
+
+    def click_checkbox_del_src(self):
+        SV.do_del_src = self.checkBox_del_src.isChecked()
+        self.redis_helper.send_do_del_src(SV.do_del_src)
+
 
     def setup_buttons(self):
         self.recordButton.clicked.connect(self.click_record)

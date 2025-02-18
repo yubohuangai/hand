@@ -102,4 +102,10 @@ class RedisHelper:
         if do_save_aligned_depth is None or do_save_aligned_depth == b'' or do_save_aligned_depth == b'0':
             return False
         return True
+    
+    def recv_do_del_src(self):
+        do_del_src = self.redis.get('do_delete_source')
+        if do_del_src is None or do_del_src == b'' or do_del_src == b'0':
+            return False
+        return True
 

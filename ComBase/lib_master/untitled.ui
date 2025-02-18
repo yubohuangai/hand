@@ -320,7 +320,7 @@ font: 700 16pt &quot;Segoe UI&quot;;</string>
      <x>270</x>
      <y>50</y>
      <width>69</width>
-     <height>100</height>
+     <height>81</height>
     </rect>
    </property>
    <layout class="QVBoxLayout" name="verticalLayout_3">
@@ -377,7 +377,7 @@ font: 700 16pt &quot;Segoe UI&quot;;</string>
     <rect>
      <x>430</x>
      <y>80</y>
-     <width>104</width>
+     <width>110</width>
      <height>141</height>
     </rect>
    </property>
@@ -400,6 +400,13 @@ font: 700 16pt &quot;Segoe UI&quot;;</string>
      <widget class="QCheckBox" name="checkBox_aligned_depth">
       <property name="text">
        <string>Aligned Depth</string>
+      </property>
+     </widget>
+    </item>
+    <item>
+     <widget class="QCheckBox" name="checkBox_del_src">
+      <property name="text">
+       <string>Remove Source</string>
       </property>
      </widget>
     </item>

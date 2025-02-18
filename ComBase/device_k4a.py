@@ -31,7 +31,6 @@ parser.add_argument('--redis_ip', type=str, default=REDIS_IP)
 parser.add_argument('--redis_port', type=int, default=REDIS_PORT)
 parser.add_argument('--redis_password', type=str, default='jzhou32')
 parser.add_argument('--master_delay', type=int, default=2)
-parser.add_argument('--is_delete_src', action='store_false', default=True)
 args = parser.parse_args()
 args.root_dir = args.root_dir + f'_{args.device_id}'
 
@@ -374,7 +373,7 @@ class DeviceMain:
                 k4a.stop()
 
 
-def compress(is_del_src=args.is_delete_src):
+def compress():
     redis_helper = RedisHelper(args.device_id, 
                                redis_ip=args.redis_ip, 
                                redis_port=args.redis_port, 
@@ -382,6 +381,7 @@ def compress(is_del_src=args.is_delete_src):
     do_save_ir = redis_helper.recv_do_save_ir()
     do_save_origin_depth = redis_helper.recv_do_save_origin_depth()
     do_save_aligned_depth = redis_helper.recv_do_save_aligned_depth()
+    do_del_src = redis_helper.recv_do_del_src()
     try:
         preview_interval = redis_helper.recv_preview_interval()
 
@@ -431,10 +431,9 @@ def compress(is_del_src=args.is_delete_src):
                 if depth_size < 10:
                     redis_helper.send_log('compress', 'warning', f'origin depth file for device {device_dict[i]} is too small {depth_size} MB')
 
-            if is_del_src:
-                for file_name in file_name_ls:
-                    zip_dir = file_name.replace('.mkv', '.depth_origin')
-                    shutil.rmtree(zip_dir)
+            for file_name in file_name_ls:
+                zip_dir = file_name.replace('.mkv', '.depth_origin')
+                shutil.rmtree(zip_dir)
 
         if do_save_aligned_depth:
             thread_ls = []
@@ -465,10 +464,9 @@ def compress(is_del_src=args.is_delete_src):
                 if depth_size < 10:
                     redis_helper.send_log('compress', 'warning', f'aligned depth file for device {device_dict[i]} is too small {depth_size} MB')
 
-            if is_del_src:
-                for file_name in file_name_ls:
-                    zip_dir = file_name.replace('.mkv', '.depth_aligned')
-                    shutil.rmtree(zip_dir)
+            for file_name in file_name_ls:
+                zip_dir = file_name.replace('.mkv', '.depth_aligned')
+                shutil.rmtree(zip_dir)
 
 
         # compress rgb
@@ -514,10 +512,9 @@ def compress(is_del_src=args.is_delete_src):
             for thread_i in thread_ls:
                 thread_i.join()
 
-            if is_del_src:
-                for file_name in file_name_ls:
-                    zip_dir = file_name.replace('.mkv', '.ir')
-                    shutil.rmtree(zip_dir)
+            for file_name in file_name_ls:
+                zip_dir = file_name.replace('.mkv', '.ir')
+                shutil.rmtree(zip_dir)
 
         def fn(file_name):
             try:
@@ -526,7 +523,7 @@ def compress(is_del_src=args.is_delete_src):
             except:
                 return False
 
-        if is_del_src:
+        if do_del_src:
             time.sleep(2)
             for file_name in file_name_ls:
                 print(f'delete {file_name}')
