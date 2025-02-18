@@ -85,3 +85,21 @@ class RedisHelper:
         img_pkl = pickle.dumps(img)
         self.redis.set(f'device_preview_{i}', img_pkl)
 
+    def recv_do_save_ir(self):
+        do_save_ir = self.redis.get('do_save_ir')
+        if do_save_ir is None or do_save_ir == b'' or do_save_ir == b'0':
+            return False
+        return True
+    
+    def recv_do_save_origin_depth(self):
+        do_save_origin_depth = self.redis.get('do_save_origin_depth')
+        if do_save_origin_depth is None or do_save_origin_depth == b'' or do_save_origin_depth == b'0':
+            return False
+        return True
+
+    def recv_do_save_aligned_depth(self):
+        do_save_aligned_depth = self.redis.get('do_save_aligned_depth')
+        if do_save_aligned_depth is None or do_save_aligned_depth == b'' or do_save_aligned_depth == b'0':
+            return False
+        return True
+

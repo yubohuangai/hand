@@ -90,6 +90,25 @@ class RedisHelper:
     def send_fps(self, fps):
         self.redis.set('fps', fps)
 
+    def send_do_save_ir(self, do_save_ir):
+        if do_save_ir:
+            self.redis.set('do_save_ir', '1')
+        else:
+            self.redis.set('do_save_ir', '0')
+
+    def send_do_save_origin_depth(self, do_save_origin_depth):
+        if do_save_origin_depth:
+            self.redis.set('do_save_origin_depth', '1')
+        else:
+            self.redis.set('do_save_origin_depth', '0')
+
+    def send_do_save_aligned_depth(self, do_save_aligned_depth):
+        if do_save_aligned_depth:
+            self.redis.set('do_save_aligned_depth', '1')
+        else:
+            self.redis.set('do_save_aligned_depth', '0')
+        
+
     def de_queue_ls(self, queue_name):
         redis_keys = self.redis.keys(f'*{queue_name}*')
         redis_keys = [key.decode('utf-8') for key in redis_keys]

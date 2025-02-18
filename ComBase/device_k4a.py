@@ -21,7 +21,7 @@ from lib_device.HyperParameter import REDIS_IP, REDIS_PORT
 from lib_device.redis_helper import RedisHelper
 from lib_device.launch_k4a import CmdWindowController
 from lib_device.device_k4a import device_dict
-from lib_device.compress_k4a import compress_rgb, compress_depth, compress_ir
+from lib_device.compress_k4a import compress_rgb, compress_depth_origin, compress_depth_aligned, compress_ir
 from lib_device.check_file import get_folder_size
 
 parser = argparse.ArgumentParser()
@@ -32,7 +32,6 @@ parser.add_argument('--redis_port', type=int, default=REDIS_PORT)
 parser.add_argument('--redis_password', type=str, default='jzhou32')
 parser.add_argument('--master_delay', type=int, default=2)
 parser.add_argument('--is_delete_src', action='store_false', default=True)
-parser.add_argument('--save_ir', action='store_true', default=False)
 args = parser.parse_args()
 args.root_dir = args.root_dir + f'_{args.device_id}'
 
@@ -380,6 +379,9 @@ def compress(is_del_src=args.is_delete_src):
                                redis_ip=args.redis_ip, 
                                redis_port=args.redis_port, 
                                redis_password=args.redis_password)
+    do_save_ir = redis_helper.recv_do_save_ir()
+    do_save_origin_depth = redis_helper.recv_do_save_origin_depth()
+    do_save_aligned_depth = redis_helper.recv_do_save_aligned_depth()
     try:
         preview_interval = redis_helper.recv_preview_interval()
 
@@ -399,40 +401,75 @@ def compress(is_del_src=args.is_delete_src):
 
 
         # compress depth
-        thread_ls = []
-        for file_name in file_name_ls:
-            depth_file_name = file_name.replace('.mkv', '.depth')
-            thread_i = threading.Thread(target=compress_depth, args=(file_name, depth_file_name))
-            thread_ls.append(thread_i)
-            thread_i.start()
-        
-        for thread_i in thread_ls:
-            thread_i.join()
-
-        thread_ls = []
-        for file_name in file_name_ls: # zip depth dir
-            zip_file_name = file_name.replace('.mkv', '.depth')
-            zip_dir = file_name.replace('.mkv', '.depth')
-            thread_i = threading.Thread(target=shutil.make_archive, args=(zip_file_name, 'zip', zip_dir))
-            thread_ls.append(thread_i)
-
-            thread_i.start()
-
-        
-        for thread_i in thread_ls:
-            thread_i.join()
-
-        for i, file_name in enumerate(file_name_ls[::-1]):
-            depth_file_name = file_name.replace('.mkv', '.depth')
-            depth_size = get_folder_size(depth_file_name)
-            if depth_size < 10:
-                redis_helper.send_log('compress', 'warning', f'recording file for device {device_dict[i]} is too small {depth_size} MB')
-
-        if is_del_src:
+        if do_save_origin_depth:
+            thread_ls = []
             for file_name in file_name_ls:
-                zip_dir = file_name.replace('.mkv', '.depth')
-                shutil.rmtree(zip_dir)
+                depth_file_name = file_name.replace('.mkv', '.depth_origin')
+                thread_i = threading.Thread(target=compress_depth_origin, args=(file_name, depth_file_name))
+                thread_ls.append(thread_i)
+                thread_i.start()
             
+            for thread_i in thread_ls:
+                thread_i.join()
+
+            thread_ls = []
+            for file_name in file_name_ls: # zip depth dir
+                zip_file_name = file_name.replace('.mkv', '.depth_origin')
+                zip_dir = file_name.replace('.mkv', '.depth_origin')
+                thread_i = threading.Thread(target=shutil.make_archive, args=(zip_file_name, 'zip', zip_dir))
+                thread_ls.append(thread_i)
+
+                thread_i.start()
+
+            
+            for thread_i in thread_ls:
+                thread_i.join()
+
+            for i, file_name in enumerate(file_name_ls[::-1]):
+                depth_file_name = file_name.replace('.mkv', '.depth_origin')
+                depth_size = get_folder_size(depth_file_name)
+                if depth_size < 10:
+                    redis_helper.send_log('compress', 'warning', f'origin depth file for device {device_dict[i]} is too small {depth_size} MB')
+
+            if is_del_src:
+                for file_name in file_name_ls:
+                    zip_dir = file_name.replace('.mkv', '.depth_origin')
+                    shutil.rmtree(zip_dir)
+
+        if do_save_aligned_depth:
+            thread_ls = []
+            for file_name in file_name_ls:
+                depth_file_name = file_name.replace('.mkv', '.depth_aligned')
+                thread_i = threading.Thread(target=compress_depth_aligned, args=(file_name, depth_file_name))
+                thread_ls.append(thread_i)
+                thread_i.start()
+
+            for thread_i in thread_ls:
+                thread_i.join()
+
+            thread_ls = []
+            for file_name in file_name_ls: # zip depth dir
+                zip_file_name = file_name.replace('.mkv', '.depth_aligned')
+                zip_dir = file_name.replace('.mkv', '.depth_aligned')
+                thread_i = threading.Thread(target=shutil.make_archive, args=(zip_file_name, 'zip', zip_dir))
+                thread_ls.append(thread_i)
+
+                thread_i.start()
+
+            for thread_i in thread_ls:
+                thread_i.join()
+                
+            for i, file_name in enumerate(file_name_ls[::-1]):
+                depth_file_name = file_name.replace('.mkv', '.depth_aligned')
+                depth_size = get_folder_size(depth_file_name)
+                if depth_size < 10:
+                    redis_helper.send_log('compress', 'warning', f'aligned depth file for device {device_dict[i]} is too small {depth_size} MB')
+
+            if is_del_src:
+                for file_name in file_name_ls:
+                    zip_dir = file_name.replace('.mkv', '.depth_aligned')
+                    shutil.rmtree(zip_dir)
+
 
         # compress rgb
         thread_ls = []
@@ -449,13 +486,12 @@ def compress(is_del_src=args.is_delete_src):
             mp4_file_name = file_name.replace('.mkv', '.mp4')
             mp4_size = get_folder_size(mp4_file_name)
             if mp4_size < 10:
-
-                redis_helper.send_log('compress', 'warning', f'recording file for device {device_dict[i]} is too small {mp4_size} MB')
+                redis_helper.send_log('compress', 'warning', f'rgb file for device {device_dict[i]} is too small {mp4_size} MB')
                 redis_helper.update_command('compress', 'warning')
 
 
         # compress ir
-        if args.save_ir:
+        if do_save_ir:
             thread_ls = []
             for file_name in file_name_ls:
                 depth_file_name = file_name.replace('.mkv', '.ir')
@@ -491,18 +527,13 @@ def compress(is_del_src=args.is_delete_src):
                 return False
 
         if is_del_src:
-            time.sleep(4)
+            time.sleep(2)
             for file_name in file_name_ls:
-                n = 0
-                while True:
-                    n += 1
-                    if n > 2:
-                        print(f'{n} times try delete file: {file_name}')
-                    flag = fn(file_name)
-                    if flag:
-                        break
-                    else:
-                        time.sleep(2)
+                print(f'delete {file_name}')
+                flag = fn(file_name)
+                if not flag:
+                    redis_helper.send_log('compress', 'warning', f'delete {file_name} failed')
+                    redis_helper.update_command('compress', 'warning')
 
         print('compress done')
         redis_helper.clear_log('compress')

@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 
 ################################################################################
-## Form generated from reading UI file 'untitledsKOagf.ui'
+## Form generated from reading UI file 'untitledUoYbeu.ui'
 ##
 ## Created by: Qt User Interface Compiler version 6.8.1
 ##
@@ -121,7 +121,7 @@ class Ui_Dialog(object):
         self.logText.setGeometry(QRect(10, 250, 521, 321))
         self.verticalLayoutWidget = QWidget(Dialog)
         self.verticalLayoutWidget.setObjectName(u"verticalLayoutWidget")
-        self.verticalLayoutWidget.setGeometry(QRect(346, 52, 61, 171))
+        self.verticalLayoutWidget.setGeometry(QRect(356, 52, 61, 171))
         self.verticalLayout = QVBoxLayout(self.verticalLayoutWidget)
         self.verticalLayout.setObjectName(u"verticalLayout")
         self.verticalLayout.setContentsMargins(0, 0, 0, 0)
@@ -157,7 +157,7 @@ class Ui_Dialog(object):
 
         self.verticalLayoutWidget_2 = QWidget(Dialog)
         self.verticalLayoutWidget_2.setObjectName(u"verticalLayoutWidget_2")
-        self.verticalLayoutWidget_2.setGeometry(QRect(266, 142, 61, 81))
+        self.verticalLayoutWidget_2.setGeometry(QRect(276, 142, 61, 81))
         self.verticalLayout_2 = QVBoxLayout(self.verticalLayoutWidget_2)
         self.verticalLayout_2.setObjectName(u"verticalLayout_2")
         self.verticalLayout_2.setContentsMargins(0, 0, 0, 0)
@@ -178,7 +178,7 @@ class Ui_Dialog(object):
 
         self.verticalLayoutWidget_3 = QWidget(Dialog)
         self.verticalLayoutWidget_3.setObjectName(u"verticalLayoutWidget_3")
-        self.verticalLayoutWidget_3.setGeometry(QRect(260, 50, 69, 100))
+        self.verticalLayoutWidget_3.setGeometry(QRect(270, 50, 69, 100))
         self.verticalLayout_3 = QVBoxLayout(self.verticalLayoutWidget_3)
         self.verticalLayout_3.setObjectName(u"verticalLayout_3")
         self.verticalLayout_3.setContentsMargins(0, 0, 0, 0)

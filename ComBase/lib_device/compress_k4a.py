@@ -43,7 +43,7 @@ def compress_rgb(video_path, output_path, redis_helper: RedisHelper, camera_id, 
     src_container.close()
 
 
-def compress_depth(video_path, output_dir):
+def compress_depth_aligned(video_path, output_dir):
     src_container = av.open(video_path)
     depth_stream = src_container.streams.video[1]
 
@@ -51,13 +51,41 @@ def compress_depth(video_path, output_dir):
     k4a.open()
     calibration = k4a.calibration
 
-    bar = tqdm.tqdm(total=depth_stream.frames, desc=f"Compress Depth: {output_dir}")
+    bar = tqdm.tqdm(total=depth_stream.frames, desc=f"Compress Aligned Depth: {output_dir}")
     while True:
         try:
             capture = k4a.get_next_capture()
             depth = capture.depth
             if depth is not None:
                 depth = depth_image_to_color_camera(depth, calibration, True)
+                depth = depth.astype(np.uint16)
+                if bar.n == 0:
+                    os.makedirs(output_dir, exist_ok=True)
+                cv2.imwrite(f"{output_dir}/{bar.n:06d}.png", depth)
+                bar.update(1)
+        except EOFError:
+            break
+
+    k4a.close()
+    del k4a
+    time.sleep(2)
+
+
+def compress_depth_origin(video_path, output_dir):
+    src_container = av.open(video_path)
+    depth_stream = src_container.streams.video[1]
+
+    k4a = PyK4APlayback(video_path)
+    k4a.open()
+    calibration = k4a.calibration
+
+    bar = tqdm.tqdm(total=depth_stream.frames, desc=f"Compress Origin Depth: {output_dir}")
+    while True:
+        try:
+            capture = k4a.get_next_capture()
+            depth = capture.depth
+            if depth is not None:
+                # depth = depth_image_to_color_camera(depth, calibration, True)
                 depth = depth.astype(np.uint16)
                 if bar.n == 0:
                     os.makedirs(output_dir, exist_ok=True)
@@ -126,4 +154,5 @@ if __name__ == "__main__":
     compress_rgb(video_path, output_path)
 
     output_dir = "./data/output_compressed_depth"
-    compress_depth(video_path, output_dir)
+    compress_depth_origin(video_path, output_dir)
+    compress_depth_aligned(video_path, output_dir)
