@@ -57,6 +57,9 @@ class SharedValue:
         self.compress_temp_wait = True
         self.num_k4a = 6
         self.num_rs = 1
+        self.do_save_ir = False
+        self.do_save_origin_depth = False
+        self.do_save_aligned_depth = True
 
 
 SV = SharedValue()
@@ -118,6 +121,18 @@ class MainApp(PySide6.QtWidgets.QDialog, Ui_Dialog):
 
         self.checkBox_30hz.setChecked(True)
         self.checkBox_1080p.setChecked(True)
+
+
+        # self.checkBox_save_ir.setText(QCoreApplication.translate("Dialog", u"IR", None))
+        # self.checkBox_origin_depth.setText(QCoreApplication.translate("Dialog", u"Origin Depth", None))
+        # self.checkBox_aligned_depth.setText(QCoreApplication.translate("Dialog", u"Aligned Depth", None))
+
+        self.checkBox_save_ir.stateChanged.connect(self.click_checkbox_save_ir)
+        self.checkBox_origin_depth.stateChanged.connect(self.click_checkbox_origin_depth)
+        self.checkBox_aligned_depth.stateChanged.connect(self.click_checkbox_aligned_depth)
+        self.checkBox_save_ir.setChecked(False)
+        self.checkBox_origin_depth.setChecked(False)
+        self.checkBox_aligned_depth.setChecked(True)
 
     def click_checkbox_720p(self):
         if self.checkBox_720p.isChecked():
@@ -199,6 +214,18 @@ class MainApp(PySide6.QtWidgets.QDialog, Ui_Dialog):
             self.checkBox_5hz.setChecked(False)
             self.checkBox_15hz.setChecked(False)
             self.redis_helper.send_fps(SV.fps)
+
+    def click_checkbox_save_ir(self):
+        SV.do_save_ir = self.checkBox_save_ir.isChecked()
+        self.redis_helper.send_do_save_ir(SV.do_save_ir)
+
+    def click_checkbox_origin_depth(self):
+        SV.do_save_origin_depth = self.checkBox_origin_depth.isChecked()
+        self.redis_helper.send_do_save_origin_depth(SV.do_save_origin_depth)
+        
+    def click_checkbox_aligned_depth(self):
+        SV.do_save_aligned_depth = self.checkBox_aligned_depth.isChecked()
+        self.redis_helper.send_do_save_aligned_depth(SV.do_save_aligned_depth)
 
     def setup_buttons(self):
         self.recordButton.clicked.connect(self.click_record)

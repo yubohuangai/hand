@@ -85,12 +85,12 @@ def initial_process(data_ls, intrinsic_ls):
                 flag, _rvec, _tvec = cv2.solvePnP(data_ls[j][i][3], data_ls[j][i][2], intrinsic, distortion)
                 # flag, _rvec, _tvec, inliers = cv2.solvePnPRansac(data_ls[j][i][3], data_ls[j][i][2], intrinsic, distortion)
 
-                _rmat = R.from_rotvec(_rvec[:, 0]).as_matrix()
-                _zvec = _rmat[:, 2]
-                opim_vec = np.array([0, 0, 1])
-                angle = cal_angle_between_two_vectors(_zvec, opim_vec)
-                if np.abs(angle - 90) < 20 or np.abs(angle) < 15:
-                    flag = False
+                # _rmat = R.from_rotvec(_rvec[:, 0]).as_matrix()
+                # _zvec = _rmat[:, 2]
+                # opim_vec = np.array([0, 0, 1])
+                # angle = cal_angle_between_two_vectors(_zvec, opim_vec)
+                # if np.abs(angle - 90) < 20 or np.abs(angle) < 15:
+                #     flag = False
 
                 # the r, t are from world to camera
                 angle = cal_chboard_angle(_rvec)
@@ -291,11 +291,11 @@ def optimize_Rt(
         np.random.shuffle(random_index)
         
         loss = torch.tensor([0])
-        bar = tqdm(random_index, desc=f'epoch {epoch}')
+        # bar = tqdm(random_index, desc=f'epoch {epoch}') 
         iter_num = 0
         overall_loss_reproj = 0
         overall_loss_proj = 0
-        for i in bar:
+        for i in random_index:
             data_i = [data_ls[j][i] for j in range(len(data_ls))]
             # data_i = [cam_data, ...]
             # cam_data = [id, ori_3d, img_2d, phy_3d, rvec, tvec]
@@ -371,17 +371,30 @@ def optimize_Rt(
                 if num_frame - iter_num < accumulate_num:
                     break
 
+                lr = optimizer.param_groups[0]['lr']
+                info = f'epoch: {epoch} iter {iter_num} lr: {lr:.2e} acc_step: {accum_step} loss_reproj: {overall_loss_reproj / iter_num:.4f} loss_proj: {overall_loss_proj / iter_num:.4f}'
+                print(info)
+                # bar.set_description(info)
+
+
             iter_num += 1
-            lr = optimizer.param_groups[0]['lr']
-            bar.set_description(f'epoch: {epoch} iter {iter_num} lr: {lr:.2e} acc_step: {accum_step} loss_reproj: {overall_loss_reproj / iter_num:.4f} loss_proj: {overall_loss_proj / iter_num:.4f}')
 
-
-        print(cam_Rt.cam_R_quat)
-        print(cam_Rt.cam_t)
         scheduler.step()
 
         if epoch % 5 == 0:
             validation(cam_Rt, w2c_R_quat, w2c_t, data_ls, frame_shared_pt_id_ls, intrinsic)
+
+        print(cam_Rt.cam_R_quat)
+        print(cam_Rt.cam_t)
+
+        save_dt = {
+            'cam_R_quat': cam_Rt.cam_R_quat.detach().cpu().numpy(),
+            'cam_t': cam_Rt.cam_t.detach().cpu().numpy(),
+            'w2c_R_quat': w2c_R_quat.detach().cpu().numpy(),
+            'w2c_t': w2c_t.detach().cpu().numpy(),
+        }
+        with open(op_save_path, 'wb') as f:
+            pickle.dump(save_dt, f)
 
 @torch.no_grad()
 def validation(cam_Rt, w2c_R_quat, w2c_t, data_ls, frame_shared_pt_id_ls, intrinsic):
@@ -389,11 +402,11 @@ def validation(cam_Rt, w2c_R_quat, w2c_t, data_ls, frame_shared_pt_id_ls, intrin
     num_frame = len(data_ls[0])
 
     data_index = np.arange(num_frame)
-    bar = tqdm(data_index, desc=f'validation')
+    # bar = tqdm(data_index, desc=f'validation')
     iter_num = 0
     loss_reproj = [[[] for _ in range(num_camera)] for _ in range(num_camera)]
     loss_proj = [[] for _ in range(num_camera)]
-    for i in bar:
+    for i in data_index:
         data_i = [data_ls[j][i] for j in range(len(data_ls))]
         # data_i = [cam_data, ...]
         # cam_data = [id, ori_3d, img_2d, phy_3d, rvec, tvec]
@@ -474,29 +487,18 @@ def validation(cam_Rt, w2c_R_quat, w2c_t, data_ls, frame_shared_pt_id_ls, intrin
 
 
 if __name__ == '__main__':
-    # root_dir = r'C:\JunZhou\project\data\protect\calib_k4a'
-
-    # data_path_ls = [
-    #     r'000757214012\2025-02-02_12-54-02.pkl',
-    #     r'001512595012\2025-02-02_12-54-02.pkl',
-    #     r'000623301312\2025-02-02_12-57-52.pkl',
-    #     r'000756301312\2025-02-02_12-57-52.pkl',
-    #     r'000619514412\2025-02-02_12-53-00.pkl',
-    #     r'000050215012\2025-02-02_12-53-00.pkl',
-        
-    # ]
-    # data_path_ls = [os.path.join(root_dir, data_path) for data_path in data_path_ls]
-
     data_path_ls = [
-        r"/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/calib_and_hand_shape/000050215012/2025-02-15_10-18-14.pkl_split_0",
-        r"/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/calib_and_hand_shape/000619514412/2025-02-15_10-18-14.pkl_split_0",
-        r"/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/calib_and_hand_shape/000623301312/2025-02-15_09-12-37.pkl_split_0",
-        r"/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/calib_and_hand_shape/000756301312/2025-02-15_09-12-37.pkl_split_0",
-        r"/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/calib_and_hand_shape/000757214012/2025-02-15_10-21-47.pkl_split_0",
-        r"/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/calib_and_hand_shape/001512595012/2025-02-15_10-21-47.pkl_split_0",
+        r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/000050215012/2025-02-17_17-25-45.rgb_split_0.corners.pkl",
+        r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/000619514412/2025-02-17_17-25-45.rgb_split_0.corners.pkl",
+        r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/000623301312/2025-02-17_16-20-06.rgb_split_0.corners.pkl",
+        r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/000756301312/2025-02-17_16-20-06.rgb_split_0.corners.pkl",
+        r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/000757214012/2025-02-17_17-29-17.rgb_split_0.corners.pkl",
+        r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/001512595012/2025-02-17_17-29-17.rgb_split_0.corners.pkl",
     ]
-    initial_data_save_path = r"/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/calib_and_hand_shape/initial_data.pkl"
-
+    initial_data_save_path = r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/rgb_initial.pkl"
+    op_save_path = r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/rgb_optim.pkl"
+   
+   
     # region [Intrinsic & Distortion]
     device_serial_ls = []
     for data_path in data_path_ls:

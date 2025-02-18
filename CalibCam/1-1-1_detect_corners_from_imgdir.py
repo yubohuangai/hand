@@ -71,7 +71,8 @@ def detect_aruco_chboard_from_imgdir(img_dir, save_path, intrinsic, distortion):
     data_ls = []
     img_reader = ImgDirReader(img_dir)
     for img in tqdm.tqdm(img_reader, desc=f"Detect Aruco Chboard: {img_dir}"):
-        img = cv2.undistort(img, intrinsic, distortion)
+        if is_undistort:
+            img = cv2.undistort(img, intrinsic, distortion)
         img, ch_ids, ori_ch_3D_points, ch_2D_points, phy_ch_3D_points = detect_aruco_chboard(img)
         data_ls.append((ch_ids, ori_ch_3D_points, ch_2D_points, phy_ch_3D_points))
 
@@ -83,19 +84,21 @@ def detect_aruco_chboard_from_imgdir(img_dir, save_path, intrinsic, distortion):
 
 def process_single_imgdir(args):
     img_dir, intrinsic, distortion = args
-    save_path = img_dir.replace('.png', '.pkl')
+    save_path = img_dir + '.corners.pkl'
     return detect_aruco_chboard_from_imgdir(img_dir, save_path, intrinsic, distortion)
 
 
 if __name__ == '__main__':
     video_path_ls = [
-        r"/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/calib_and_hand_shape/000050215012/2025-02-15_10-18-14.png_split_0",
-        r"/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/calib_and_hand_shape/000619514412/2025-02-15_10-18-14.png_split_0",
-        r"/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/calib_and_hand_shape/000623301312/2025-02-15_09-12-37.png_split_0",
-        r"/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/calib_and_hand_shape/000756301312/2025-02-15_09-12-37.png_split_0",
-        r"/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/calib_and_hand_shape/000757214012/2025-02-15_10-21-47.png_split_0",
-        r"/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/calib_and_hand_shape/001512595012/2025-02-15_10-21-47.png_split_0",
+        r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/000050215012/2025-02-17_17-25-45.rgb_split_0",
+        r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/000619514412/2025-02-17_17-25-45.rgb_split_0",
+        r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/000623301312/2025-02-17_16-20-06.rgb_split_0",
+        r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/000756301312/2025-02-17_16-20-06.rgb_split_0",
+        r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/000757214012/2025-02-17_17-29-17.rgb_split_0",
+        r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/001512595012/2025-02-17_17-29-17.rgb_split_0",
     ]
+
+    is_undistort = False
 
     from lib.camera_info import AZURE_KINECT
 

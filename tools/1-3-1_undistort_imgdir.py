@@ -1,0 +1,69 @@
+import cv2
+import os
+import glob
+import natsort
+import numpy as np
+import multiprocessing as mp
+from tqdm import tqdm
+
+from lib.camera_info import AZURE_KINECT, REALSENSE
+
+# def undistort_imgdir(img_dir: str, intrinsic: np.ndarray, distortion: np.ndarray):
+#     img_ls = natsort.natsorted(glob.glob(os.path.join(img_dir, '*.png')))
+#     for img_p in tqdm(img_ls):
+#         img = cv2.imread(img_p, -1)
+#         img = cv2.undistort(img, intrinsic, distortion)
+#         cv2.imwrite(img_p, img)
+
+def process_single_img(img_p, intrinsic, distortion, index):
+    img = cv2.imread(img_p, -1)
+    is_depth = len(img.shape) == 2
+    h, w = img.shape[:2]
+    map1, map2 = cv2.initUndistortRectifyMap(intrinsic, distortion, None, intrinsic, (w, h),cv2.CV_32FC1)
+
+    if is_depth:
+        img = cv2.remap(img, map1, map2, cv2.INTER_NEAREST)
+    else:
+        img = cv2.remap(img, map1, map2, cv2.INTER_LINEAR)
+    cv2.imwrite(img_p, img)
+    print(f'{index}', end='\r')
+
+
+def undistort_imgdir(img_dir: str, intrinsic: np.ndarray, distortion: np.ndarray):
+    img_ls = natsort.natsorted(glob.glob(os.path.join(img_dir, '*.png')))
+    intrinsic_ls = [intrinsic] * len(img_ls)    
+    distortion_ls = [distortion] * len(img_ls)
+    index_ls = list(range(len(img_ls)))
+    with mp.Pool(processes=24) as pool:
+        pool.starmap(process_single_img, zip(img_ls, intrinsic_ls, distortion_ls, index_ls))
+
+    # process_single_img(img_ls[0], intrinsic_ls[0], distortion_ls[0])
+    # exit()
+
+if __name__ == '__main__':
+    img_dir_ls = [
+        r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/000050215012/2025-02-17_17-25-45.rgb",
+        r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/000619514412/2025-02-17_17-25-45.rgb",
+        r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/000623301312/2025-02-17_16-20-06.rgb",
+        r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/000756301312/2025-02-17_16-20-06.rgb",
+        r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/000757214012/2025-02-17_17-29-17.rgb",
+        r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/001512595012/2025-02-17_17-29-17.rgb",
+    ]
+
+    intrinsic_ls = []
+    distortion_ls = []
+    for img_dir in img_dir_ls:
+        camera_id = img_dir.split('/')[-2]
+        if camera_id in AZURE_KINECT:
+            intrinsic = AZURE_KINECT[camera_id]['1080P']['INTRINSIC']
+            distortion = AZURE_KINECT[camera_id]['1080P']['DISTORTION']
+            intrinsic_ls.append(intrinsic)
+            distortion_ls.append(distortion)
+
+    for i in range(len(img_dir_ls)):
+        undistort_imgdir(img_dir_ls[i], intrinsic_ls[i], distortion_ls[i])
+        
+
+
+
+

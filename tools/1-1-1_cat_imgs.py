@@ -21,7 +21,7 @@ def cat_one_img(img_p_ls, save_dir, i, h, w, num_w, num_h):
 
 
 def cat_imgs(img_dir_ls: list, time_end: int, time_start: int, fps: int, num_process: int):
-    img_ls_ls = [natsort.natsorted(glob.glob(os.path.join(img_dir, '*.png'))) for img_dir in img_dir_ls]
+    img_ls_ls = [natsort.natsorted(glob.glob(os.path.join(img_dir, '*'))) for img_dir in img_dir_ls]
 
     frame_start = time_start * fps
     frame_end = time_end * fps
@@ -49,18 +49,18 @@ def cat_imgs(img_dir_ls: list, time_end: int, time_start: int, fps: int, num_pro
         
 if __name__ == "__main__":
     img_dir_ls = [
-        '/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/hand_shape/ZhouJun/device_0/hand_shape/000050215012/2025-02-08_16-49-23.png',
-        '/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/hand_shape/ZhouJun/device_0/hand_shape/000619514412/2025-02-08_16-49-23.png',
-        '/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/hand_shape/ZhouJun/device_1/hand_shape/000623301312/2025-02-08_15-44-06.png',
-        '/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/hand_shape/ZhouJun/device_1/hand_shape/000756301312/2025-02-08_15-44-06.png',
-        '/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/hand_shape/ZhouJun/device_2/hand_shape/000757214012/2025-02-08_16-53-14.png',
-        '/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/hand_shape/ZhouJun/device_2/hand_shape/001512595012/2025-02-08_16-53-14.png',
+        r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/000050215012/2025-02-17_17-25-45.rgb",
+        r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/000619514412/2025-02-17_17-25-45.rgb",
+        r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/000623301312/2025-02-17_16-20-06.rgb",
+        r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/000756301312/2025-02-17_16-20-06.rgb",
+        r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/000757214012/2025-02-17_17-29-17.rgb",
+        r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/001512595012/2025-02-17_17-29-17.rgb",
     ]
-    save_dir = '/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/hand_shape/ZhouJun/cat2check_sync'
+    save_dir = r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/cat2check_sync"
     os.makedirs(save_dir, exist_ok=True)
 
-    time_end = 10
-    time_start = 0
+    time_start = 5
+    time_end = 20
     fps = 30
     num_process = 24
 

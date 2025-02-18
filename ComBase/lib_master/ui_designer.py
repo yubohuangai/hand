@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 
 ################################################################################
-## Form generated from reading UI file 'untitledHzjncw.ui'
+## Form generated from reading UI file 'untitledsKOagf.ui'
 ##
 ## Created by: Qt User Interface Compiler version 6.8.1
 ##
@@ -33,17 +33,17 @@ class Ui_Dialog(object):
         Dialog.setMaximumSize(QSize(540, 720))
         self.dirnameText = QPlainTextEdit(Dialog)
         self.dirnameText.setObjectName(u"dirnameText")
-        self.dirnameText.setGeometry(QRect(130, 50, 211, 31))
+        self.dirnameText.setGeometry(QRect(90, 50, 161, 31))
         self.label_2 = QLabel(Dialog)
         self.label_2.setObjectName(u"label_2")
-        self.label_2.setGeometry(QRect(40, 50, 81, 31))
+        self.label_2.setGeometry(QRect(0, 50, 81, 31))
         font = QFont()
         font.setPointSize(16)
         self.label_2.setFont(font)
         self.label_2.setAlignment(Qt.AlignmentFlag.AlignRight|Qt.AlignmentFlag.AlignTrailing|Qt.AlignmentFlag.AlignVCenter)
         self.gridLayoutWidget = QWidget(Dialog)
         self.gridLayoutWidget.setObjectName(u"gridLayoutWidget")
-        self.gridLayoutWidget.setGeometry(QRect(50, 140, 291, 91))
+        self.gridLayoutWidget.setGeometry(QRect(10, 140, 241, 91))
         self.gridLayout = QGridLayout(self.gridLayoutWidget)
         self.gridLayout.setObjectName(u"gridLayout")
         self.gridLayout.setContentsMargins(0, 0, 0, 0)
@@ -79,12 +79,12 @@ class Ui_Dialog(object):
 
         self.label_4 = QLabel(Dialog)
         self.label_4.setObjectName(u"label_4")
-        self.label_4.setGeometry(QRect(40, 90, 81, 31))
+        self.label_4.setGeometry(QRect(0, 90, 81, 31))
         self.label_4.setFont(font)
         self.label_4.setAlignment(Qt.AlignmentFlag.AlignRight|Qt.AlignmentFlag.AlignTrailing|Qt.AlignmentFlag.AlignVCenter)
         self.markText = QPlainTextEdit(Dialog)
         self.markText.setObjectName(u"markText")
-        self.markText.setGeometry(QRect(130, 90, 211, 31))
+        self.markText.setGeometry(QRect(90, 90, 161, 31))
         self.timeText = QLabel(Dialog)
         self.timeText.setObjectName(u"timeText")
         self.timeText.setGeometry(QRect(320, 10, 121, 31))
@@ -118,10 +118,10 @@ class Ui_Dialog(object):
         self.statusText.setAutoFillBackground(False)
         self.logText = QTextEdit(Dialog)
         self.logText.setObjectName(u"logText")
-        self.logText.setGeometry(QRect(10, 230, 521, 341))
+        self.logText.setGeometry(QRect(10, 250, 521, 321))
         self.verticalLayoutWidget = QWidget(Dialog)
         self.verticalLayoutWidget.setObjectName(u"verticalLayoutWidget")
-        self.verticalLayoutWidget.setGeometry(QRect(440, 50, 61, 171))
+        self.verticalLayoutWidget.setGeometry(QRect(346, 52, 61, 171))
         self.verticalLayout = QVBoxLayout(self.verticalLayoutWidget)
         self.verticalLayout.setObjectName(u"verticalLayout")
         self.verticalLayout.setContentsMargins(0, 0, 0, 0)
@@ -157,7 +157,7 @@ class Ui_Dialog(object):
 
         self.verticalLayoutWidget_2 = QWidget(Dialog)
         self.verticalLayoutWidget_2.setObjectName(u"verticalLayoutWidget_2")
-        self.verticalLayoutWidget_2.setGeometry(QRect(360, 140, 61, 81))
+        self.verticalLayoutWidget_2.setGeometry(QRect(266, 142, 61, 81))
         self.verticalLayout_2 = QVBoxLayout(self.verticalLayoutWidget_2)
         self.verticalLayout_2.setObjectName(u"verticalLayout_2")
         self.verticalLayout_2.setContentsMargins(0, 0, 0, 0)
@@ -178,7 +178,7 @@ class Ui_Dialog(object):
 
         self.verticalLayoutWidget_3 = QWidget(Dialog)
         self.verticalLayoutWidget_3.setObjectName(u"verticalLayoutWidget_3")
-        self.verticalLayoutWidget_3.setGeometry(QRect(354, 48, 61, 81))
+        self.verticalLayoutWidget_3.setGeometry(QRect(260, 50, 69, 100))
         self.verticalLayout_3 = QVBoxLayout(self.verticalLayoutWidget_3)
         self.verticalLayout_3.setObjectName(u"verticalLayout_3")
         self.verticalLayout_3.setContentsMargins(0, 0, 0, 0)
@@ -210,6 +210,32 @@ class Ui_Dialog(object):
 
         self.verticalLayout_3.addWidget(self.spinBox_preview_interval)
 
+        self.verticalLayoutWidget_4 = QWidget(Dialog)
+        self.verticalLayoutWidget_4.setObjectName(u"verticalLayoutWidget_4")
+        self.verticalLayoutWidget_4.setGeometry(QRect(430, 80, 104, 141))
+        self.verticalLayout_4 = QVBoxLayout(self.verticalLayoutWidget_4)
+        self.verticalLayout_4.setObjectName(u"verticalLayout_4")
+        self.verticalLayout_4.setContentsMargins(0, 0, 0, 0)
+        self.checkBox_save_ir = QCheckBox(self.verticalLayoutWidget_4)
+        self.checkBox_save_ir.setObjectName(u"checkBox_save_ir")
+
+        self.verticalLayout_4.addWidget(self.checkBox_save_ir)
+
+        self.checkBox_origin_depth = QCheckBox(self.verticalLayoutWidget_4)
+        self.checkBox_origin_depth.setObjectName(u"checkBox_origin_depth")
+
+        self.verticalLayout_4.addWidget(self.checkBox_origin_depth)
+
+        self.checkBox_aligned_depth = QCheckBox(self.verticalLayoutWidget_4)
+        self.checkBox_aligned_depth.setObjectName(u"checkBox_aligned_depth")
+
+        self.verticalLayout_4.addWidget(self.checkBox_aligned_depth)
+
+        self.label_5 = QLabel(Dialog)
+        self.label_5.setObjectName(u"label_5")
+        self.label_5.setGeometry(QRect(430, 50, 81, 31))
+        self.label_5.setFont(font)
+        self.label_5.setAlignment(Qt.AlignmentFlag.AlignRight|Qt.AlignmentFlag.AlignTrailing|Qt.AlignmentFlag.AlignVCenter)
 
         self.retranslateUi(Dialog)
 
@@ -239,5 +265,9 @@ class Ui_Dialog(object):
         self.checkBox_30hz.setText(QCoreApplication.translate("Dialog", u"30hz", None))
         self.label_3.setText(QCoreApplication.translate("Dialog", u"Num K4A", None))
         self.label.setText(QCoreApplication.translate("Dialog", u"Preview ", None))
+        self.checkBox_save_ir.setText(QCoreApplication.translate("Dialog", u"IR", None))
+        self.checkBox_origin_depth.setText(QCoreApplication.translate("Dialog", u"Origin Depth", None))
+        self.checkBox_aligned_depth.setText(QCoreApplication.translate("Dialog", u"Aligned Depth", None))
+        self.label_5.setText(QCoreApplication.translate("Dialog", u"<html><head/><body><p><span style=\" font-size:12pt; font-weight:700;\">Save Data</span></p></body></html>", None))
     # retranslateUi
 

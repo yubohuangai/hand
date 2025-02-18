@@ -83,7 +83,7 @@ class ImgDirReader:
         self.n = 0
 
     def read_np(self):
-        img = cv2.imread(self.img_ls[self.n])
+        img = cv2.imread(self.img_ls[self.n], -1)
         self.n += 1
         return img
     
