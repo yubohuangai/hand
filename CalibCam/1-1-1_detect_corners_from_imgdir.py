@@ -89,13 +89,13 @@ def process_single_imgdir(args):
 
 
 if __name__ == '__main__':
-    video_path_ls = [
-        r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/000050215012/2025-02-17_17-25-45.rgb_split_0",
-        r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/000619514412/2025-02-17_17-25-45.rgb_split_0",
-        r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/000623301312/2025-02-17_16-20-06.rgb_split_0",
-        r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/000756301312/2025-02-17_16-20-06.rgb_split_0",
-        r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/000757214012/2025-02-17_17-29-17.rgb_split_0",
-        r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/001512595012/2025-02-17_17-29-17.rgb_split_0",
+    img_dir_ls = [
+        r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/000050215012/2025-02-18_11-52-40.rgb_split_0",
+        r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/000619514412/2025-02-18_11-52-40.rgb_split_0",
+        r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/000623301312/2025-02-18_10-47-00.rgb_split_0",
+        r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/000756301312/2025-02-18_10-47-00.rgb_split_0",
+        r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/000757214012/2025-02-18_11-56-12.rgb_split_0",
+        r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/001512595012/2025-02-18_11-56-12.rgb_split_0",
     ]
 
     is_undistort = False
@@ -103,12 +103,12 @@ if __name__ == '__main__':
     from lib.camera_info import AZURE_KINECT
 
     process_args = []
-    for video_path in video_path_ls:
-        device_serial = os.path.split(os.path.split(video_path)[0])[-1]
+    for img_dir in img_dir_ls:
+        device_serial = os.path.split(os.path.split(img_dir)[0])[-1]
         intrinsic = AZURE_KINECT[device_serial]['1080P']['INTRINSIC']
         distortion = AZURE_KINECT[device_serial]['1080P']['DISTORTION']
-        process_args.append((video_path, intrinsic, distortion))
+        process_args.append((img_dir, intrinsic, distortion))
 
     # Use multiprocessing to process videos in parallel
-    with mp.Pool(processes=min(mp.cpu_count(), len(video_path_ls))) as pool:
+    with mp.Pool(processes=min(mp.cpu_count(), len(img_dir_ls))) as pool:
         results = pool.map(process_single_imgdir, process_args)

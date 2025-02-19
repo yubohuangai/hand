@@ -56,20 +56,22 @@ if __name__ == "__main__":
     board = ChArUcoBoard((5, 7), 40*5, 28*5, (210*5, 297*5))
     img = board.generate_image()
     cv2.imwrite("../charuco_9x6.png", img)
-    cv2.imshow("img", img[::2, ::2])
-    cv2.waitKey(0)
+    # cv2.imshow("img", img[::2, ::2])
+    # cv2.waitKey(0)
     cv2.destroyAllWindows()
 
     ch_3D_points_ls = []
     ch_2D_points_ls = []
     ch_ids, ch_3D_points, ch_2D_points = board.detect_markers(img)
+    print(ch_3D_points.squeeze())
+
     ch_3D_points_ls.append(ch_3D_points)
     ch_2D_points_ls.append(ch_2D_points)
 
     img = cv2.cvtColor(img, cv2.COLOR_GRAY2BGR)
     board.draw_markers(img, ch_ids, ch_2D_points)
-    cv2.imshow("img", img[::2, ::2])
-    cv2.waitKey(0)
+    # cv2.imshow("img", img[::2, ::2])
+    # cv2.waitKey(0)
     cv2.destroyAllWindows()
     board.calibrate_camera(ch_3D_points_ls, ch_2D_points_ls)
 
