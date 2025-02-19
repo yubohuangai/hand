@@ -160,6 +160,7 @@ def calib_depth(
         e = x[0]*d**2 + x[1]*d + x[2] * u**2 + x[3] * v**2 + x[4] * u + x[5] * v + x[6]
         new_d = d + e
 
+        print("min offset: ",  e.min(), "max offset: ", e.max())
         print(record_depth[::3000], actual_depth[::3000].astype(np.int32), new_d[::3000].astype(np.int32))
 
         depth_diff = actual_depth - new_d

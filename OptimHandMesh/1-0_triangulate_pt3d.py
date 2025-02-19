@@ -67,14 +67,14 @@ def cal_pt3d_dir(dir_ls, save_dir):
 
 if __name__ == "__main__":
     dir_ls = [
-        "/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/calib_and_hand_shape/000050215012/2025-02-15_10-18-14.HandDetect_split_1",
-        "/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/calib_and_hand_shape/000619514412/2025-02-15_10-18-14.HandDetect_split_1",
-        "/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/calib_and_hand_shape/000623301312/2025-02-15_09-12-37.HandDetect_split_1",
-        "/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/calib_and_hand_shape/000756301312/2025-02-15_09-12-37.HandDetect_split_1",
-        "/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/calib_and_hand_shape/000757214012/2025-02-15_10-21-47.HandDetect_split_1",
-        "/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/calib_and_hand_shape/001512595012/2025-02-15_10-21-47.HandDetect_split_1",
+        r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/000050215012/2025-02-18_11-52-40.rgb_split_1.HandDetect",
+        r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/000619514412/2025-02-18_11-52-40.rgb_split_1.HandDetect",
+        r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/000623301312/2025-02-18_10-47-00.rgb_split_1.HandDetect",
+        r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/000756301312/2025-02-18_10-47-00.rgb_split_1.HandDetect",
+        r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/000757214012/2025-02-18_11-56-12.rgb_split_1.HandDetect",
+        r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/001512595012/2025-02-18_11-56-12.rgb_split_1.HandDetect",
     ]
-    save_dir = "/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/calib_and_hand_shape/trianglulation_pt3d"
+    save_dir = r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/trianglulation_pt3d"
     os.makedirs(save_dir, exist_ok=True)
 
     TOPK = 5
@@ -89,18 +89,18 @@ if __name__ == "__main__":
 
     from lib.camera_transf import CamTransfRt
     rotquat = np.array([
-        [-0.0411, -0.4198, -0.3099,  0.8518],
-        [ 0.0203, -0.3070, -0.1679,  0.9351],
-        [-0.0314, -0.2741, -0.1811,  0.9437],
-        [ 0.0505, -0.2824, -0.2179,  0.9331],
-        [ 0.0083, -0.3815, -0.2758,  0.8824]
+        [-0.0414, -0.4195, -0.3100,  0.8522],
+        [ 0.0193, -0.3098, -0.1683,  0.9359],
+        [-0.0316, -0.2729, -0.1819,  0.9447],
+        [ 0.0497, -0.2804, -0.2185,  0.9331],
+        [ 0.0086, -0.3808, -0.2762,  0.8823]
     ])
     trans = np.array([
-        [ 348.5165, -112.9065,  211.7710],
-        [ 418.9209,  -51.1630,  112.7252],
-        [ 410.1252,  -80.4089,  150.6835],
-        [ 364.1458,  -64.8224,   69.5887],
-        [ 394.6428, -175.4034,  159.0797]
+        [ 347.6060, -112.8394,  210.1160],
+        [ 420.9037,  -52.6485,  114.2834],
+        [ 408.8622,  -80.6919,  149.5288],
+        [ 362.1079,  -65.4247,   68.1538],
+        [ 393.9197, -175.1349,  158.4570]
     ])
     cam_Rt = CamTransfRt(rotquat, trans)
 

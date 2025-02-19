@@ -40,3 +40,15 @@ def draw_kpt2d(img, kpt2d, color=None, size=5):
         _kpt = (int(kpt[0]), int(kpt[1]))
         cv2.circle(img, _kpt, size, color, -1)
     return img
+
+
+def colorize_depth(depth_i, depth_min=400, depth_max=1200):
+    depth_i = depth_i.copy().astype(np.float32)
+    depth_i = (depth_i - depth_min) / (depth_max - depth_min)
+    depth_i = np.clip(depth_i, 0, 1)
+    depth_i = (depth_i * 255).astype(np.uint8)
+    color = np.zeros((depth_i.shape[0], depth_i.shape[1], 3), dtype=np.uint8)
+    color[:, :, 0] = depth_i
+    color[:, :, 1] = depth_i
+    color[:, :, 2] = depth_i
+    return color

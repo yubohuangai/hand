@@ -1,3 +1,8 @@
+
+import os
+os.environ["PYOPENGL_PLATFORM"] = "egl"  # Set the PyOpenGL platform to EGL
+
+
 import numpy as np
 import pyrender
 import trimesh

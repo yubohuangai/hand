@@ -100,11 +100,11 @@ def optim_mano(init_3d_dir, init_mano_dir, device):
     v = v.detach().cpu().numpy()[0]
     j = j.detach().cpu().numpy()[0]
     f = mano_layer.th_faces.clone().detach().cpu().numpy()
-    visulize_o3d(
-        pcls=[init_3d_ls[0], j], 
-        pcls_color=[np.array([1.0, 0.0, 0.0]), np.array([0.0, 1.0, 0.0])],
-        meshes=((v, f))
-    )
+    # visulize_o3d(
+    #     pcls=[init_3d_ls[0], j], 
+    #     pcls_color=[np.array([1.0, 0.0, 0.0]), np.array([0.0, 1.0, 0.0])],
+    #     meshes=((v, f))
+    # )
 
 
     save_dt = {
@@ -122,10 +122,10 @@ def optim_mano(init_3d_dir, init_mano_dir, device):
 
 
 if __name__ == "__main__":
-    init_3d_dir = "/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/calib_and_hand_shape/trianglulation_pt3d"
-    init_mano_dir = "/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/calib_and_hand_shape/shape_init_registration"
+    init_3d_dir = r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/trianglulation_pt3d"
+    init_mano_dir = r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/shape_init_registration"
 
-    save_dir = "/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/calib_and_hand_shape/shape_optim"
+    save_dir = r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/shape_optim"
     os.makedirs(save_dir, exist_ok=True)
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")

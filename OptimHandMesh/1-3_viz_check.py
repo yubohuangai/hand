@@ -65,7 +65,7 @@ def viz_mano(mano_params_path, init_pt3d_dir, image_dir_ls, cam_E_ls, cam_K_ls):
         # )
         # visualize_mesh((vi, fi))
 
-
+        img_ls = []
         for j in range(len(image_dir_ls)):
             img_p = os.path.join(image_dir_ls[j], img_n_ls[i]).replace(".pkl", ".png")
             img = cv2.imread(img_p)
@@ -98,8 +98,13 @@ def viz_mano(mano_params_path, init_pt3d_dir, image_dir_ls, cam_E_ls, cam_K_ls):
             for pt2d in j2d_j:
                 img = cv2.circle(img, tuple(pt2d), 2, (0, 255, 0), -1)
 
-            save_p = os.path.join(save_dir, img_n_ls[i].replace(".pkl", f"_{j}.png"))
-            cv2.imwrite(save_p, img)
+            img_ls.append(img)
+
+        img1 = np.concatenate(img_ls[:3], axis=1)
+        img2 = np.concatenate(img_ls[3:], axis=1)
+        img = np.concatenate([img1, img2], axis=0)
+        save_p = os.path.join(save_dir, img_n_ls[i].replace(".pkl", f".png"))
+        cv2.imwrite(save_p, img[::2, ::2, :])
         #     cv2.imshow("img", img)
         #     cv2.waitKey(0)
         # exit()
@@ -110,32 +115,32 @@ if __name__ == "__main__":
     mano_layer = mano_layer.to(device)
 
     image_dir_ls = [
-        "/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/calib_and_hand_shape/000050215012/2025-02-15_10-18-14.png_split_1",
-        "/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/calib_and_hand_shape/000619514412/2025-02-15_10-18-14.png_split_1",
-        "/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/calib_and_hand_shape/000623301312/2025-02-15_09-12-37.png_split_1",
-        "/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/calib_and_hand_shape/000756301312/2025-02-15_09-12-37.png_split_1",
-        "/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/calib_and_hand_shape/000757214012/2025-02-15_10-21-47.png_split_1",
-        "/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/calib_and_hand_shape/001512595012/2025-02-15_10-21-47.png_split_1",
+        r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/000050215012/2025-02-18_11-52-40.rgb_split_1",
+        r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/000619514412/2025-02-18_11-52-40.rgb_split_1",
+        r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/000623301312/2025-02-18_10-47-00.rgb_split_1",
+        r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/000756301312/2025-02-18_10-47-00.rgb_split_1",
+        r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/000757214012/2025-02-18_11-56-12.rgb_split_1",
+        r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/001512595012/2025-02-18_11-56-12.rgb_split_1",
     ]
-    init_pt3d_dir = "/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/calib_and_hand_shape/trianglulation_pt3d"
-    mano_params_path = "/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/calib_and_hand_shape/shape_optim/mano_params.pkl"
-    save_dir = "/Users/jun/Repository/Research/6-HOFE/code/DataCollection/data/calib_and_hand_shape/viz_check"
+    init_pt3d_dir = r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/trianglulation_pt3d"
+    mano_params_path = r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/shape_optim/mano_params.pkl"
+    save_dir = r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/viz_check"
     os.makedirs(save_dir, exist_ok=True)
     
     from lib.camera_transf import CamTransfRt
     rotquat = np.array([
-        [-0.0411, -0.4198, -0.3099,  0.8518],
-        [ 0.0203, -0.3070, -0.1679,  0.9351],
-        [-0.0314, -0.2741, -0.1811,  0.9437],
-        [ 0.0505, -0.2824, -0.2179,  0.9331],
-        [ 0.0083, -0.3815, -0.2758,  0.8824]
+        [-0.0414, -0.4195, -0.3101,  0.8522],
+        [ 0.0193, -0.3098, -0.1683,  0.9359],
+        [-0.0316, -0.2729, -0.1819,  0.9447],
+        [ 0.0497, -0.2804, -0.2185,  0.9332],
+        [ 0.0086, -0.3808, -0.2762,  0.8823]
     ])
     trans = np.array([
-        [ 348.5165, -112.9065,  211.7710],
-        [ 418.9209,  -51.1630,  112.7252],
-        [ 410.1252,  -80.4089,  150.6835],
-        [ 364.1458,  -64.8224,   69.5887],
-        [ 394.6428, -175.4034,  159.0797]
+        [ 347.5767, -112.8344,  210.0825],
+        [ 420.7970,  -52.6390,  114.2151],
+        [ 408.7768,  -80.6857,  149.4777],
+        [ 362.0745,  -65.4173,   68.1220],
+        [ 393.8326, -175.0898,  158.3783]
     ])
     cam_Rt = CamTransfRt(rotquat, trans)
     cam_E_ls = [np.eye(4)]
