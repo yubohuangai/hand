@@ -382,6 +382,7 @@ def compress():
     do_save_origin_depth = redis_helper.recv_do_save_origin_depth()
     do_save_aligned_depth = redis_helper.recv_do_save_aligned_depth()
     do_del_src = redis_helper.recv_do_del_src()
+    do_rectify_depth = redis_helper.recv_do_rectify_depth()
     try:
         preview_interval = redis_helper.recv_preview_interval()
 
@@ -405,7 +406,7 @@ def compress():
             thread_ls = []
             for file_name in file_name_ls:
                 depth_file_name = file_name.replace('.mkv', '.depth_origin')
-                thread_i = threading.Thread(target=compress_depth_origin, args=(file_name, depth_file_name))
+                thread_i = threading.Thread(target=compress_depth_origin, args=(file_name, depth_file_name, do_rectify_depth))
                 thread_ls.append(thread_i)
                 thread_i.start()
             
@@ -439,7 +440,7 @@ def compress():
             thread_ls = []
             for file_name in file_name_ls:
                 depth_file_name = file_name.replace('.mkv', '.depth_aligned')
-                thread_i = threading.Thread(target=compress_depth_aligned, args=(file_name, depth_file_name))
+                thread_i = threading.Thread(target=compress_depth_aligned, args=(file_name, depth_file_name, do_rectify_depth))
                 thread_ls.append(thread_i)
                 thread_i.start()
 

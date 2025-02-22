@@ -60,6 +60,7 @@ class SharedValue:
         self.do_save_origin_depth = False
         self.do_save_aligned_depth = True
         self.do_del_src = True
+        self.do_rectify_depth = False
 
 
 SV = SharedValue()
@@ -132,10 +133,12 @@ class MainApp(PySide6.QtWidgets.QDialog, Ui_Dialog):
         self.checkBox_aligned_depth.stateChanged.connect(self.click_checkbox_aligned_depth)
         self.checkBox_aligned_depth.stateChanged.connect(self.click_checkbox_aligned_depth)
         self.checkBox_del_src.stateChanged.connect(self.click_checkbox_del_src)
+        self.checkBox_rectify_depth.stateChanged.connect(self.click_checkbox_rectify_depth)
         self.checkBox_save_ir.setChecked(False)
         self.checkBox_origin_depth.setChecked(False)
         self.checkBox_aligned_depth.setChecked(True)
         self.checkBox_del_src.setChecked(True)
+        self.checkBox_rectify_depth.setChecked(False)
 
     def click_checkbox_720p(self):
         if self.checkBox_720p.isChecked():
@@ -234,6 +237,9 @@ class MainApp(PySide6.QtWidgets.QDialog, Ui_Dialog):
         SV.do_del_src = self.checkBox_del_src.isChecked()
         self.redis_helper.send_do_del_src(SV.do_del_src)
 
+    def click_checkbox_rectify_depth(self):
+        SV.do_rectify_depth = self.checkBox_rectify_depth.isChecked()
+        self.redis_helper.send_do_rectify_depth(SV.do_rectify_depth)
 
     def setup_buttons(self):
         self.recordButton.clicked.connect(self.click_record)
