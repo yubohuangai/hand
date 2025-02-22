@@ -114,7 +114,11 @@ class RedisHelper:
         else:
             self.redis.set('do_delete_source', '0')
 
-        
+    def send_do_rectify_depth(self, do_rectify_depth):
+        if do_rectify_depth:
+            self.redis.set('do_rectify_depth', '1')
+        else:
+            self.redis.set('do_rectify_depth', '0')
 
     def de_queue_ls(self, queue_name):
         redis_keys = self.redis.keys(f'*{queue_name}*')

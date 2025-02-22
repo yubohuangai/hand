@@ -9,6 +9,25 @@ from pyk4a import PyK4APlayback
 from pyk4a.transformation import depth_image_to_color_camera
 
 from .redis_helper import RedisHelper
+from .camera_depth_rec import DEPTH_RECTIFY
+
+
+is_rectify = False
+
+
+def rectify_depth(depth, rectify_params):
+    XX, YY = np.meshgrid(np.arange(depth.shape[1]), np.arange(depth.shape[0]))
+    _depth = depth.astype(np.float32)
+    _depth =    rectify_params[0] * _depth**2 +\
+                rectify_params[1] * _depth + \
+                rectify_params[2] * XX**2 + \
+                rectify_params[3] * YY**2 + \
+                rectify_params[4] * XX + \
+                rectify_params[5] * YY + \
+                rectify_params[6] + _depth
+    _depth = np.clip(_depth, 0, 2**16 - 1).astype(np.uint16)
+    return _depth
+
 
 def compress_rgb(video_path, output_path, redis_helper: RedisHelper, camera_id, interval=30):
     src_container = av.open(video_path)
@@ -43,13 +62,15 @@ def compress_rgb(video_path, output_path, redis_helper: RedisHelper, camera_id, 
     src_container.close()
 
 
-def compress_depth_aligned(video_path, output_dir):
+def compress_depth_aligned(video_path, output_dir, do_rectify_depth=False):
     src_container = av.open(video_path)
     depth_stream = src_container.streams.video[1]
 
     k4a = PyK4APlayback(video_path)
     k4a.open()
     calibration = k4a.calibration
+    serial_id = os.path.split(os.path.split(video_path)[0])[-1]
+    rectify_params = DEPTH_RECTIFY[serial_id]["DEPTH_RECTIFY"][:, 0]
 
     bar = tqdm.tqdm(total=depth_stream.frames, desc=f"Compress Aligned Depth: {output_dir}")
     while True:
@@ -57,6 +78,8 @@ def compress_depth_aligned(video_path, output_dir):
             capture = k4a.get_next_capture()
             depth = capture.depth
             if depth is not None:
+                if do_rectify_depth:
+                    depth = rectify_depth(depth, rectify_params)
                 depth = depth_image_to_color_camera(depth, calibration, True)
                 depth = depth.astype(np.uint16)
                 if bar.n == 0:
@@ -71,13 +94,15 @@ def compress_depth_aligned(video_path, output_dir):
     time.sleep(2)
 
 
-def compress_depth_origin(video_path, output_dir):
+def compress_depth_origin(video_path, output_dir, do_rectify_depth=False):
     src_container = av.open(video_path)
     depth_stream = src_container.streams.video[1]
 
     k4a = PyK4APlayback(video_path)
     k4a.open()
     calibration = k4a.calibration
+    serial_id = os.path.split(os.path.split(video_path)[0])[-1]
+    rectify_params = DEPTH_RECTIFY[serial_id]["DEPTH_RECTIFY"][:, 0]
 
     bar = tqdm.tqdm(total=depth_stream.frames, desc=f"Compress Origin Depth: {output_dir}")
     while True:
@@ -86,6 +111,8 @@ def compress_depth_origin(video_path, output_dir):
             depth = capture.depth
             if depth is not None:
                 # depth = depth_image_to_color_camera(depth, calibration, True)
+                if do_rectify_depth:
+                    depth = rectify_depth(depth, rectify_params)
                 depth = depth.astype(np.uint16)
                 if bar.n == 0:
                     os.makedirs(output_dir, exist_ok=True)

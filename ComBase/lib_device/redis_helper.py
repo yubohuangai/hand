@@ -108,4 +108,10 @@ class RedisHelper:
         if do_del_src is None or do_del_src == b'' or do_del_src == b'0':
             return False
         return True
+    
+    def recv_do_rectify_depth(self):
+        do_rectify_depth = self.redis.get('do_rectify_depth')
+        if do_rectify_depth is None or do_rectify_depth == b'' or do_rectify_depth == b'0':
+            return False
+        return True
 
