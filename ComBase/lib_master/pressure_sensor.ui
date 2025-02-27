@@ -24,7 +24,7 @@
      </rect>
     </property>
     <property name="text">
-     <string>19</string>
+     <string>17</string>
     </property>
     <property name="alignment">
      <set>Qt::AlignmentFlag::AlignCenter</set>
@@ -49,14 +49,14 @@
    <widget class="QLineEdit" name="IdText_20">
     <property name="geometry">
      <rect>
-      <x>20</x>
+      <x>50</x>
       <y>80</y>
       <width>51</width>
       <height>21</height>
      </rect>
     </property>
     <property name="text">
-     <string>20</string>
+     <string>19</string>
     </property>
     <property name="alignment">
      <set>Qt::AlignmentFlag::AlignCenter</set>
@@ -65,39 +65,7 @@
    <widget class="QLineEdit" name="ValueText_20">
     <property name="geometry">
      <rect>
-      <x>20</x>
-      <y>100</y>
-      <width>51</width>
-      <height>21</height>
-     </rect>
-    </property>
-    <property name="text">
-     <string>12345</string>
-    </property>
-    <property name="alignment">
-     <set>Qt::AlignmentFlag::AlignCenter</set>
-    </property>
-   </widget>
-   <widget class="QLineEdit" name="IdText_21">
-    <property name="geometry">
-     <rect>
-      <x>80</x>
-      <y>80</y>
-      <width>51</width>
-      <height>21</height>
-     </rect>
-    </property>
-    <property name="text">
-     <string>21</string>
-    </property>
-    <property name="alignment">
-     <set>Qt::AlignmentFlag::AlignCenter</set>
-    </property>
-   </widget>
-   <widget class="QLineEdit" name="ValueText_21">
-    <property name="geometry">
-     <rect>
-      <x>80</x>
+      <x>50</x>
       <y>100</y>
       <width>51</width>
       <height>21</height>
@@ -120,7 +88,7 @@
      </rect>
     </property>
     <property name="text">
-     <string>22</string>
+     <string>21</string>
     </property>
     <property name="alignment">
      <set>Qt::AlignmentFlag::AlignCenter</set>
@@ -184,7 +152,7 @@
      </rect>
     </property>
     <property name="text">
-     <string>27</string>
+     <string>33</string>
     </property>
     <property name="alignment">
      <set>Qt::AlignmentFlag::AlignCenter</set>
@@ -232,7 +200,7 @@
      </rect>
     </property>
     <property name="text">
-     <string>31</string>
+     <string>36</string>
     </property>
     <property name="alignment">
      <set>Qt::AlignmentFlag::AlignCenter</set>
@@ -248,23 +216,7 @@
      </rect>
     </property>
     <property name="text">
-     <string>14</string>
-    </property>
-    <property name="alignment">
-     <set>Qt::AlignmentFlag::AlignCenter</set>
-    </property>
-   </widget>
-   <widget class="QLineEdit" name="ValueText_16">
-    <property name="geometry">
-     <rect>
-      <x>220</x>
-      <y>100</y>
-      <width>51</width>
-      <height>21</height>
-     </rect>
-    </property>
-    <property name="text">
-     <string>12345</string>
+     <string>18</string>
     </property>
     <property name="alignment">
      <set>Qt::AlignmentFlag::AlignCenter</set>
@@ -289,7 +241,7 @@
    <widget class="QLineEdit" name="ValueText_15">
     <property name="geometry">
      <rect>
-      <x>160</x>
+      <x>190</x>
       <y>100</y>
       <width>51</width>
       <height>21</height>
@@ -312,7 +264,7 @@
      </rect>
     </property>
     <property name="text">
-     <string>18</string>
+     <string>24</string>
     </property>
     <property name="alignment">
      <set>Qt::AlignmentFlag::AlignCenter</set>
@@ -337,30 +289,14 @@
    <widget class="QLineEdit" name="IdText_15">
     <property name="geometry">
      <rect>
-      <x>160</x>
+      <x>190</x>
       <y>80</y>
       <width>51</width>
       <height>21</height>
      </rect>
     </property>
     <property name="text">
-     <string>15</string>
-    </property>
-    <property name="alignment">
-     <set>Qt::AlignmentFlag::AlignCenter</set>
-    </property>
-   </widget>
-   <widget class="QLineEdit" name="IdText_16">
-    <property name="geometry">
-     <rect>
-      <x>220</x>
-      <y>80</y>
-      <width>51</width>
-      <height>21</height>
-     </rect>
-    </property>
-    <property name="text">
-     <string>16</string>
+     <string>20</string>
     </property>
     <property name="alignment">
      <set>Qt::AlignmentFlag::AlignCenter</set>
@@ -392,7 +328,7 @@
      </rect>
     </property>
     <property name="text">
-     <string>26</string>
+     <string>34</string>
     </property>
     <property name="alignment">
      <set>Qt::AlignmentFlag::AlignCenter</set>
@@ -408,7 +344,7 @@
      </rect>
     </property>
     <property name="text">
-     <string>17</string>
+     <string>22</string>
     </property>
     <property name="alignment">
      <set>Qt::AlignmentFlag::AlignCenter</set>
@@ -440,7 +376,7 @@
      </rect>
     </property>
     <property name="text">
-     <string>30</string>
+     <string>35</string>
     </property>
     <property name="alignment">
      <set>Qt::AlignmentFlag::AlignCenter</set>
@@ -465,7 +401,7 @@
    <widget class="QLineEdit" name="ValueText_10">
     <property name="geometry">
      <rect>
-      <x>300</x>
+      <x>330</x>
       <y>100</y>
       <width>51</width>
       <height>21</height>
@@ -488,7 +424,7 @@
      </rect>
     </property>
     <property name="text">
-     <string>9</string>
+     <string>5</string>
     </property>
     <property name="alignment">
      <set>Qt::AlignmentFlag::AlignCenter</set>
@@ -504,7 +440,7 @@
      </rect>
     </property>
     <property name="text">
-     <string>29</string>
+     <string>30</string>
     </property>
     <property name="alignment">
      <set>Qt::AlignmentFlag::AlignCenter</set>
@@ -526,33 +462,17 @@
      <set>Qt::AlignmentFlag::AlignCenter</set>
     </property>
    </widget>
-   <widget class="QLineEdit" name="IdText_11">
-    <property name="geometry">
-     <rect>
-      <x>360</x>
-      <y>80</y>
-      <width>51</width>
-      <height>21</height>
-     </rect>
-    </property>
-    <property name="text">
-     <string>11</string>
-    </property>
-    <property name="alignment">
-     <set>Qt::AlignmentFlag::AlignCenter</set>
-    </property>
-   </widget>
    <widget class="QLineEdit" name="IdText_10">
     <property name="geometry">
      <rect>
-      <x>300</x>
+      <x>330</x>
       <y>80</y>
       <width>51</width>
       <height>21</height>
      </rect>
     </property>
     <property name="text">
-     <string>10</string>
+     <string>6</string>
     </property>
     <property name="alignment">
      <set>Qt::AlignmentFlag::AlignCenter</set>
@@ -590,22 +510,6 @@
      <set>Qt::AlignmentFlag::AlignCenter</set>
     </property>
    </widget>
-   <widget class="QLineEdit" name="ValueText_11">
-    <property name="geometry">
-     <rect>
-      <x>360</x>
-      <y>100</y>
-      <width>51</width>
-      <height>21</height>
-     </rect>
-    </property>
-    <property name="text">
-     <string>12345</string>
-    </property>
-    <property name="alignment">
-     <set>Qt::AlignmentFlag::AlignCenter</set>
-    </property>
-   </widget>
    <widget class="QLineEdit" name="ValueText_13">
     <property name="geometry">
      <rect>
@@ -632,7 +536,7 @@
      </rect>
     </property>
     <property name="text">
-     <string>13</string>
+     <string>8</string>
     </property>
     <property name="alignment">
      <set>Qt::AlignmentFlag::AlignCenter</set>
@@ -648,7 +552,7 @@
      </rect>
     </property>
     <property name="text">
-     <string>12</string>
+     <string>7</string>
     </property>
     <property name="alignment">
      <set>Qt::AlignmentFlag::AlignCenter</set>
@@ -680,7 +584,7 @@
      </rect>
     </property>
     <property name="text">
-     <string>25</string>
+     <string>27</string>
     </property>
     <property name="alignment">
      <set>Qt::AlignmentFlag::AlignCenter</set>
@@ -712,7 +616,7 @@
      </rect>
     </property>
     <property name="text">
-     <string>8</string>
+     <string>12</string>
     </property>
     <property name="alignment">
      <set>Qt::AlignmentFlag::AlignCenter</set>
@@ -721,7 +625,7 @@
    <widget class="QLineEdit" name="ValueText_5">
     <property name="geometry">
      <rect>
-      <x>440</x>
+      <x>470</x>
       <y>100</y>
       <width>51</width>
       <height>21</height>
@@ -744,7 +648,7 @@
      </rect>
     </property>
     <property name="text">
-     <string>28</string>
+     <string>29</string>
     </property>
     <property name="alignment">
      <set>Qt::AlignmentFlag::AlignCenter</set>
@@ -753,14 +657,14 @@
    <widget class="QLineEdit" name="IdText_5">
     <property name="geometry">
      <rect>
-      <x>440</x>
+      <x>470</x>
       <y>80</y>
       <width>51</width>
       <height>21</height>
      </rect>
     </property>
     <property name="text">
-     <string>5</string>
+     <string>10</string>
     </property>
     <property name="alignment">
      <set>Qt::AlignmentFlag::AlignCenter</set>
@@ -776,23 +680,7 @@
      </rect>
     </property>
     <property name="text">
-     <string>24</string>
-    </property>
-    <property name="alignment">
-     <set>Qt::AlignmentFlag::AlignCenter</set>
-    </property>
-   </widget>
-   <widget class="QLineEdit" name="ValueText_6">
-    <property name="geometry">
-     <rect>
-      <x>500</x>
-      <y>100</y>
-      <width>51</width>
-      <height>21</height>
-     </rect>
-    </property>
-    <property name="text">
-     <string>12345</string>
+     <string>28</string>
     </property>
     <property name="alignment">
      <set>Qt::AlignmentFlag::AlignCenter</set>
@@ -824,7 +712,7 @@
      </rect>
     </property>
     <property name="text">
-     <string>7</string>
+     <string>11</string>
     </property>
     <property name="alignment">
      <set>Qt::AlignmentFlag::AlignCenter</set>
@@ -846,22 +734,6 @@
      <set>Qt::AlignmentFlag::AlignCenter</set>
     </property>
    </widget>
-   <widget class="QLineEdit" name="IdText_6">
-    <property name="geometry">
-     <rect>
-      <x>500</x>
-      <y>80</y>
-      <width>51</width>
-      <height>21</height>
-     </rect>
-    </property>
-    <property name="text">
-     <string>6</string>
-    </property>
-    <property name="alignment">
-     <set>Qt::AlignmentFlag::AlignCenter</set>
-    </property>
-   </widget>
    <widget class="QLineEdit" name="IdText_4">
     <property name="geometry">
      <rect>
@@ -872,7 +744,7 @@
      </rect>
     </property>
     <property name="text">
-     <string>4</string>
+     <string>9</string>
     </property>
     <property name="alignment">
      <set>Qt::AlignmentFlag::AlignCenter</set>
@@ -936,7 +808,7 @@
      </rect>
     </property>
     <property name="text">
-     <string>2</string>
+     <string>26</string>
     </property>
     <property name="alignment">
      <set>Qt::AlignmentFlag::AlignCenter</set>
@@ -952,7 +824,7 @@
      </rect>
     </property>
     <property name="text">
-     <string>3</string>
+     <string>31</string>
     </property>
     <property name="alignment">
      <set>Qt::AlignmentFlag::AlignCenter</set>
@@ -984,7 +856,7 @@
      </rect>
     </property>
     <property name="text">
-     <string>1</string>
+     <string>32</string>
     </property>
     <property name="alignment">
      <set>Qt::AlignmentFlag::AlignCenter</set>
@@ -1016,7 +888,7 @@
      </rect>
     </property>
     <property name="text">
-     <string>0</string>
+     <string>25</string>
     </property>
     <property name="alignment">
      <set>Qt::AlignmentFlag::AlignCenter</set>
@@ -1045,7 +917,7 @@
      <x>0</x>
      <y>0</y>
      <width>683</width>
-     <height>37</height>
+     <height>33</height>
     </rect>
    </property>
   </widget>
