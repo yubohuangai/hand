@@ -51,8 +51,10 @@ class PressureSensor(QMainWindow):
             redis_password=args.redis_password
         )
 
-        self.id_edit_ls = [getattr(self.ui, f"IdText_{i}") for i in range(0, 32)]
-        self.value_edit_ls = [getattr(self.ui, f"ValueText_{i}") for i in range(0, 32)]
+
+
+        self.id_edit_ls = [getattr(self.ui, f"IdText_{i}") for i in range(0, 32) if hasattr(self.ui, f"IdText_{i}")]
+        self.value_edit_ls = [getattr(self.ui, f"ValueText_{i}") for i in range(0, 32) if hasattr(self.ui, f"ValueText_{i}")]
         self.timer = QTimer()
         self.timer.timeout.connect(self.update_pressure)
         self.timer.start(100)
@@ -60,10 +62,10 @@ class PressureSensor(QMainWindow):
 
     def update_pressure(self):
         pressure = self.get_pressure()
-        for i in range(32):
+        for i in range(len(self.id_edit_ls)):
             idx = self.id_edit_ls[i].text()
             try:
-               id_edit_i = int(idx)
+               id_edit_i = int(idx) - 1
             except:
                 id_edit_i = 0
             pressure_i = pressure[id_edit_i]

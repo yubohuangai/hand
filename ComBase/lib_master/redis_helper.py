@@ -159,14 +159,14 @@ class RedisHelper:
         for pressure_key in pressure_keys:
             data = self.redis.get(pressure_key)
             if data is None or data == b'':
-                data_i = np.zeros(32).astype(np.int32) - 1
+                data_i = np.zeros(36).astype(np.int32) - 1
                 data_i = data_i.tolist()
                 data_ls.extend(data_i)
             else:
                 data_ls.extend(pickle.loads(data))
         
         data_len = len(data_ls)
-        diff = 32 - data_len
+        diff = 36 - data_len
         if diff > 0:
             data_ls.extend([-1] * diff)
         return data_ls
