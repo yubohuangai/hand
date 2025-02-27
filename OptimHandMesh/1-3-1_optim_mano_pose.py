@@ -7,6 +7,7 @@ import roma
 from manopth.manolayer import ManoLayer
 import copy
 import tqdm
+import glob
 
 from lib.mano_warper import MANO
 from lib.viz_pcl import visualize_3d_data, visualize_mesh, visulize_o3d
@@ -21,7 +22,7 @@ mano_layer = ManoLayer(
     use_pca=False,
     root_rot_mode='axisang',
     joint_rot_mode='axisang',
-)
+).cuda()
 
 
 def optim_mano(init_3d_dir, init_mano_dir, optimized_shape, device):
@@ -73,7 +74,7 @@ def optim_mano(init_3d_dir, init_mano_dir, optimized_shape, device):
 
     for i in range(op_step):
         pose = torch.cat([op_global_orient, op_pose], dim=-1)
-        
+
         v, j = mano_layer(
             th_pose_coeffs=pose,
             th_betas=betas,
@@ -110,27 +111,42 @@ def optim_mano(init_3d_dir, init_mano_dir, optimized_shape, device):
     #     meshes=((v, f))
     # )
 
-
-    save_dt = {
-        "betas": betas[0].detach().cpu().numpy(),
-        "pose": op_pose.detach().cpu().numpy(),
-        "global_orient": op_global_orient.detach().cpu().numpy(),
-        "transl": op_transl.detach().cpu().numpy(),
-    }
-    with open(save_dir, "wb") as f:
-        pickle.dump(save_dt, f)
+    for i, init_3d_p in enumerate(init_3d_p_ls):
+        save_p = os.path.join(op_mano_dir, init_3d_p)
+        save_dt = {
+            "betas": betas[i].detach().cpu().numpy(),
+            "pose": op_pose[i].detach().cpu().numpy(),
+            "global_orient": op_global_orient[i].detach().cpu().numpy(),
+            "transl": op_transl[i].detach().cpu().numpy(),
+        }
+        with open(save_p, "wb") as f:
+            pickle.dump(save_dt, f)
+    # save_dt = {
+    #     "betas": betas[0].detach().cpu().numpy(),
+    #     "pose": op_pose.detach().cpu().numpy(),
+    #     "global_orient": op_global_orient.detach().cpu().numpy(),
+    #     "transl": op_transl.detach().cpu().numpy(),
+    # }
+    # with open(op_mano_dir, "wb") as f:
+    #     pickle.dump(save_dt, f)
 
 
 if __name__ == "__main__":
-    init_3d_dir = r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/trianglulation_pt3d"
-    init_mano_dir = r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/shape_init_registration"
-    optimized_shape = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/optimized_hand_shape/JunZhou.pkl"
+    ext = '.rgb.sync.undistort.split_0.WiLoR'
+    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/HandObject"
+    optimized_shape = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/0-1_optimized_hand_shape/JunZhou.pkl"
+
+    detection_dir_ls = natsorted(glob.glob(os.path.join(main_dir, f"*/*{ext}")))
+    ext_sep = ext.split(".")
+    trangl_dir = f"{main_dir}/hand/{ext_sep[-2]}.{ext_sep[-1]}.triangl"
+    init_mano_dir = f"{main_dir}/hand/{ext_sep[-2]}.{ext_sep[-1]}.triangl.mano"
+    op_mano_dir = f"{main_dir}/hand/{ext_sep[-2]}.{ext_sep[-1]}.triangl.mano.optim"
+    os.makedirs(trangl_dir, exist_ok=True)
+    os.makedirs(init_mano_dir, exist_ok=True)
+    os.makedirs(op_mano_dir, exist_ok=True)
+
     op_step = 3000
-
-    save_dir = r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/optim_mano_params.pkl"
-    os.makedirs(os.path.dirname(save_dir), exist_ok=True)
-
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     mano_layer = mano_layer.to(device)
 
-    optim_mano(init_3d_dir, init_mano_dir, optimized_shape, device)
+    optim_mano(trangl_dir, init_mano_dir, optimized_shape, device)

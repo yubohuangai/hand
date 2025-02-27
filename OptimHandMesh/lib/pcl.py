@@ -1,5 +1,5 @@
 import numpy as np
-
+import torch
 
 def depth_to_pcl(img, intrinsics, min_depth=400, max_depth=2000, bbox=None):
     """
@@ -21,6 +21,45 @@ def depth_to_pcl(img, intrinsics, min_depth=400, max_depth=2000, bbox=None):
     y = (y - intrinsics[1, 2]) * z / intrinsics[1, 1]
     pcl = np.stack([x, y, z], axis=-1)
     return pcl
+
+
+def nearest_neighbor_pth(src_pcl, dst_pcl):
+    # src_pcl: (..., N, 3)
+    # dst_pcl: (..., M, 3)
+    # return: (..., N, 3)
+    def run_one(src_pcl, dst_pcl):
+        _src = src_pcl[:, None]
+        _dst = dst_pcl[None]
+        diff = _src - _dst
+        dist = torch.norm(diff, dim=-1)
+        idx = torch.argmin(dist, dim=-1)
+        return idx
+    
+    if src_pcl.ndim == 2:
+        return run_one(src_pcl, dst_pcl)
+    else:
+        return torch.vmap(run_one)(src_pcl, dst_pcl)
+
+
+def nearest_neighbor_np(src_pcl, dst_pcl):
+    # src_pcl: (..., N, 3)
+    # dst_pcl: (..., M, 3)
+    # return: (..., N, )
+    def run_one(src_pcl, dst_pcl):
+        _src = src_pcl[:, None]
+        _dst = dst_pcl[None]
+        diff = _src - _dst
+        dist = np.linalg.norm(diff, axis=-1)
+        idx = np.argmin(dist, axis=-1)
+        return idx
+    
+    if src_pcl.ndim == 2:
+        return run_one(src_pcl, dst_pcl)
+    else:
+        return np.vectorize(run_one, signature='(n,3),(m,3)->(n)')(src_pcl, dst_pcl)
+
+
+
 
 
 if __name__ == "__main__":

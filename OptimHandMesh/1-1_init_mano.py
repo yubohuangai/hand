@@ -7,6 +7,7 @@ import roma
 from manopth.manolayer import ManoLayer
 import copy
 import tqdm
+import glob
 
 from lib.mano_warper import MANO
 from lib.viz_pcl import visualize_3d_data
@@ -223,7 +224,7 @@ def init_mano(detection_dir_ls, init_3d_dir, cam_K_ls, cam_E_ls):
             "transl": transl,
         }
         # print(os.path.join(save_dir, f"{name}"))
-        with open(os.path.join(save_dir, f"{name}"), "wb") as f:
+        with open(os.path.join(init_mano_dir, f"{name}"), "wb") as f:
             pickle.dump(save_dt, f)
         
         bar.update(1)
@@ -231,17 +232,19 @@ def init_mano(detection_dir_ls, init_3d_dir, cam_K_ls, cam_E_ls):
         
 
 if __name__ == "__main__":
-    detection_dir_ls = [
-        r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/000050215012/2025-02-18_11-52-40.rgb_split_1.HandDetect",
-        r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/000619514412/2025-02-18_11-52-40.rgb_split_1.HandDetect",
-        r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/000623301312/2025-02-18_10-47-00.rgb_split_1.HandDetect",
-        r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/000756301312/2025-02-18_10-47-00.rgb_split_1.HandDetect",
-        r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/000757214012/2025-02-18_11-56-12.rgb_split_1.HandDetect",
-        r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/001512595012/2025-02-18_11-56-12.rgb_split_1.HandDetect",
-    ]
-    init_3d_dir = r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/trianglulation_pt3d"
-    save_dir = r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/shape_init_registration"
-    os.makedirs(save_dir, exist_ok=True)
+    ext = '.rgb.sync.undistort.split_0.WiLoR'
+    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/HandObject"
+    optimized_shape = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/0-1_optimized_hand_shape/JunZhou.pkl"
+
+    detection_dir_ls = natsorted(glob.glob(os.path.join(main_dir, f"*/*{ext}")))
+    ext_sep = ext.split(".")
+    trangl_dir = f"{main_dir}/hand/{ext_sep[-2]}.{ext_sep[-1]}.triangl"
+    init_mano_dir = f"{main_dir}/hand/{ext_sep[-2]}.{ext_sep[-1]}.triangl.mano"
+    op_mano_dir = f"{main_dir}/hand/{ext_sep[-2]}.{ext_sep[-1]}.triangl.mano.optim"
+    os.makedirs(os.path.dirname(trangl_dir), exist_ok=True)
+    os.makedirs(os.path.dirname(init_mano_dir), exist_ok=True)
+    os.makedirs(os.path.dirname(op_mano_dir), exist_ok=True)
+
 
     TOPK = 3
     THRESH = 3.5
@@ -277,4 +280,4 @@ if __name__ == "__main__":
         cam_E_ls.append(cam_Rt.get_n2m_Rt(0, i+1))
     cam_E_ls = np.array(cam_E_ls)
 
-    init_mano(detection_dir_ls, init_3d_dir, cam_K_ls, cam_E_ls)
+    init_mano(detection_dir_ls, trangl_dir, cam_K_ls, cam_E_ls)

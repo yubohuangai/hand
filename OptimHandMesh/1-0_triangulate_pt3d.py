@@ -2,7 +2,7 @@ import numpy as np
 import os
 import pickle
 from natsort import natsorted
-
+import glob
 from lib.MV_trianglulation import weighted_triangulate_multi_view_batch, triangulate_with_topK
 from lib.viz_pcl import visualize_3d_data
 
@@ -66,22 +66,24 @@ def cal_pt3d_dir(dir_ls, save_dir):
     # visualize_3d_data([pt3d_ls[0]], frames=[np.eye(4)], frames_color=[[1, 0, 0]])
 
 if __name__ == "__main__":
-    dir_ls = [
-        r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/000050215012/2025-02-18_11-52-40.rgb_split_1.HandDetect",
-        r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/000619514412/2025-02-18_11-52-40.rgb_split_1.HandDetect",
-        r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/000623301312/2025-02-18_10-47-00.rgb_split_1.HandDetect",
-        r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/000756301312/2025-02-18_10-47-00.rgb_split_1.HandDetect",
-        r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/000757214012/2025-02-18_11-56-12.rgb_split_1.HandDetect",
-        r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/001512595012/2025-02-18_11-56-12.rgb_split_1.HandDetect",
-    ]
-    save_dir = r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/trianglulation_pt3d"
-    os.makedirs(save_dir, exist_ok=True)
+    ext = '.rgb.sync.undistort.split_0.WiLoR'
+    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/HandObject"
+    optimized_shape = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/0-1_optimized_hand_shape/JunZhou.pkl"
+
+    detection_dir_ls = natsorted(glob.glob(os.path.join(main_dir, f"*/*{ext}")))
+    ext_sep = ext.split(".")
+    trangl_dir = f"{main_dir}/hand/{ext_sep[-2]}.{ext_sep[-1]}.triangl"
+    init_mano_dir = f"{main_dir}/hand/{ext_sep[-2]}.{ext_sep[-1]}.triangl.mano"
+    op_mano_dir = f"{main_dir}/hand/{ext_sep[-2]}.{ext_sep[-1]}.triangl.mano.optim"
+    os.makedirs(os.path.dirname(trangl_dir), exist_ok=True)
+    os.makedirs(os.path.dirname(init_mano_dir), exist_ok=True)
+    os.makedirs(os.path.dirname(op_mano_dir), exist_ok=True)
 
     TOPK = 5
 
     from lib.camera_info import AZURE_KINECT
     cam_K_ls = []
-    for dir_p in dir_ls:
+    for dir_p in detection_dir_ls:
         cam_name = dir_p.split("/")[-2]
         cam_K_ls.append(AZURE_KINECT[cam_name]["1080P"]["INTRINSIC"])
     cam_K_ls = np.array(cam_K_ls)
@@ -110,4 +112,4 @@ if __name__ == "__main__":
     cam_E_ls = np.array(cam_E_ls)
 
 
-    cal_pt3d_dir(dir_ls, save_dir)
+    cal_pt3d_dir(detection_dir_ls, trangl_dir)

@@ -34,11 +34,12 @@ def get_color_ls(n=1, colormap='tab20'):
 
 
 def draw_kpt2d(img, kpt2d, color=None, size=5):
+    img = img.copy()
     if color is None:
         color = get_color_ls(1, 'tab20')
     for kpt in kpt2d:
         _kpt = (int(kpt[0]), int(kpt[1]))
-        cv2.circle(img, _kpt, size, color, -1)
+        cv2.circle(img, _kpt, radius=size, color=color, thickness=-1)
     return img
 
 
@@ -52,3 +53,12 @@ def colorize_depth(depth_i, depth_min=400, depth_max=1200):
     color[:, :, 1] = depth_i
     color[:, :, 2] = depth_i
     return color
+
+
+def cat_img_ls(img_ls, row=1, col=1):
+    h, w = img_ls[0].shape[:2]
+    cat_img = np.zeros((h * row, w * col, 3), dtype=np.uint8)
+    for i in range(row):
+        for j in range(col):
+            cat_img[i*h:(i+1)*h, j*w:(j+1)*w] = img_ls[i*col+j]
+    return cat_img

@@ -9,7 +9,7 @@ import copy
 import tqdm
 import cv2
 import multiprocessing as mp
-
+import glob
 
 from lib.mano_warper import MANO
 from lib.viz_pcl import visualize_3d_data, visualize_mesh
@@ -56,10 +56,9 @@ def viz_one(data):
     #     frames_color=[np.array([0.0, 1.0, 0.0])],
     # )
     # visualize_mesh((vi, fi))
-
     img_ls = []
-    for j in range(len(image_dir_ls)):
-        img_p = os.path.join(image_dir_ls[j], img_n).replace(".pkl", ".png")
+    for j in range(len(img_dir_ls)):
+        img_p = os.path.join(img_dir_ls[j], img_n).replace(".pkl", ".png")
         img = cv2.imread(img_p)
 
         vij = vi @ cam_E_ls[j][:3, :3].T + cam_E_ls[j][:3, 3]
@@ -95,26 +94,33 @@ def viz_one(data):
     img1 = np.concatenate(img_ls[:3], axis=1)
     img2 = np.concatenate(img_ls[3:], axis=1)
     img = np.concatenate([img1, img2], axis=0)
-    save_p = os.path.join(save_dir, img_n.replace(".pkl", f".png"))
-    cv2.imwrite(save_p, img[::2, ::2, :])
+    save_p = os.path.join(viz_check_dir, img_n.replace(".pkl", f".png"))
+    cv2.imwrite(save_p, img)
 
 
-def viz_mano(mano_params_path, init_pt3d_dir, image_dir_ls, cam_E_ls, cam_K_ls):
-    with open(mano_params_path, "rb") as f:
-        mano_params = pickle.load(f)
-
-    pose = torch.from_numpy(mano_params["pose"]).to(device)
-    betas = torch.from_numpy(mano_params["betas"]).to(device)[None]
-    betas = betas.repeat(pose.shape[0], 1)
-    global_orient = torch.from_numpy(mano_params["global_orient"]).to(device)
-    transl = torch.from_numpy(mano_params["transl"]).to(device)
-
+def viz_mano(mano_params_path, init_pt3d_dir, img_dir_ls, cam_E_ls, cam_K_ls):
     img_n_ls = natsorted(os.listdir(init_pt3d_dir))
-
     pt3d_p_ls = []
+    betas_ls = []
+    pose_ls = []
+    global_orient_ls = []
+    transl_ls = []
     for i in range(len(img_n_ls)):
         pt3d_p = os.path.join(init_pt3d_dir, img_n_ls[i])
         pt3d_p_ls.append(pt3d_p)
+
+        op_mano_p = os.path.join(mano_params_path, img_n_ls[i])
+        with open(op_mano_p, "rb") as f:
+            mano_params = pickle.load(f)
+        betas_ls.append(mano_params["betas"])
+        pose_ls.append(mano_params["pose"])
+        global_orient_ls.append(mano_params["global_orient"])
+        transl_ls.append(mano_params["transl"])
+
+    betas = torch.from_numpy(np.array(betas_ls)).to(device)
+    pose = torch.from_numpy(np.array(pose_ls)).to(device)
+    global_orient = torch.from_numpy(np.array(global_orient_ls)).to(device)
+    transl = torch.from_numpy(np.array(transl_ls)).to(device)
 
     v, j = mano_layer(
         th_pose_coeffs=torch.cat([global_orient, pose], dim=-1),
@@ -125,102 +131,36 @@ def viz_mano(mano_params_path, init_pt3d_dir, image_dir_ls, cam_E_ls, cam_K_ls):
     j = j.clone().detach().cpu().numpy()
 
 
-    # for i in range(len(img_n_ls)):
-    #     viz_one((pt3d_p_ls[i], img_n_ls[i], pose[i], betas[i], global_orient[i], transl[i], cam_E_ls_ls[i], cam_K_ls_ls[i]))
-    
+    pt3d_p_ls = pt3d_p_ls[::step]
+    img_n_ls = img_n_ls[::step]
+    v = v[::step]
+    j = j[::step]
     with mp.Pool(mp.cpu_count()) as pool:
         pool.map(viz_one, zip(pt3d_p_ls, img_n_ls, v, j))
 
-    # for i in range(len(img_n_ls)):
-    #     pt3d_p = os.path.join(init_pt3d_dir, img_n_ls[i])
-    #     with open(pt3d_p, "rb") as f:
-    #         pt3d = pickle.load(f)
-
-    #     vi, ji = mano_layer(
-    #         th_pose_coeffs=torch.cat([global_orient[[i]], pose[[i]]], dim=-1),
-    #         th_betas=betas,
-    #         th_trans=transl[[i]],
-    #     )
-    #     fi = mano_layer.th_faces.clone().detach().cpu().numpy()
-    #     vi = vi.clone().detach().cpu().numpy()[0]
-    #     ji = ji.clone().detach().cpu().numpy()[0]
-        
-
-    #     error = (ji - pt3d)**2
-    #     print(error.mean())
-    #     # exit()
-
-
-    #     # visualize_3d_data(
-    #     #     pcls=[vi],
-    #     #     pcls_color=[np.array([1.0, 0.0, 0.0])],
-    #     #     frames=[np.eye(4)],
-    #     #     frames_color=[np.array([0.0, 1.0, 0.0])],
-    #     # )
-    #     # visualize_mesh((vi, fi))
-
-    #     img_ls = []
-    #     for j in range(len(image_dir_ls)):
-    #         img_p = os.path.join(image_dir_ls[j], img_n_ls[i]).replace(".pkl", ".png")
-    #         img = cv2.imread(img_p)
-
-    #         vij = vi @ cam_E_ls[j][:3, :3].T + cam_E_ls[j][:3, 3]
-    #         jij = ji @ cam_E_ls[j][:3, :3].T + cam_E_ls[j][:3, 3]
-    #         jij[20] = vij[[672, 693]].mean(axis=-2)
-    #         jij[8] = vij[333]
-    #         pt3d_j = pt3d @ cam_E_ls[j][:3, :3].T + cam_E_ls[j][:3, 3]
-
-    #         render = RGBRenderer(
-    #             resolution=(1920, 1080),
-    #             intrinsic_matrix=cam_K_ls[j],
-    #         )
-    #         rendered_img, depth = render.get_rgb_img(vij, fi)
-    #         render.release()
-
-    #         mask = depth > 0
-    #         img[mask] = img[mask] * 0.3 + rendered_img[mask] * 0.7
-
-    #         pt2d_j = pt3d_j @ cam_K_ls[j][:3, :3].T
-    #         pt2d_j = pt2d_j[:, :2] / pt2d_j[:, 2:3]
-    #         pt2d_j = pt2d_j.astype(np.int32)
-    #         for pt2d in pt2d_j:
-    #             img = cv2.circle(img, tuple(pt2d), 4, (255, 0, 0), -1)
-
-    #         j2d_j = jij @ cam_K_ls[j][:3, :3].T
-    #         j2d_j = j2d_j[:, :2] / j2d_j[:, 2:3]
-    #         j2d_j = j2d_j.astype(np.int32)
-    #         for pt2d in j2d_j:
-    #             img = cv2.circle(img, tuple(pt2d), 2, (0, 255, 0), -1)
-
-    #         img_ls.append(img)
-
-    #     img1 = np.concatenate(img_ls[:3], axis=1)
-    #     img2 = np.concatenate(img_ls[3:], axis=1)
-    #     img = np.concatenate([img1, img2], axis=0)
-    #     save_p = os.path.join(save_dir, img_n_ls[i].replace(".pkl", f".png"))
-    #     cv2.imwrite(save_p, img[::2, ::2, :])
-    #     #     cv2.imshow("img", img)
-    #     #     cv2.waitKey(0)
-    #     # exit()
-
 
 if __name__ == "__main__":
-    # device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    step = 10
+    ext = '.rgb.sync.undistort.split_0.WiLoR'
+    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/HandObject"
+    optimized_shape = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/0-1_optimized_hand_shape/JunZhou.pkl"
+
+    detection_dir_ls = natsorted(glob.glob(os.path.join(main_dir, f"*/*{ext}")))
+    ext_sep = ext.split(".")
+    trangl_dir = f"{main_dir}/hand/{ext_sep[-2]}.{ext_sep[-1]}.triangl"
+    init_mano_dir = f"{main_dir}/hand/{ext_sep[-2]}.{ext_sep[-1]}.triangl.mano"
+    op_mano_dir = f"{main_dir}/hand/{ext_sep[-2]}.{ext_sep[-1]}.triangl.mano.optim"
+    viz_check_dir = f"{main_dir}/hand/{ext_sep[-2]}.{ext_sep[-1]}.triangl.mano.optim.viz_check"
+    os.makedirs(trangl_dir, exist_ok=True)
+    os.makedirs(init_mano_dir, exist_ok=True)
+    os.makedirs(op_mano_dir, exist_ok=True)
+    os.makedirs(viz_check_dir, exist_ok=True)
+
+    img_ext = ext.split(ext_sep[-1])[0][:-1]
+    img_dir_ls = natsorted(glob.glob(os.path.join(main_dir, f"*/*{img_ext}")))
+
     device = torch.device("cpu")
     mano_layer = mano_layer.to(device)
-
-    image_dir_ls = [
-        r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/000050215012/2025-02-18_11-52-40.rgb_split_1",
-        r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/000619514412/2025-02-18_11-52-40.rgb_split_1",
-        r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/000623301312/2025-02-18_10-47-00.rgb_split_1",
-        r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/000756301312/2025-02-18_10-47-00.rgb_split_1",
-        r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/000757214012/2025-02-18_11-56-12.rgb_split_1",
-        r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/001512595012/2025-02-18_11-56-12.rgb_split_1",
-    ]
-    init_pt3d_dir = r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/trianglulation_pt3d"
-    mano_params_path = r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/optim_mano_params.pkl"
-    save_dir = r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/viz_check"
-    os.makedirs(save_dir, exist_ok=True)
     
     from lib.camera_transf import CamTransfRt
     rotquat = np.array([
@@ -244,9 +184,9 @@ if __name__ == "__main__":
     cam_E_ls = np.array(cam_E_ls)
 
     cam_K_ls = []
-    for dir_p in image_dir_ls:
+    for dir_p in img_dir_ls:
         cam_name = dir_p.split("/")[-2]
         cam_K_ls.append(AZURE_KINECT[cam_name]["1080P"]["INTRINSIC"])
     cam_K_ls = np.array(cam_K_ls)
     
-    viz_mano(mano_params_path, init_pt3d_dir, image_dir_ls, cam_E_ls, cam_K_ls)
+    viz_mano(op_mano_dir, trangl_dir, img_dir_ls, cam_E_ls, cam_K_ls)
