@@ -9,7 +9,13 @@ class RedisHelper:
     def __init__(self, num_devices=6, is_init=True, redis_ip='localhost', redis_port="6379", redis_password='jzhou32'):
         self.num_devices = num_devices
         self.command = ['record', 'replay', 'compress', 'delete', 'restart']
-        self.redis = redis.Redis(host=redis_ip, port=redis_port, password=redis_password)
+        try:
+            self.redis = redis.Redis(host=redis_ip, port=redis_port, password=redis_password, retry_on_timeout=True, socket_connect_timeout=9999, socket_timeout=9999)
+            self.redis.keys()
+        except:
+            print('cannot connect to redis server.')
+            exit()
+            
         if is_init:
             self.clear_all()
             self.init_redis_keys(num_devices)

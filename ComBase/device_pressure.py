@@ -241,7 +241,10 @@ class DeviceMain:
     def stop_record(self):
         self.is_recording = False
         for i in range(len(args.pressure_port)):
-            self.recorder_ls[i].is_running = False
+            try:
+                self.recorder_ls[i].is_running = False
+            except:
+                pass
         self.redis_helper.clear_log('record')
         self.redis_helper.update_command('record', 'done')
 

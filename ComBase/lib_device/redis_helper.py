@@ -7,12 +7,19 @@ from lib_device.HyperParameter import REDIS_IP, REDIS_PORT
 
 STATUS = ['new', 'running', 'done', 'error', 'stop']
 
+
+
+
 class RedisHelper:
     def __init__(self, device_id, redis_ip='localhost', redis_port=REDIS_PORT, redis_password='jzhou32'):
         self.device_id = device_id
         self.command = ['record', 'replay', 'compress', 'delete', 'restart']
-        self.redis = redis.Redis(host=redis_ip, port=redis_port, password=redis_password)
-
+        try:
+            self.redis = redis.Redis(host=redis_ip, port=redis_port, password=redis_password, retry_on_timeout=True, socket_connect_timeout=9999, socket_timeout=9999)
+            self.redis.keys()
+        except:
+            print('cannot connect to redis server.')
+            exit()
     def close(self):
         self.redis.close()
 

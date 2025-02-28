@@ -115,7 +115,7 @@ def compress_rs(bag_path, output_dir="", redis_helper: RedisHelper=None, camera_
     print(f"Compressing Realsense Video: {j} frames")
 
     pipeline.stop()
-    cv2.destroyAllWindows()
+    # cv2.destroyAllWindows()
     if output_container:
         output_container.close()
 

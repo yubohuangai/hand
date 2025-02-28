@@ -289,7 +289,7 @@ class DeviceMain:
 
     def stop_record(self):
         self.is_recording = False
-        if self.recorder is not None:
+        if hasattr(self, 'recorder') and self.recorder is not None:
             self.recorder.stop()
             self.recorder = None
 
