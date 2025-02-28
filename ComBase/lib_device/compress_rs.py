@@ -123,7 +123,7 @@ def compress_rs(bag_path, output_dir="", redis_helper: RedisHelper=None, camera_
     zip_dir = depth_dir
     thread_i = threading.Thread(target=shutil.make_archive, args=(zip_file_name, 'zip', zip_dir))
     thread_i.start()
-    thread_i.joint
+    thread_i.join()
 
     with open(os.path.join(output_dir, file_name+".txt"), 'w') as f:
         for ts in timestamp_ls:
