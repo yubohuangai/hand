@@ -58,6 +58,5 @@ def draw_kpt2d(img, kpt2d, color=None, size=5):
 
     for kpt in kpt2d:
         _kpt = (int(kpt[0]), int(kpt[1]))
-        print(color)
         _img = cv2.circle(_img, _kpt, size, color, -1)
     return _img
