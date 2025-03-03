@@ -233,7 +233,7 @@ class DeviceMain:
                 camera_id = int(camera_id)
 
                 remove_text = lines[0].split('--imu off ')[1]
-                dir_name_i = os.path.join(dir_name, 'k4a'+device_dict[camera_id], get_current_time()+'.mkv')
+                dir_name_i = os.path.join(dir_name, 'k4a_'+str(device_dict[camera_id]), get_current_time()+'.mkv')
                 pwd = os.getcwd()
                 dir_name_i = os.path.join(pwd, dir_name_i)
                 os.makedirs(os.path.dirname(dir_name_i), exist_ok=True)
@@ -391,7 +391,7 @@ def compress():
 
         file_name_ls = []
         for i in range(len(k4a_commands)):
-            dir_name_i = os.path.join(dir_name, 'k4a'+str(device_dict[i]))
+            dir_name_i = os.path.join(dir_name, 'k4a_'+str(device_dict[i]))
             pwd = os.getcwd()
             dir_name_i = os.path.join(pwd, dir_name_i)
             dir_name_i = os.path.join(args.root_dir, dir_name_i)
