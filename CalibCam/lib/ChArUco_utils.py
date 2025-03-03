@@ -39,12 +39,47 @@ class ChArUcoBoard:
         return img
     
     def calibrate_camera(self, ch_3D_points_ls, ch_2D_points_ls):
-        rep_error, camera_matrix, dist_coeffs, rvecs, tvecs = cv2.calibrateCamera(ch_3D_points_ls, ch_2D_points_ls, self.image_size, None, None)
+        if len(ch_3D_points_ls) == 0 or len(ch_2D_points_ls) == 0:
+            raise ValueError("No calibration points provided")
+        if len(ch_3D_points_ls) != len(ch_2D_points_ls):
+            raise ValueError("Number of 3D points and 2D points must match")
+        
+        # Convert lists to numpy arrays with correct type and shape
+        objpoints = [np.asarray(points, dtype=np.float32) for points in ch_3D_points_ls]
+        imgpoints = [np.asarray(points, dtype=np.float32) for points in ch_2D_points_ls]
+        
+        # Initialize camera matrix with rough initial guess
+        focal_length = max(self.image_size)
+        center = [self.image_size[0]/2, self.image_size[1]/2]
+        camera_matrix = np.array([
+            [focal_length, 0, center[0]],
+            [0, focal_length, center[1]],
+            [0, 0, 1]
+        ], dtype=np.float32)
+        
+        # Initialize distortion coefficients
+        dist_coeffs = np.zeros((5,1), dtype=np.float32)
+        
+        # Perform calibration
+        rep_error, camera_matrix, dist_coeffs, rvecs, tvecs = cv2.calibrateCamera(
+            objpoints,
+            imgpoints,
+            self.image_size,
+            camera_matrix,
+            dist_coeffs,
+            flags=cv2.CALIB_USE_INTRINSIC_GUESS
+        )
 
-        r_mats = [R.from_rotvec(rvec[:, 0]).as_matrix() for rvec in rvecs]
+        # Convert rotation vectors to matrices
+        r_mats = [R.from_rotvec(rvec.ravel()).as_matrix() for rvec in rvecs]
         r_mats = np.array(r_mats)
         trans = np.array(tvecs)
-        rt_mats_ch2cam = np.concatenate([r_mats, trans], axis=-1) # [N, 3, 4]
+        rt_mats_ch2cam = np.concatenate([r_mats, trans], axis=-1)  # [N, 3, 4]
+        
+        print("Calibration RMS error:", rep_error)
+        print("Camera Matrix:\n", camera_matrix)
+        print("Distortion Coefficients:", dist_coeffs.ravel())
+        
         return rep_error, camera_matrix, dist_coeffs, rt_mats_ch2cam
     
     
