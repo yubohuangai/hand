@@ -20,11 +20,8 @@ def cat_one_img(img_p_ls, save_dir, i, h, w, num_w, num_h):
 
 
 
-def cat_imgs(img_dir_ls: list, time_end: int, time_start: int, fps: int, num_process: int):
+def cat_imgs(img_dir_ls: list, frame_end: int, frame_start: int, num_process: int):
     img_ls_ls = [natsort.natsorted(glob.glob(os.path.join(img_dir, '*'))) for img_dir in img_dir_ls]
-
-    frame_start = time_start * fps
-    frame_end = time_end * fps
 
     _img = cv2.imread(img_ls_ls[0][0])[::2, ::2]
     h, w, c = _img.shape
@@ -48,24 +45,16 @@ def cat_imgs(img_dir_ls: list, time_end: int, time_start: int, fps: int, num_pro
 
         
 if __name__ == "__main__":
-    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/HandObject"
-    img_dir_ls = natsort.natsorted(glob.glob(os.path.join(main_dir, "*/*.rgb")))
-    # img_dir_ls = [
-    #     r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/000050215012/2025-02-18_11-52-40.rgb",
-    #     r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/000619514412/2025-02-18_11-52-40.rgb",
-    #     r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/000623301312/2025-02-18_10-47-00.rgb",
-    #     r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/000756301312/2025-02-18_10-47-00.rgb",
-    #     r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/000757214012/2025-02-18_11-56-12.rgb",
-    #     r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/001512595012/2025-02-18_11-56-12.rgb",
-    # ]
-    save_dir = f"{main_dir}/cat2check_sync"
+    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/HOI-P"
+    img_dir_ls = natsort.natsorted(glob.glob(os.path.join(main_dir, "k4a_*/*.rgb")))
+    
+    save_dir = f"{main_dir}/tmp/cat2check_sync"
     os.makedirs(save_dir, exist_ok=True)
 
-    time_start = 1
-    time_end = 15
-    fps = 30
+    frame_start = 85
+    frame_end = 902
     num_process = 24
 
-    cat_imgs(img_dir_ls, time_end, time_start, fps, num_process)
+    cat_imgs(img_dir_ls, frame_end, frame_start, num_process)
     
 

@@ -36,7 +36,7 @@ def fn(img_p):
     return output
 
 
-def run_imgdir(imgdir, time_period_ls=[(0, 0.1)], mode="ax+b"):
+def run_imgdir(imgdir, time_period_ls=None, frame_period_ls=None, mode="ax+b"):
     t_base_ls = []
     t_cam_ls = []
 
@@ -50,11 +50,20 @@ def run_imgdir(imgdir, time_period_ls=[(0, 0.1)], mode="ax+b"):
         inputs = []
         for i, img_p in enumerate(img_p_ls):
             flag = False
-            for time_period in time_period_ls:
-                if i > time_period[0] * img_num and i < time_period[1] * img_num:
-                    inputs.append(img_p)
-                    flag = True
-                    break
+            if time_period_ls is not None:
+                for time_period in time_period_ls:
+                    if i > time_period[0] * img_num and i < time_period[1] * img_num:
+                        inputs.append(img_p)
+                        flag = True
+                        break
+            elif frame_period is not None:
+                for frame_period in frame_period_ls:
+                    if i > frame_period[0] and i < frame_period[1]:
+                        inputs.append(img_p)
+                        flag = True
+                        break
+            else:
+                raise ValueError("time_period_ls or frame_period_ls is not set")
             if not flag:
                 inputs.append(-1)
 
@@ -122,10 +131,20 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--imgdir", type=str, help="path to image directory")
     parser.add_argument("--mode", type=str, help="mode of calculation", choices=["ax+b", "b"], default="ax+b")
+    parser.add_argument("--time_period_ls", type=str, help="time period of calculation", default=None)
+    parser.add_argument("--frame_period_ls", type=str, help="frame period of calculation", default=None)
     args = parser.parse_args()
 
-    time_period_ls = [
-        (0, 0.25),
-        (0.8, 0.95),
+    # time_period_ls = [
+    #     (0, 0.25),
+    #     (0.8, 0.95),
+    # ]
+
+    frame_period_ls = [
+        (1030, 2352),
+        (9342, 9899),
     ]
-    x = run_imgdir(args.imgdir, time_period_ls=time_period_ls, mode=args.mode)
+    x = run_imgdir(args.imgdir, 
+                #    time_period_ls=time_period_ls, 
+                   frame_period_ls=frame_period_ls, 
+                   mode=args.mode)

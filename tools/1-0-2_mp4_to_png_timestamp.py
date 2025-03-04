@@ -61,18 +61,8 @@ def mp4_to_png(video_path: str, output_dir: str, fps: int = None):
 
 
 if __name__ == "__main__":
-    # input_path = r"C:\JunZhou\project\data\device_k4a_0\calib_pressure_2\000050215012\2025-02-07_17-43-15.mp4"
-    # output_dir = r"C:\JunZhou\project\data\device_k4a_0\calib_pressure_2\000050215012\2025-02-07_17-43-15.png"
-
-    main_dir = "/Users/jun/Downloads/TestFisheye"
-    input_path_ls = natsort.natsorted(glob.glob(os.path.join(main_dir, "*.mp4")))
-    # print(input_path_ls)
-    # exit()
-    input_path_ls = [
-        "/Users/jun/Downloads/TestFisheye/Instra_Mi14P.mp4",
-        "/Users/jun/Downloads/TestFisheye/Mi14P_Instra.mp4",
-        "/Users/jun/Downloads/TestFisheye/Mi14P_intrinsic.mp4"
-    ]
+    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/HOI-P"
+    input_path_ls = natsort.natsorted(glob.glob(os.path.join(main_dir, "*/*.mp4")))
 
 
     output_dir_ls = []

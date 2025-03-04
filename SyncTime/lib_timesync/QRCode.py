@@ -203,18 +203,19 @@ def get_parity(f: int) -> str:
 def save_detect_QRCode(img):
     data = detect_QRCode(img)
     if data:
-        effective_counter = 0
-        data_qr = eval(data[0].data)
-        bbox = [tuple(pt) for pt in data[0].polygon]
-        if isinstance(data_qr, tuple):
-            if len(data_qr) == 3:
-                time_qr = data_qr[0]
-                parity = int(get_parity(data_qr[0]))
-                if parity != data_qr[2]:
+        try:
+            data_qr = eval(data[0].data)
+            if isinstance(data_qr, tuple):
+                if len(data_qr) == 3:
+                    time_qr = data_qr[0]
+                    parity = int(get_parity(data_qr[0]))
+                    if parity != data_qr[2]:
+                        time_qr = -1
+                else:
                     time_qr = -1
             else:
                 time_qr = -1
-        else:
+        except:
             time_qr = -1
     else:
         time_qr = -1

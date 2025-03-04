@@ -43,11 +43,8 @@ def undistort_imgdir(img_dir: str, intrinsic: np.ndarray, distortion: np.ndarray
 
 if __name__ == '__main__':
     ext = '.rgb.sync'
-    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/HandObject"
-    img_dir_ls = natsort.natsorted(glob.glob(os.path.join(main_dir, f"*/*{ext}")))
-    img_dir_ls = [
-        r"/Users/jun/Downloads/TestFisheye/Mi14P_Instra.rgb.sync",
-    ]
+    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/HOI-P"
+    img_dir_ls = natsort.natsorted(glob.glob(os.path.join(main_dir, f"smartphone_*/*{ext}")))
 
     if len(img_dir_ls) == 0:
         raise ValueError(f'No image found in {main_dir}')
@@ -55,8 +52,9 @@ if __name__ == '__main__':
     intrinsic_ls = []
     distortion_ls = []
     for img_dir in img_dir_ls:
-        intrinsic = SMART_PHONE['MI14PRO']['1080P']['INTRINSIC']
-        distortion = SMART_PHONE['MI14PRO']['1080P']['DISTORTION']
+        camera = img_dir.split('/')[-2].split('_')[-1]
+        intrinsic = SMART_PHONE[camera]['1080P']['INTRINSIC']
+        distortion = SMART_PHONE[camera]['1080P']['DISTORTION']
         intrinsic_ls.append(intrinsic)
         distortion_ls.append(distortion)
 

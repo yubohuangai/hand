@@ -40,9 +40,9 @@ def sync_k4a(img_dir_ls, time_delay_ls, start_frame, end_frame):
 
 
 if __name__ == "__main__":
-    ext = '.rgb'
-    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/HandObject"
-    img_dir_ls = natsort.natsorted(glob.glob(os.path.join(main_dir, f"*/*{ext}")))
+    ext = '.depth_aligned'
+    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/HOI-P"
+    img_dir_ls = natsort.natsorted(glob.glob(os.path.join(main_dir, f"k4a_*/*{ext}")))
 
     time_delay_ls = [0, 2, 2, 2, 2, 2]
     # start_frame = -1
