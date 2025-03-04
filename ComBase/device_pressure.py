@@ -163,6 +163,10 @@ class DeviceMain:
                     return
             self.record_sub_thread = self.thread_run(self.__record)
 
+        if cmd == 'compress':
+            self.redis_helper.update_command('compress', 'done')
+            return
+
         if cmd == 'delete':
             if self.delete_sub_process is not None:
                 if self.delete_sub_process.is_alive():
@@ -178,14 +182,7 @@ class DeviceMain:
             self.thread_run(self.stop_record)
 
         if cmd == 'compress':
-            if self.compress_sub_process is not None:
-                if self.compress_sub_process.is_alive():
-                    self.compress_sub_process.terminate()
-                    self.compress_sub_process = None
-                else:
-                    self.redis_helper.send_log('compress', 'warning', 'compress is not running')
-            else:
-                self.redis_helper.send_log('compress', 'warning', 'compress is not running')
+            ...
 
     def forever_record(self, i):
         recorder = PressureSensorReader(args.pressure_port[i])

@@ -69,7 +69,7 @@ def compress_depth_aligned(video_path, output_dir, do_rectify_depth=False):
     k4a = PyK4APlayback(video_path)
     k4a.open()
     calibration = k4a.calibration
-    serial_id = os.path.split(os.path.split(video_path)[0])[-1]
+    serial_id = os.path.split(os.path.split(video_path)[0])[-1].split("_")[-1]
     rectify_params = DEPTH_RECTIFY[serial_id]["DEPTH_RECTIFY"][:, 0]
 
     bar = tqdm.tqdm(total=depth_stream.frames, desc=f"Compress Aligned Depth: {output_dir}")
@@ -101,7 +101,7 @@ def compress_depth_origin(video_path, output_dir, do_rectify_depth=False):
     k4a = PyK4APlayback(video_path)
     k4a.open()
     calibration = k4a.calibration
-    serial_id = os.path.split(os.path.split(video_path)[0])[-1]
+    serial_id = os.path.split(os.path.split(video_path)[0])[-1].split("_")[-1]
     rectify_params = DEPTH_RECTIFY[serial_id]["DEPTH_RECTIFY"][:, 0]
 
     bar = tqdm.tqdm(total=depth_stream.frames, desc=f"Compress Origin Depth: {output_dir}")
