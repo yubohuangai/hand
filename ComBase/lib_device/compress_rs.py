@@ -90,7 +90,8 @@ def compress_rs(bag_path, output_dir="", redis_helper: RedisHelper=None, camera_
                     output_rgb_stream.width = color_image.shape[1]
                     output_rgb_stream.height = color_image.shape[0]
                     output_rgb_stream.pix_fmt = 'yuv420p'
-                    output_rgb_stream.options = {'crf': '16'}
+                    output_rgb_stream.bit_rate = 86000000
+                    output_rgb_stream.options = {'crf': '4'}
                 
                 frame = av.VideoFrame.from_ndarray(color_image, format='bgr24')
                 # frame.pts = ts

@@ -17,6 +17,7 @@ from copy import deepcopy
 from lib_device.HyperParameter import REDIS_IP, REDIS_PORT
 from lib_device.redis_helper import RedisHelper
 from lib_device.launch_pressure import PressureSensorReader
+from lib_device.beep import beep
 
 parser = argparse.ArgumentParser()
 parser.add_argument('--device_id', type=int, default=0)
@@ -216,6 +217,8 @@ class DeviceMain:
 
             t_last = None
             self.is_recording = True
+
+            last_time = 0
             while self.is_recording:
                 data = self.value_ls[i]
                 if t0 is None:
@@ -223,9 +226,19 @@ class DeviceMain:
                 if data[0] != t_last:
                     t_last = data[0]
                     t = data[0] - t0
-                    t = f'{t:07d}'
+                    t = f'{t:09d}'
                     save_data = deepcopy(data)
                     save_data[0] = t
+                    
+                    cur_time =time.time()
+                    if cur_time - last_time > 0.5:
+                        last_time = cur_time
+                        pressure_val = np.array(data[1:])
+                        max_val = np.max(pressure_val)
+                        if max_val > 50:
+                            level = int(max_val / 200) + 1
+                            self.thread_run(lambda: beep(0.3, int(1000*level)))
+
                 with open(dir_name, 'a') as f:
                     f.write(f'{save_data}\n')
                 time.sleep(1/33/2)
@@ -237,11 +250,6 @@ class DeviceMain:
 
     def stop_record(self):
         self.is_recording = False
-        for i in range(len(args.pressure_port)):
-            try:
-                self.recorder_ls[i].is_running = False
-            except:
-                pass
         self.redis_helper.clear_log('record')
         self.redis_helper.update_command('record', 'done')
 
