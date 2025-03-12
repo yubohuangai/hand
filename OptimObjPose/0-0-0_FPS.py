@@ -17,8 +17,8 @@ def downsample_pcd_using_fps(pcd_np, num_points):
 
 
 if __name__ == "__main__":
-    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/HandObject"
-    obj_name = "cheez_it"
+    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/0-2_object_mesh"
+    obj_name = "drill"
     num_points = 2048
 
     save_name = f"fps_{num_points}.npy"

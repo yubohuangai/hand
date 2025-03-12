@@ -46,7 +46,7 @@ def sync_other(other_img_dir_ls, refer_cam_delay, refer_cam_img_dir, is_rm_origi
         revized_ind = ref_ind + refer_cam_delay
 
         for other_img_dir in other_img_dir_ls:
-            other_img_p = os.path.join(other_img_dir, f"frame_{revized_ind:06d}.png")
+            other_img_p = os.path.join(other_img_dir, f"{revized_ind:06d}.png")
             if not os.path.exists(other_img_p):
                 continue
             else:
@@ -64,8 +64,8 @@ def sync_other(other_img_dir_ls, refer_cam_delay, refer_cam_img_dir, is_rm_origi
 if __name__ == "__main__":
     # run 1-2-0_sync_k4a.py first
     ext = '.rgb.align_k4a'
-    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/HOI-P"
-    refer_cam = "000619514412"
+    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/1-3_all_devices"
+    refer_cam = "000050215012"
     is_rm_origin = True
 
     refer_cam_dir = os.path.join(main_dir, f"k4a_{refer_cam}", "*.rgb.sync")

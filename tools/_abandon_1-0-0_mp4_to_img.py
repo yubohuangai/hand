@@ -7,8 +7,6 @@ import multiprocessing as mp
 import shutil
 import glob
 import natsort
-import numpy as np
-
 
 def mp4_to_png(video_path: str, output_dir: str, fps: int = None):
     """
@@ -25,7 +23,7 @@ def mp4_to_png(video_path: str, output_dir: str, fps: int = None):
     output_path.mkdir(parents=True, exist_ok=True)
     
     # Open the video file with hardware acceleration
-    container = av.open(video_path)
+    container = av.open(video_path, options={'hwaccel': 'auto'})
     stream = container.streams.video[0]
     
     # Get total number of frames for progress bar
@@ -39,31 +37,60 @@ def mp4_to_png(video_path: str, output_dir: str, fps: int = None):
         stream.codec_context.fps = fps
 
     # Extract frames with progress bar
-    timestamp_ls = []
     with tqdm(total=total_frames, desc="Extracting frames") as pbar:
         for frame_num, frame in enumerate(container.decode(stream)):
             # Generate output filename with leading zeros for proper sorting
-            output_file = output_path / f"frame_{frame_num:06d}.png"
+            output_file = output_path / f"{frame_num:06d}.jpg"
             # Save the frame as PNG
-            timestamp = frame.time
-            timestamp_ls.append(timestamp)
-            img = frame.to_image()
-            img = np.array(img)
-            img = cv2.cvtColor(img, cv2.COLOR_RGB2BGR)
-            cv2.imwrite(str(output_file), img)
+            frame.to_image().save(output_file)
             pbar.update(1)
 
     container.close()
 
-    with open(video_path.replace('.mp4', '.timestamp'), 'w') as f:
-        for timestamp in timestamp_ls:
-            f.write(f"{timestamp}\n")
+def mp4_to_png_cv2(video_path: str, output_dir: str, fps: int = None):
+    output_path = Path(output_dir)
+    output_path.mkdir(parents=True, exist_ok=True)
+    
+    # Open video
+    cap = cv2.VideoCapture(video_path)
+    total_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
+    
+    # Set FPS if specified
+    if fps is not None:
+        original_fps = cap.get(cv2.CAP_PROP_FPS)
+        frame_interval = int(original_fps / fps)
+    else:
+        frame_interval = 1
+    
+    with tqdm(total=total_frames, desc="Extracting frames") as pbar:
+        frame_num = 0
+        frame_count = 0
+        while cap.isOpened():
+            ret, frame = cap.read()
+            if not ret:
+                break
+                
+            if frame_count % frame_interval == 0:
+                output_file = output_path / f"{frame_num:06d}{'.jpg'}"
+                cv2.imwrite(str(output_file), frame)
+                frame_num += 1
+            
+            frame_count += 1
+            pbar.update(1)
+    
+    cap.release()
+
+
 
 
 if __name__ == "__main__":
-    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/HOI-P"
-    input_path_ls = natsort.natsorted(glob.glob(os.path.join(main_dir, "*/*.mp4")))
+    # input_path = r"C:\JunZhou\project\data\device_k4a_0\calib_pressure_2\000050215012\2025-02-07_17-43-15.mp4"
+    # output_dir = r"C:\JunZhou\project\data\device_k4a_0\calib_pressure_2\000050215012\2025-02-07_17-43-15.png"
 
+    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/1-3_all_devices"
+    input_path_ls = natsort.natsorted(glob.glob(os.path.join(main_dir, "*/*.mp4")))
+    # print(input_path_ls)
+    # exit()
 
     output_dir_ls = []
     for input_path in input_path_ls:
@@ -74,7 +101,8 @@ if __name__ == "__main__":
         
         output_dir_ls.append(output_dir)
         
+    
     with mp.Pool(processes=len(input_path_ls)) as pool:
-        pool.starmap(mp4_to_png, zip(input_path_ls, output_dir_ls))
+        pool.starmap(mp4_to_png_cv2, zip(input_path_ls, output_dir_ls))
 
     print("Done")

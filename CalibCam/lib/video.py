@@ -80,6 +80,8 @@ class ImgDirReader:
     def __init__(self, img_dir: str):
         self.img_dir = img_dir
         self.img_ls = natsorted(glob.glob(os.path.join(img_dir, '*.png')))
+        if len(self.img_ls) == 0:
+            self.img_ls = natsorted(glob.glob(os.path.join(img_dir, '*.jpg')))
         self.n = 0
 
     def read_np(self):

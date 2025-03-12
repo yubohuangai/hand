@@ -5,6 +5,8 @@ import pickle
 import tqdm
 import multiprocessing as mp
 import os
+import natsort
+import glob
 
 from lib.ChArUco_utils import ChArUcoBoard
 from lib.video import ImgDirReader
@@ -89,14 +91,17 @@ def process_single_imgdir(args):
 
 
 if __name__ == '__main__':
-    img_dir_ls = [
-        r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/000050215012/2025-02-18_11-52-40.rgb_split_0",
-        r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/000619514412/2025-02-18_11-52-40.rgb_split_0",
-        r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/000623301312/2025-02-18_10-47-00.rgb_split_0",
-        r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/000756301312/2025-02-18_10-47-00.rgb_split_0",
-        r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/000757214012/2025-02-18_11-56-12.rgb_split_0",
-        r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/001512595012/2025-02-18_11-56-12.rgb_split_0",
-    ]
+    ext = '.rgb.sync.undistort'
+    main_dir = r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/1-4_calibration"
+    img_dir_ls = natsort.natsorted(glob.glob(os.path.join(main_dir, f"k4a_*/*{ext}")))
+    # img_dir_ls = [
+    #     r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/1-4_calibration/k4a_000050215012/2025-03-07_19-01-32.rgb.sync",
+    #     r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/1-4_calibration/k4a_000619514412/2025-03-07_19-01-32.rgb.sync",
+    #     r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/1-4_calibration/k4a_000623301312/2025-03-07_17-56-43.rgb.sync",
+    #     r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/1-4_calibration/k4a_000756301312/2025-03-07_17-56-43.rgb.sync",
+    #     r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/1-4_calibration/k4a_000757214012/2025-03-07_19-05-01.rgb.sync",
+    #     r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/1-4_calibration/k4a_001512595012/2025-03-07_19-05-01.rgb.sync",
+    # ]
 
     is_undistort = False
 
@@ -104,7 +109,8 @@ if __name__ == '__main__':
 
     process_args = []
     for img_dir in img_dir_ls:
-        device_serial = os.path.split(os.path.split(img_dir)[0])[-1]
+        name = os.path.split(os.path.split(img_dir)[0])[-1]
+        device_serial = name.split('_')[-1]
         intrinsic = AZURE_KINECT[device_serial]['1080P']['INTRINSIC']
         distortion = AZURE_KINECT[device_serial]['1080P']['DISTORTION']
         process_args.append((img_dir, intrinsic, distortion))

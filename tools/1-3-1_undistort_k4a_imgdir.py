@@ -25,33 +25,52 @@ def process_single_img(img_p, intrinsic, distortion, index):
         img = cv2.remap(img, map1, map2, cv2.INTER_NEAREST)
     else:
         img = cv2.remap(img, map1, map2, cv2.INTER_LINEAR)
-    cv2.imwrite(img_p, img)
+    
+    save_dir = os.path.dirname(img_p)
+    save_name = os.path.basename(img_p)
+    save_p = os.path.join(save_dir+'.undistort', save_name)
+    cv2.imwrite(save_p, img)
     print(f'{index}', end='\r')
 
 
-def undistort_imgdir(img_dir: str, intrinsic: np.ndarray, distortion: np.ndarray):
+def undistort_imgdir(img_dir: str, intrinsic: np.ndarray, distortion: np.ndarray, is_remove_src: bool = False):
+    save_dir = img_dir + '.undistort'
+    if os.path.exists(save_dir):
+        os.system(f'rm -rf {save_dir}')
+    os.makedirs(save_dir, exist_ok=True)
+    
     img_ls = natsort.natsorted(glob.glob(os.path.join(img_dir, '*.png')))
+    if len(img_ls) > 0:
+        dtype = '.png'
+    else:
+        img_ls = natsort.natsorted(glob.glob(os.path.join(img_dir, '*.jpg')))
+        dtype = '.jpg'
+
     intrinsic_ls = [intrinsic] * len(img_ls)    
     distortion_ls = [distortion] * len(img_ls)
     index_ls = list(range(len(img_ls)))
     with mp.Pool(processes=24) as pool:
         pool.starmap(process_single_img, zip(img_ls, intrinsic_ls, distortion_ls, index_ls))
 
-    # process_single_img(img_ls[0], intrinsic_ls[0], distortion_ls[0])
-    # exit()
-    os.rename(img_dir, f"{img_dir}.undistort")
+    # os.rename(img_dir, f"{img_dir}.undistort")
+    if is_remove_src:
+        os.system(f'rm -rf {img_dir}')
+
 
 if __name__ == '__main__':
-    ext = '.depth_aligned.sync'
-    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/HOI-P"
+    # ext = '.depth_aligned.sync'
+    ext = '.rgb.sync'
+    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/1-4_calibration"
     img_dir_ls = natsort.natsorted(glob.glob(os.path.join(main_dir, f"*/*{ext}")))
+    is_remove_src = False
 
     if len(img_dir_ls) == 0:
         raise ValueError(f'No image found in {main_dir}')
     
     intrinsic_ls = []
     distortion_ls = []
-    for img_dir in img_dir_ls:
+    remove_index_ls = []
+    for k, img_dir in enumerate(img_dir_ls):
         camera_name = img_dir.split('/')[-2]
         head = camera_name.split('_')[0]
         camera_id = camera_name.split('_')[-1]
@@ -73,11 +92,15 @@ if __name__ == '__main__':
                 distortion = SMART_PHONE[camera_id]['1080P']['DISTORTION']
                 intrinsic_ls.append(intrinsic)
                 distortion_ls.append(distortion)
+        elif head == 'fisheye':
+            remove_index_ls.append(k)
         else:
             raise ValueError(f'Unknown camera type: {head}')
+        
+    img_dir_ls = [img_dir_ls[i] for i in range(len(img_dir_ls)) if i not in remove_index_ls]
 
     for i in range(len(img_dir_ls)):
-        undistort_imgdir(img_dir_ls[i], intrinsic_ls[i], distortion_ls[i])
+        undistort_imgdir(img_dir_ls[i], intrinsic_ls[i], distortion_ls[i], is_remove_src)
         
 
 

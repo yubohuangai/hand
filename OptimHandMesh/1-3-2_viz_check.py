@@ -58,7 +58,7 @@ def viz_one(data):
     # visualize_mesh((vi, fi))
     img_ls = []
     for j in range(len(img_dir_ls)):
-        img_p = os.path.join(img_dir_ls[j], img_n).replace(".pkl", ".png")
+        img_p = os.path.join(img_dir_ls[j], img_n).replace(".pkl", ".jpg")
         img = cv2.imread(img_p)
 
         vij = vi @ cam_E_ls[j][:3, :3].T + cam_E_ls[j][:3, 3]
@@ -94,7 +94,7 @@ def viz_one(data):
     img1 = np.concatenate(img_ls[:3], axis=1)
     img2 = np.concatenate(img_ls[3:], axis=1)
     img = np.concatenate([img1, img2], axis=0)
-    save_p = os.path.join(viz_check_dir, img_n.replace(".pkl", f".png"))
+    save_p = os.path.join(viz_check_dir, img_n.replace(".pkl", f".jpg"))
     cv2.imwrite(save_p, img)
 
 
@@ -141,41 +141,41 @@ def viz_mano(mano_params_path, init_pt3d_dir, img_dir_ls, cam_E_ls, cam_K_ls):
 
 if __name__ == "__main__":
     step = 10
-    ext = '.rgb.sync.undistort.split_0.WiLoR'
-    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/HandObject"
+    ext = '.rgb.sync.undistort.split_1_drill.WiLoR'
+    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/1-3_all_devices"
     optimized_shape = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/0-1_optimized_hand_shape/JunZhou.pkl"
 
-    detection_dir_ls = natsorted(glob.glob(os.path.join(main_dir, f"*/*{ext}")))
+    detection_dir_ls = natsorted(glob.glob(os.path.join(main_dir, f"k4a_*/*{ext}")))
     ext_sep = ext.split(".")
-    trangl_dir = f"{main_dir}/hand/{ext_sep[-2]}.{ext_sep[-1]}.triangl"
-    init_mano_dir = f"{main_dir}/hand/{ext_sep[-2]}.{ext_sep[-1]}.triangl.mano"
-    op_mano_dir = f"{main_dir}/hand/{ext_sep[-2]}.{ext_sep[-1]}.triangl.mano.optim"
-    viz_check_dir = f"{main_dir}/hand/{ext_sep[-2]}.{ext_sep[-1]}.triangl.mano.optim.viz_check"
+    trangl_dir = f"{main_dir}/0-0_tmp/hand/{ext_sep[-2]}.{ext_sep[-1]}.triangl"
+    init_mano_dir = f"{main_dir}/0-0_tmp/hand/{ext_sep[-2]}.{ext_sep[-1]}.triangl.mano"
+    op_mano_dir = f"{main_dir}/0-0_tmp/hand/{ext_sep[-2]}.{ext_sep[-1]}.triangl.mano.optim"
+    viz_check_dir = f"{main_dir}/0-0_tmp/hand/{ext_sep[-2]}.{ext_sep[-1]}.triangl.mano.optim.viz_check"
     os.makedirs(trangl_dir, exist_ok=True)
     os.makedirs(init_mano_dir, exist_ok=True)
     os.makedirs(op_mano_dir, exist_ok=True)
     os.makedirs(viz_check_dir, exist_ok=True)
 
     img_ext = ext.split(ext_sep[-1])[0][:-1]
-    img_dir_ls = natsorted(glob.glob(os.path.join(main_dir, f"*/*{img_ext}")))
+    img_dir_ls = natsorted(glob.glob(os.path.join(main_dir, f"k4a_*/*{img_ext}")))
 
     device = torch.device("cpu")
     mano_layer = mano_layer.to(device)
     
     from lib.camera_transf import CamTransfRt
     rotquat = np.array([
-        [-0.0414, -0.4195, -0.3101,  0.8522],
-        [ 0.0193, -0.3098, -0.1683,  0.9359],
-        [-0.0316, -0.2729, -0.1819,  0.9447],
-        [ 0.0497, -0.2804, -0.2185,  0.9332],
-        [ 0.0086, -0.3808, -0.2762,  0.8823]
+        [-0.0413, -0.4191, -0.3101,  0.8522],
+        [ 0.0193, -0.3091, -0.1686,  0.9360],
+        [-0.0317, -0.2735, -0.1822,  0.9443],
+        [ 0.0497, -0.2800, -0.2184,  0.9331],
+        [ 0.0069, -0.3920, -0.2890,  0.8735]
     ])
     trans = np.array([
-        [ 347.5767, -112.8344,  210.0825],
-        [ 420.7970,  -52.6390,  114.2151],
-        [ 408.7768,  -80.6857,  149.4777],
-        [ 362.0745,  -65.4173,   68.1220],
-        [ 393.8326, -175.0898,  158.3783]
+        [ 348.0091, -112.8366,  209.8444],
+        [ 420.4649,  -52.6784,  113.7519],
+        [ 409.5848,  -81.0805,  149.9245],
+        [ 361.6638,  -65.3563,   67.9880],
+        [ 388.9386, -187.1501,  169.3219]
     ])
     cam_Rt = CamTransfRt(rotquat, trans)
     cam_E_ls = [np.eye(4)]
@@ -185,8 +185,14 @@ if __name__ == "__main__":
 
     cam_K_ls = []
     for dir_p in img_dir_ls:
-        cam_name = dir_p.split("/")[-2]
-        cam_K_ls.append(AZURE_KINECT[cam_name]["1080P"]["INTRINSIC"])
+        camera_name = dir_p.split('/')[-2]
+        head = camera_name.split('_')[0]
+        camera_id = camera_name.split('_')[-1]
+        if head == 'k4a':
+            if camera_id in AZURE_KINECT:
+                cam_K_ls.append(AZURE_KINECT[camera_id]["1080P"]["INTRINSIC"])
+            else:
+                raise ValueError(f"Camera {camera_id} not found in AZURE_KINECT")
     cam_K_ls = np.array(cam_K_ls)
     
     viz_mano(op_mano_dir, trangl_dir, img_dir_ls, cam_E_ls, cam_K_ls)

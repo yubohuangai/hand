@@ -20,7 +20,6 @@ def cal_pt3d_dir(dir_ls, save_dir):
             data_p = os.path.join(dir_p, data_dir_p)
             if not os.path.exists(data_p):
                 data = None
-                print(data_p)
             else:
                 with open(data_p, "rb") as f:
                     data = pickle.load(f)
@@ -58,52 +57,61 @@ def cal_pt3d_dir(dir_ls, save_dir):
             topK=TOPK,
         )
     
-        pt3d_ls = np.array(pt3d_ls)
+        # pt3d_ls = np.array(pt3d_ls)
         save_dir_p = os.path.join(save_dir, os.path.splitext(os.path.basename(data_p))[0]+'.pkl')
+        os.makedirs(os.path.dirname(save_dir_p), exist_ok=True)
+        print(save_dir_p, pt3d.shape)
         with open(save_dir_p, "wb") as f:
             pickle.dump(pt3d, f)
 
     # visualize_3d_data([pt3d_ls[0]], frames=[np.eye(4)], frames_color=[[1, 0, 0]])
 
 if __name__ == "__main__":
-    ext = '.rgb.sync.undistort.split_0.WiLoR'
-    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/HandObject"
+    ext = '.rgb.sync.undistort.split_1_drill.WiLoR'
+    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/1-3_all_devices"
     optimized_shape = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/0-1_optimized_hand_shape/JunZhou.pkl"
 
-    detection_dir_ls = natsorted(glob.glob(os.path.join(main_dir, f"*/*{ext}")))
+    detection_dir_ls = natsorted(glob.glob(os.path.join(main_dir, f"k4a_*/*{ext}")))
     ext_sep = ext.split(".")
-    trangl_dir = f"{main_dir}/hand/{ext_sep[-2]}.{ext_sep[-1]}.triangl"
-    init_mano_dir = f"{main_dir}/hand/{ext_sep[-2]}.{ext_sep[-1]}.triangl.mano"
-    op_mano_dir = f"{main_dir}/hand/{ext_sep[-2]}.{ext_sep[-1]}.triangl.mano.optim"
+    trangl_dir = f"{main_dir}/0-0_tmp/hand/{ext_sep[-2]}.{ext_sep[-1]}.triangl"
+    init_mano_dir = f"{main_dir}/0-0_tmp/hand/{ext_sep[-2]}.{ext_sep[-1]}.triangl.mano"
+    op_mano_dir = f"{main_dir}/0-0_tmp/hand/{ext_sep[-2]}.{ext_sep[-1]}.triangl.mano.optim"
     os.makedirs(os.path.dirname(trangl_dir), exist_ok=True)
     os.makedirs(os.path.dirname(init_mano_dir), exist_ok=True)
     os.makedirs(os.path.dirname(op_mano_dir), exist_ok=True)
 
-    TOPK = 5
+    TOPK = 4
 
     from lib.camera_info import AZURE_KINECT
     cam_K_ls = []
     for dir_p in detection_dir_ls:
-        cam_name = dir_p.split("/")[-2]
-        cam_K_ls.append(AZURE_KINECT[cam_name]["1080P"]["INTRINSIC"])
+        camera_name = dir_p.split('/')[-2]
+        head = camera_name.split('_')[0]
+        camera_id = camera_name.split('_')[-1]
+        if head == 'k4a':
+            if camera_id in AZURE_KINECT:
+                cam_K_ls.append(AZURE_KINECT[camera_id]["1080P"]["INTRINSIC"])
+            else:
+                raise ValueError(f"Camera {camera_id} not found in AZURE_KINECT")
     cam_K_ls = np.array(cam_K_ls)
 
 
     from lib.camera_transf import CamTransfRt
     rotquat = np.array([
-        [-0.0414, -0.4195, -0.3100,  0.8522],
-        [ 0.0193, -0.3098, -0.1683,  0.9359],
-        [-0.0316, -0.2729, -0.1819,  0.9447],
-        [ 0.0497, -0.2804, -0.2185,  0.9331],
-        [ 0.0086, -0.3808, -0.2762,  0.8823]
+        [-0.0413, -0.4191, -0.3101,  0.8522],
+        [ 0.0193, -0.3091, -0.1686,  0.9360],
+        [-0.0317, -0.2735, -0.1822,  0.9443],
+        [ 0.0497, -0.2800, -0.2184,  0.9331],
+        [ 0.0069, -0.3920, -0.2890,  0.8735]
     ])
     trans = np.array([
-        [ 347.6060, -112.8394,  210.1160],
-        [ 420.9037,  -52.6485,  114.2834],
-        [ 408.8622,  -80.6919,  149.5288],
-        [ 362.1079,  -65.4247,   68.1538],
-        [ 393.9197, -175.1349,  158.4570]
+        [ 348.0091, -112.8366,  209.8444],
+        [ 420.4649,  -52.6784,  113.7519],
+        [ 409.5848,  -81.0805,  149.9245],
+        [ 361.6638,  -65.3563,   67.9880],
+        [ 388.9386, -187.1501,  169.3219]
     ])
+
     cam_Rt = CamTransfRt(rotquat, trans)
 
     cam_E_ls = [np.eye(4)]

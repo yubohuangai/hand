@@ -51,15 +51,32 @@ def optim_one_frame(
     VV = VV.to(device)
     
     masks_uv_ls = []
+    is_valid_ls = []
     for i in range(masks_ls.shape[0]):
         masks_u = UU[masks_ls[i] > 0]
         masks_v = VV[masks_ls[i] > 0]
         masks_uv = torch.stack([masks_u, masks_v], dim=1)
         uv = masks_uv.clone().detach().cpu().numpy()
-        kdline_fps_samples_idx = fpsample.bucket_fps_kdline_sampling(uv, 2048, h=3)
-        masks_uv = masks_uv[kdline_fps_samples_idx]
+
+        if len(uv) > 2048:
+            kdline_fps_samples_idx = fpsample.bucket_fps_kdline_sampling(uv, 2048, h=3)
+            masks_uv = masks_uv[kdline_fps_samples_idx]
+            is_valid_ls.append(True)
+        elif len(uv) > 1024:
+            a = 2048 // len(uv)
+            b = 2048 % len(uv)
+            index = [np.arange(uv.shape[0])] * a
+            extra_index = np.random.choice(np.arange(uv.shape[0]), b, replace=False)
+            index = np.concatenate([*index, extra_index], axis=0)
+            masks_uv = masks_uv[index]
+            is_valid_ls.append(True)
+        else:
+            is_valid_ls.append(False)
+            masks_uv = torch.zeros((2048, 2), device=masks_uv.device)
+
         masks_uv_ls.append(masks_uv)
     masks_uv_ls = torch.stack(masks_uv_ls, dim=0).to(device)
+    is_valid_ls = torch.tensor(is_valid_ls).to(torch.bool).to(device)
 
 
     rgb_ls = []
@@ -70,17 +87,29 @@ def optim_one_frame(
 
     poses_ls = []
     for pose_p in pose_p_ls:
-        pose = np.loadtxt(pose_p.replace('.png', '.txt'))
+        pose = np.loadtxt(pose_p.replace('.jpg', '.txt'))
         poses_ls.append(pose)
     poses_ls = torch.from_numpy(np.array(poses_ls)).to(device)
     poses_ls[:, :3, 3] = poses_ls[:, :3, 3] * 1000.0
 
 
     pose_cam0 = torch.einsum('bij,bjk->bik', torch.linalg.inv(cam_E_ls), poses_ls)
+
+    # use top 3 views to optimize
+    topk = 4
+    pose_cam0_rvec = roma.rotmat_to_rotvec(pose_cam0[:, :3, :3])
+    diff = pose_cam0_rvec[:, None] - pose_cam0_rvec[None, :, :]
+    diff = torch.norm(diff, dim=-1)
+    match_topk_idx = torch.argsort(diff, dim=-1)[:, :topk]
+    index_tensor = torch.arange(match_topk_idx.shape[0])[:, None].repeat(1, match_topk_idx.shape[1])
+    pose_cam0_rvec_match_error = diff[index_tensor, match_topk_idx].mean(dim=-1)
+    topk_idx = torch.argsort(pose_cam0_rvec_match_error, dim=-1)[:topk]
+    #
+
     pose_cam0_rq = roma.rotmat_to_unitquat(pose_cam0[:, :3, :3])
-    pose_cam0_rq_avg = average_quaternion_torch(pose_cam0_rq)
+    pose_cam0_rq_avg = average_quaternion_torch(pose_cam0_rq[topk_idx])
     pose_cam0_t = pose_cam0[:, :3, 3]
-    pose_cam0_t_avg = torch.mean(pose_cam0_t, dim=0)
+    pose_cam0_t_avg = torch.mean(pose_cam0_t[topk_idx], dim=0)
 
     op_pose_rq = pose_cam0_rq_avg
     op_pose_t = pose_cam0_t_avg
@@ -124,7 +153,8 @@ def optim_one_frame(
         m2p_nn_obj_pcd = obj_pcd_camj_proj[idx_tensor, m2p_nn_idx]
         m2p_diff = masks_uv_ls - m2p_nn_obj_pcd
         m2p_error = torch.norm(m2p_diff, dim=-1)
-        m2p_error_mean = torch.mean(m2p_error)
+
+        m2p_error_mean = torch.mean(m2p_error[is_valid_ls])
 
         loss = torch.mean(m2p_error**2)
         optimizer.zero_grad()
@@ -143,9 +173,9 @@ def optim_one_frame(
                     rgb = rgb_ls[i]
                     obj_pcd_cami_proj = obj_pcd_camj_proj[i].clone().detach().cpu().numpy()
                     obj_pcd_cami_proj = obj_pcd_cami_proj.astype(np.int32)
-                    _rgb = draw_kpt2d(rgb, obj_pcd_cami_proj, color=[0, 255, 0], size=1)
+                    _rgb = draw_kpt2d(rgb, obj_pcd_cami_proj, color=[0, 255, 0], size=3)
                     masks_uv = masks_uv_ls[i].clone().detach().cpu().numpy()
-                    _rgb = draw_kpt2d(_rgb, masks_uv, color=[255, 0, 0], size=1)
+                    # _rgb = draw_kpt2d(_rgb, masks_uv, color=[255, 0, 0], size=1)
                     viz_img_ls.append(_rgb)
                 viz_img = cat_img_ls(viz_img_ls, len(rgb_ls)//2, 2 )
 
@@ -222,13 +252,13 @@ def optim_obj_pose_mp(
         
         for i in range(len(cam_E_ls)):
             rgb_p = os.path.join(rgb_dir_ls[i], img_n)
-            masks_p = os.path.join(masks_dir_ls[i], img_n)
-            pose_p = os.path.join(pose_dir_ls[i], img_n)
+            masks_p = os.path.join(masks_dir_ls[i], img_n).replace('.jpg', '.png')
+            pose_p = os.path.join(pose_dir_ls[i], img_n).replace('.jpg', '.txt')
             rgb_p_ls.append(rgb_p)
             masks_p_ls.append(masks_p)
             pose_p_ls.append(pose_p)
 
-        save_p = os.path.join(op_obj_dir, img_n.replace('.png', '.txt'))
+        save_p = os.path.join(op_obj_dir, img_n.replace('.jpg', '.txt'))
 
         device_id = n % torch.cuda.device_count()
         device = torch.device(f"cuda:{device_id}")
@@ -252,58 +282,61 @@ def optim_obj_pose_mp(
     print('args len: ', len(process_args))
 
     # Create process pool and run optimization in parallel
-    num_processes = 6
+    num_processes = 4
     with mp.Pool(processes=num_processes) as pool:
         pool.starmap(optim_one_frame, process_args)
 
+    # for args in process_args:
+    #     optim_one_frame(*args)
 
 
 
 if __name__ == "__main__":
     mp.set_start_method('spawn')
 
-    rgb_ext = ".rgb.sync.undistort.split_0"
-    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/HandObject"
-    obj_name = "cheez_it"
+    ext = '.rgb.sync.undistort.split_1_drill'
+    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/1-3_all_devices"
+    obj_name = "drill"
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     iter_num = 150
 
-    ext_sep = rgb_ext.split('.')
-    op_obj_dir = f"{main_dir}/object/{ext_sep[-1]}.pose.optim"
+    ext_sep = ext.split('.')
+    op_obj_dir = f"{main_dir}/0-0_tmp/object/{ext_sep[-1]}.pose.optim"
     os.makedirs(op_obj_dir, exist_ok=True)
 
-    masks_ext = rgb_ext+'.obj_mask'
-    depth_ext = rgb_ext.replace('rgb', 'depth_aligned')
-    pose_ext = rgb_ext+'.obj_pose'
+    masks_ext = ext+'.obj_mask'
+    depth_ext = ext.replace('rgb', 'depth_aligned')
+    pose_ext = ext+'.obj_pose'
 
-    rgb_dir_ls = natsorted(glob.glob(os.path.join(main_dir, f"*/*{rgb_ext}")))
-    masks_dir_ls = natsorted(glob.glob(os.path.join(main_dir, f"*/*{masks_ext}")))
-    depth_dir_ls = natsorted(glob.glob(os.path.join(main_dir, f"*/*{depth_ext}")))
-    pose_dir_ls = natsorted(glob.glob(os.path.join(main_dir, f"*/*{pose_ext}")))
-    
+    rgb_dir_ls = natsorted(glob.glob(os.path.join(main_dir, f"k4a_*/*{ext}")))
+    masks_dir_ls = natsorted(glob.glob(os.path.join(main_dir, f"k4a_*/*{masks_ext}")))
+    depth_dir_ls = natsorted(glob.glob(os.path.join(main_dir, f"k4a_*/*{depth_ext}")))
+    pose_dir_ls = natsorted(glob.glob(os.path.join(main_dir, f"k4a_*/*{pose_ext}")))
+
     mesh_path = f"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/0-2_object_mesh/{obj_name}"
 
     cam_K_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/0-0_camera_intrinsic"
     cam_K_ls = []
     for dir_p in rgb_dir_ls:
         cam_name = dir_p.split("/")[-2]
-        cam_K_ls.append(AZURE_KINECT[cam_name]["1080P"]["INTRINSIC"])
+        serial_id = cam_name.split("_")[1]
+        cam_K_ls.append(AZURE_KINECT[serial_id]["1080P"]["INTRINSIC"])
     cam_K_ls = np.array(cam_K_ls)
     
     rotquat = np.array([
-        [-0.0414, -0.4195, -0.3100,  0.8522],
-        [ 0.0193, -0.3098, -0.1683,  0.9359],
-        [-0.0316, -0.2729, -0.1819,  0.9447],
-        [ 0.0497, -0.2804, -0.2185,  0.9331],
-        [ 0.0086, -0.3808, -0.2762,  0.8823]
+        [-0.0413, -0.4191, -0.3101,  0.8522],
+        [ 0.0193, -0.3091, -0.1686,  0.9360],
+        [-0.0317, -0.2735, -0.1822,  0.9443],
+        [ 0.0497, -0.2800, -0.2184,  0.9331],
+        [ 0.0069, -0.3920, -0.2890,  0.8735]
     ])
     trans = np.array([
-        [ 347.6060, -112.8394,  210.1160],
-        [ 420.9037,  -52.6485,  114.2834],
-        [ 408.8622,  -80.6919,  149.5288],
-        [ 362.1079,  -65.4247,   68.1538],
-        [ 393.9197, -175.1349,  158.4570]
+        [ 348.0091, -112.8366,  209.8444],
+        [ 420.4649,  -52.6784,  113.7519],
+        [ 409.5848,  -81.0805,  149.9245],
+        [ 361.6638,  -65.3563,   67.9880],
+        [ 388.9386, -187.1501,  169.3219]
     ])
     cam_Rt = CamTransfRt(rotquat, trans)
 

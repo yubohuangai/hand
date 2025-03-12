@@ -7,6 +7,8 @@ import av
 import torch
 import roma
 import os
+import natsort
+import glob
 from tqdm import tqdm
 np.set_printoptions(suppress=True, precision=4)
 
@@ -487,23 +489,27 @@ def validation(cam_Rt, w2c_R_quat, w2c_t, data_ls, frame_shared_pt_id_ls, intrin
 
 
 if __name__ == '__main__':
-    data_path_ls = [
-        r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/000050215012/2025-02-18_11-52-40.rgb_split_0.corners.pkl",
-        r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/000619514412/2025-02-18_11-52-40.rgb_split_0.corners.pkl",
-        r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/000623301312/2025-02-18_10-47-00.rgb_split_0.corners.pkl",
-        r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/000756301312/2025-02-18_10-47-00.rgb_split_0.corners.pkl",
-        r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/000757214012/2025-02-18_11-56-12.rgb_split_0.corners.pkl",
-        r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/001512595012/2025-02-18_11-56-12.rgb_split_0.corners.pkl",
-    ]
-    initial_data_save_path = r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/rgb_initial.pkl"
-    op_save_path = r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/rgb_optim.pkl"
+    ext = '.rgb.sync.undistort.corners.pkl'
+    main_dir = r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/1-4_calibration"
+    data_path_ls = natsort.natsorted(glob.glob(os.path.join(main_dir, f"k4a_*/*{ext}")))
+    # data_path_ls = [
+    #     r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/000050215012/2025-02-18_11-52-40.rgb_split_0.corners.pkl",
+    #     r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/000619514412/2025-02-18_11-52-40.rgb_split_0.corners.pkl",
+    #     r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/000623301312/2025-02-18_10-47-00.rgb_split_0.corners.pkl",
+    #     r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/000756301312/2025-02-18_10-47-00.rgb_split_0.corners.pkl",
+    #     r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/000757214012/2025-02-18_11-56-12.rgb_split_0.corners.pkl",
+    #     r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/001512595012/2025-02-18_11-56-12.rgb_split_0.corners.pkl",
+    # ]
+    initial_data_save_path = rf"{main_dir}/rgb_initial.pkl"
+    op_save_path = rf"{main_dir}/rgb_optim.pkl"
    
    
     # region [Intrinsic & Distortion]
     device_serial_ls = []
     for data_path in data_path_ls:
-        serial = os.path.split(os.path.split(data_path)[0])[-1]
-        device_serial_ls.append(serial)
+        name = os.path.split(os.path.split(data_path)[0])[-1]
+        device_serial = name.split('_')[-1]
+        device_serial_ls.append(device_serial)
 
     is_load_initial_data = os.path.exists(initial_data_save_path)
 
@@ -515,25 +521,25 @@ if __name__ == '__main__':
 
 
     # region [load 2D & 3D points]
-    if is_load_initial_data:
-        with open(initial_data_save_path, 'rb') as f:
-            initial_Rt_dt, data_ls, frame_shared_pt_id_ls, max_point_num = pickle.load(f)
+    # if is_load_initial_data:
+    #     with open(initial_data_save_path, 'rb') as f:
+    #         initial_Rt_dt, data_ls, frame_shared_pt_id_ls, max_point_num = pickle.load(f)
 
-    else:
-        data_ls = []
-        for data_path in data_path_ls:
-            with open(data_path, 'rb') as f:
-                data_ls.append(pickle.load(f))
-        
-        data_ls, valid_mask = clean_data_ls(data_ls)
-        print('clean data done')
+    # else:
+    data_ls = []
+    for data_path in data_path_ls:
+        with open(data_path, 'rb') as f:
+            data_ls.append(pickle.load(f))
+    
+    data_ls, valid_mask = clean_data_ls(data_ls)
+    print('clean data done')
 
-        initial_Rt_dt, data_ls, frame_shared_pt_id_ls, max_point_num = initial_process(data_ls, intrinsic_ls)
-        print('initial process done')
+    initial_Rt_dt, data_ls, frame_shared_pt_id_ls, max_point_num = initial_process(data_ls, intrinsic_ls)
+    print('initial process done')
 
-        tmp_initial_data = [initial_Rt_dt, data_ls, frame_shared_pt_id_ls, max_point_num, valid_mask]
-        with open(initial_data_save_path, 'wb') as f:
-            pickle.dump(tmp_initial_data, f)
+    tmp_initial_data = [initial_Rt_dt, data_ls, frame_shared_pt_id_ls, max_point_num, valid_mask]
+    with open(initial_data_save_path, 'wb') as f:
+        pickle.dump(tmp_initial_data, f)
     # endregion [load 2D & 3D points]
 
     optimize_Rt(

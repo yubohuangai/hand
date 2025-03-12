@@ -132,15 +132,15 @@ def optim_mano(init_3d_dir, init_mano_dir, optimized_shape, device):
 
 
 if __name__ == "__main__":
-    ext = '.rgb.sync.undistort.split_0.WiLoR'
-    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/HandObject"
+    ext = '.rgb.sync.undistort.split_1_drill.WiLoR'
+    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/1-3_all_devices"
     optimized_shape = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/0-1_optimized_hand_shape/JunZhou.pkl"
 
     detection_dir_ls = natsorted(glob.glob(os.path.join(main_dir, f"*/*{ext}")))
     ext_sep = ext.split(".")
-    trangl_dir = f"{main_dir}/hand/{ext_sep[-2]}.{ext_sep[-1]}.triangl"
-    init_mano_dir = f"{main_dir}/hand/{ext_sep[-2]}.{ext_sep[-1]}.triangl.mano"
-    op_mano_dir = f"{main_dir}/hand/{ext_sep[-2]}.{ext_sep[-1]}.triangl.mano.optim"
+    trangl_dir = f"{main_dir}/0-0_tmp/hand/{ext_sep[-2]}.{ext_sep[-1]}.triangl"
+    init_mano_dir = f"{main_dir}/0-0_tmp/hand/{ext_sep[-2]}.{ext_sep[-1]}.triangl.mano"
+    op_mano_dir = f"{main_dir}/0-0_tmp/hand/{ext_sep[-2]}.{ext_sep[-1]}.triangl.mano.optim"
     os.makedirs(trangl_dir, exist_ok=True)
     os.makedirs(init_mano_dir, exist_ok=True)
     os.makedirs(op_mano_dir, exist_ok=True)
