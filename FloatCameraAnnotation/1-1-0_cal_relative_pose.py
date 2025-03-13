@@ -25,15 +25,16 @@ from lib.rt_utils import cat_rt
 #     o3d.visualization.draw_geometries(o3d_pts)
 
 
-def cal_relative_pose(aruco_pose_dir_ls, cam_E_ls, aruco_pts_ori, key_aruco_id=18, top_ratio=0.9):
+def cal_relative_pose(aruco_pose_dir_ls, cam_E_ls, aruco_pts_ori, key_aruco_id=18, top_ratio=0.7):
     for x in aruco_pose_dir_ls:
         if 'k4a_000050215012' in x:
             k4a0_dir = x
             break
     
-    pose_name_ls = natsort.natsorted(glob.glob(os.path.join(k4a0_dir, '*.pkl')))
+    pose_name_ls = natsort.natsorted(os.listdir(k4a0_dir))
 
     rel_pose_dt = defaultdict(list)
+
 
     for pose_name in pose_name_ls:
         for aruco_pose_dir in aruco_pose_dir_ls:
@@ -43,7 +44,7 @@ def cal_relative_pose(aruco_pose_dir_ls, cam_E_ls, aruco_pts_ori, key_aruco_id=1
 
             with open(aruco_pose_p, 'rb') as f:
                 aruco_data = pickle.load(f)
-
+            
             if len(aruco_data) == 0:
                 continue
 
@@ -59,20 +60,32 @@ def cal_relative_pose(aruco_pose_dir_ls, cam_E_ls, aruco_pts_ori, key_aruco_id=1
                 aruco_rv = aruco_data[aruco_id]['rvecs'][:, 0]
                 aruco_t = aruco_data[aruco_id]['tvecs'][:, 0]
                 aruco_rt = cat_rt(aruco_rv, aruco_t, r_type='vec')
-                rel_rt = aruco_rt @ np.linalg.inv(key_aruco_rt)
+                # rel_rt = np.linalg.inv(aruco_rt) @ key_aruco_rt
+                rel_rt = np.linalg.inv(key_aruco_rt) @ aruco_rt
                 rel_pose_dt[aruco_id].append(rel_rt)
+                # rel_pose_dt[aruco_id].append(aruco_rt)
 
 
     mean_rel_pose_dt = {}
     for aruco_id in rel_pose_dt:
-        rel_pose_dt[aruco_id] = np.array(rel_pose_dt[aruco_id])
-        rel_pose_rt = average_rt_top_ratio(rel_pose_dt[aruco_id], top_ratio=top_ratio)
-        rel_pose_rt[2, 3] = 0
-        mean_rel_pose_dt[aruco_id] = rel_pose_rt
-
+        if aruco_id >= 84:
+            continue
+        if len(rel_pose_dt[aruco_id]) > 500:
+            rel_pose_dt[aruco_id] = np.array(rel_pose_dt[aruco_id])
+            rel_pose_rt = average_rt_top_ratio(rel_pose_dt[aruco_id], top_ratio=top_ratio)
+            # rel_pose_rt = rel_pose_dt[aruco_id][0]
+            mean_rel_pose_dt[aruco_id] = rel_pose_rt
 
     with open(os.path.join(main_dir, 'aruco_relative_pose_mean.pkl'), 'wb') as f:
         pickle.dump(mean_rel_pose_dt, f)
+
+    for i in range(84):
+        print(i)
+        if i in mean_rel_pose_dt:
+            print(mean_rel_pose_dt[i])
+        else:
+            print('None')
+    exit()
 
 
 if __name__ == "__main__":
@@ -80,6 +93,8 @@ if __name__ == "__main__":
     main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/1-3_all_devices"
     cam_rgb_dir_ls = natsort.natsorted(glob.glob(os.path.join(main_dir, f"*/*{ext}")))
     cam_rgb_dir_ls = [x for x in cam_rgb_dir_ls if 'fisheye' not in x]
+    # cam_rgb_dir_ls = [x for x in cam_rgb_dir_ls if 'smartphone' not in x]
+    # cam_rgb_dir_ls = [x for x in cam_rgb_dir_ls if 'realsense' not in x]
     aruco_pose_dir_ls = [x + '.aruco_5x5_pose' for x in cam_rgb_dir_ls]
 
     cam_K_ls = []

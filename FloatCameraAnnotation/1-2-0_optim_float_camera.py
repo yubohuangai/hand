@@ -7,6 +7,7 @@ from scipy.spatial.transform import Rotation as R
 import tqdm
 import glob
 import torch
+import time
 from collections import defaultdict
 
 from lib.camera_info import AZURE_KINECT, REALSENSE, SMART_PHONE, FISHEYE
@@ -50,7 +51,7 @@ def optim_float_camera(
         float_pts_dt = {}
         fisheye_pts_dt = {}
 
-        corners_th = [[]] * (len(k4a_rgb_dir_ls) + len(other_rgb_dir_ls) + len(fisheye_rgb_dir_ls))
+        corners_th = [[] for i in range(len(k4a_rgb_dir_ls) + len(other_rgb_dir_ls) + len(fisheye_rgb_dir_ls))]
         for n, name in enumerate(name_ls):
             k4a_rt_ls = []
             for i, k4a_aruco_dir in enumerate(k4a_aruco_pose_dir_ls):
@@ -60,7 +61,9 @@ def optim_float_camera(
                     with open(pose_p, 'rb') as f:
                         pose_dt = pickle.load(f)
                     if len(pose_dt) == 0:
+                        corners_th[i].append(corners_i)
                         continue
+
 
                     rt_ls = []
                     for aruco_id, aruco_data in pose_dt.items():
@@ -76,7 +79,8 @@ def optim_float_camera(
                         rmat_i = R.from_rotvec(rvec_i).as_matrix()
                         rt_i = np.concatenate([rmat_i, aruco_data['tvecs']], axis=1)
                         rt_i = np.concatenate([rt_i, np.array([0, 0, 0, 1])[None]], axis=0)
-                        rt_i = np.linalg.inv(aruco_E) @ rt_i
+                        rt_i = rt_i @ np.linalg.inv(aruco_E)
+
                         rt_ls.append(rt_i)
 
                         corners_i[aruco_id] = aruco_data['corner']
@@ -89,6 +93,10 @@ def optim_float_camera(
                     cam0_rt_i = np.linalg.inv(cam_E) @ rt_mean
                     k4a_rt_ls.append(cam0_rt_i)
 
+                # if 'k4a_000050215012' in k4a_aruco_dir:
+                #     print(i)
+                #     print(corners_i[0])
+                #     time.sleep(3)
                 corners_th[i].append(corners_i)
                     
             k4a_rt_ls = np.array(k4a_rt_ls)
@@ -109,6 +117,7 @@ def optim_float_camera(
                     with open(pose_p, 'rb') as f:
                         pose_dt = pickle.load(f)
                     if len(pose_dt) == 0:
+                        corners_th[i+len(k4a_rgb_dir_ls)].append(corners_i)
                         continue
 
                     rt_ls = []
@@ -125,12 +134,13 @@ def optim_float_camera(
                         rmat_i = R.from_rotvec(rvec_i).as_matrix()
                         rt_i = np.concatenate([rmat_i, aruco_data['tvecs']], axis=1)
                         rt_i = np.concatenate([rt_i, np.array([0, 0, 0, 1])[None]], axis=0)
-                        rt_i = np.linalg.inv(aruco_E) @ rt_i
+                        rt_i = rt_i @ np.linalg.inv(aruco_E)
                         other_i_rt_ls.append(rt_i)
 
                         corners_i[aruco_id] = aruco_data['corner']
 
-                    if len(other_i_rt_ls) < 3:
+                    if len(other_i_rt_ls) <=0:
+                        corners_th[i+len(k4a_rgb_dir_ls)].append(corners_i)
                         continue
 
                     other_i_rt_ls = np.array(other_i_rt_ls)
@@ -152,6 +162,7 @@ def optim_float_camera(
                     with open(pose_p, 'rb') as f:
                         pose_dt = pickle.load(f)
                     if len(pose_dt) == 0:
+                        corners_th[i+len(k4a_rgb_dir_ls)+len(other_rgb_dir_ls)].append(corners_i)
                         continue
 
                     rt_ls = []
@@ -168,12 +179,13 @@ def optim_float_camera(
                         rmat_i = R.from_rotvec(rvec_i).as_matrix()
                         rt_i = np.concatenate([rmat_i, aruco_data['tvecs']], axis=1)
                         rt_i = np.concatenate([rt_i, np.array([0, 0, 0, 1])[None]], axis=0)
-                        rt_i = np.linalg.inv(aruco_E) @ rt_i
+                        rt_i = rt_i @ np.linalg.inv(aruco_E)
                         fisheye_i_rt_ls.append(rt_i)
 
                         corners_i[aruco_id] = aruco_data['corner']
 
-                    if len(fisheye_i_rt_ls) == 0:
+                    if len(fisheye_i_rt_ls) <= 0:
+                        corners_th[i+len(k4a_rgb_dir_ls)+len(other_rgb_dir_ls)].append(corners_i)
                         continue
 
                     fisheye_i_rt_ls = np.array(fisheye_i_rt_ls)
@@ -185,6 +197,8 @@ def optim_float_camera(
                     float_cam_aruco_t[n, i+len(other_rgb_dir_ls)] = torch.from_numpy(fisheye_i_t_mean).float()
 
                 corners_th[i+len(k4a_rgb_dir_ls)+len(other_rgb_dir_ls)].append(corners_i)
+
+            
 
         corners_th = torch.from_numpy(np.array(corners_th)).float()
         fixed_frame_rq_ls = np.array(fixed_frame_rq_ls)
@@ -252,15 +266,25 @@ def optim_float_camera(
     matches = torch.all(float_cam_aruco_rq == torch.ones([4]) * -1, dim=2)
     float_to_k4a_rq[matches] = torch.ones([4]) * -1
     float_to_k4a_t[matches] = torch.ones([3]) * -1
-    
+
 
     float_cam_aruco_rq_th = float_cam_aruco_rq.requires_grad_(True)
     float_cam_aruco_t_th = float_cam_aruco_t.requires_grad_(True)
     fixed_cam_aruco_rq_th = fixed_cam_aruco_rq.requires_grad_(True)
     fixed_cam_aruco_t_th = fixed_cam_aruco_t.requires_grad_(True)
-    corners_th = corners_th.requires_grad_(True)
-    float_to_k4a_rq_th = torch.from_numpy(float_to_k4a_rq).float().requires_grad_(True)
-    float_to_k4a_t_th = torch.from_numpy(float_to_k4a_t).float().requires_grad_(True)
+    corners_th = corners_th
+
+    aruco_corners_fixed_cam = corners_th[:6]
+    mask1 = aruco_corners_fixed_cam[:, :, :, 0, 0] == -1
+    mask2 = aruco_corners_fixed_cam[:, :, :, 0, 0] == 0
+    mask = mask1 | mask2
+    aruco_corners_fixed_cam = aruco_corners_fixed_cam.clone()
+    aruco_corners_fixed_cam[mask] = 0
+    # aruco_corners_fixed_cam = aruco_corners_fixed_cam[:, 1]
+
+    aruco_corners_fixed_cam = aruco_corners_fixed_cam.sum(1) / (~mask).float().sum(1)[:, :, None, None]
+    aruco_corners_fixed_cam = torch.nan_to_num(aruco_corners_fixed_cam, nan=-1, posinf=-1, neginf=-1)
+    aruco_corners_fixed_cam_valid_mask = torch.all(torch.all(aruco_corners_fixed_cam != -1, dim=-1), dim=-1)
 
     k4a_cam_K_th = torch.from_numpy(k4a_cam_K_ls).float()
     other_cam_K_th = torch.from_numpy(other_cam_K_ls).float()
@@ -316,23 +340,41 @@ def optim_float_camera(
         aruco_pts_fixed_cam = torch.einsum('mij,nkj->mnki', fixed_cam_aruco_rt[:, :3, :3], rel_aruco_pts_ori)
         aruco_pts_fixed_cam = aruco_pts_fixed_cam + fixed_cam_aruco_rt[:, :3, 3][:, None, None]
         aruco_pts_fixed_cam0 = aruco_pts_fixed_cam[0] # only use cam0
-        
 
         aruco_pts_fixed_cam = torch.einsum('mij,nkj->mnki', cam_E_th[:, :3, :3], aruco_pts_fixed_cam0)
         aruco_pts_fixed_cam = aruco_pts_fixed_cam + cam_E_th[:, :3, 3][:, None, None]
-        print(aruco_pts_fixed_cam[0, 0])
 
         aruco_pts2d_fixed_cam = torch.einsum('mij,mnkj->mnki', k4a_cam_K_th, aruco_pts_fixed_cam)
         aruco_pts2d_fixed_cam = aruco_pts2d_fixed_cam[:, :, :, :2] / aruco_pts2d_fixed_cam[:, :, :, 2:]
 
-        # print(aruco_pts2d_fixed_cam[0, 0])
+        fixed_cam_diff = aruco_pts2d_fixed_cam - aruco_corners_fixed_cam
+        fixed_cam_diff = fixed_cam_diff[aruco_corners_fixed_cam_valid_mask]
+        loss_fixed_cam = torch.mean(torch.norm(fixed_cam_diff, dim=-1))
+
+
+        float_cam_aruco_rt = cat_rt_torch(float_cam_aruco_rq_th, float_cam_aruco_t_th, r_type='quat')
+        aruco_pts_float_cam = torch.einsum('mnij,klj->nmkli', float_cam_aruco_rt[..., :3, :3], rel_aruco_pts_ori)
+        aruco_pts_float_cam = aruco_pts_float_cam + float_cam_aruco_rt[..., :3, 3].transpose(0, 1)[:, :, None, None]
+
+        print(other_cam_K_th.shape, aruco_pts_float_cam.shape)
+        other_pts2d_float_cam = torch.einsum('nij,nmklj->nmkl', other_cam_K_th, aruco_pts_float_cam[:2])
+        other_pts2d_float_cam = other_pts2d_float_cam[..., :2] / other_pts2d_float_cam[..., 2:]
+
+        print(float_cam_aruco_rt[5748-5300, 0])
+        print(aruco_pts_float_cam[0, 5748-5300])
+
+        # aruco_pts2d_fixed_cam_np = aruco_pts2d_fixed_cam.detach().cpu().numpy()
+        # img0 = cv2.imread("/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/1-3_all_devices/k4a_000050215012/2025-03-06_12-05-40.rgb.sync.undistort.split_0_cheezit/005300.jpg")
+        # print(aruco_pts2d_fixed_cam_np[0, 18])
+        # img = draw_kpt2d(img0, aruco_pts2d_fixed_cam[0].reshape(-1, 2), color=[255, 0, 0], size=10)
+        # img = draw_kpt2d(img, aruco_corners_fixed_cam[0].reshape(-1, 2), color=[0, 0, 255], size=5)
+        # cv2.imwrite("tmp.jpg", img)
+        # print('123')
         # exit()
 
-        aruco_pts2d_fixed_cam_np = aruco_pts2d_fixed_cam.detach().cpu().numpy()
-        img0 = cv2.imread("/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/1-3_all_devices/k4a_000050215012/2025-03-06_12-05-40.rgb.sync.undistort.split_0_cheezit/005300.jpg")
-        
-
-        img = draw_kpt2d(img0, aruco_pts2d_fixed_cam_np[0, :8].reshape(-1, 2))
+        img0 = cv2.imread("/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/1-3_all_devices/realsense_817412070379/2025-12-04_12-10-25.rgb.sync.undistort.split_0_cheezit/005748.jpg")
+        print(other_pts2d_float_cam[0 ,5748-5300])
+        img = draw_kpt2d(img0, other_pts2d_float_cam[0 ,5748-5300].reshape(-1, 2), color=[255, 0, 0], size=10)
         cv2.imwrite("tmp.jpg", img)
         exit()
 
@@ -442,14 +484,19 @@ if __name__ == "__main__":
     for i, aruco_id in enumerate(mean_rel_pose_dt):
         init_rel_aruco_pose[aruco_id] = mean_rel_pose_dt[aruco_id]
 
+    # for i in range(84):
+    #     print(i)
+    #     print(init_rel_aruco_pose[i])
+    # exit()
+
     
-    k4a_rgb_dir_ls = [x for x in cam_rgb_dir_ls if 'k4a' in x]
-    other_rgb_dir_ls = [x for x in cam_rgb_dir_ls if 'k4a' not in x and 'fisheye' not in x]
-    fisheye_rgb_dir_ls = [x for x in cam_rgb_dir_ls if 'fisheye' in x]
+    # k4a_rgb_dir_ls = [x for x in cam_rgb_dir_ls if 'k4a' in x]
+    # other_rgb_dir_ls = [x for x in cam_rgb_dir_ls if 'k4a' not in x and 'fisheye' not in x]
+    # fisheye_rgb_dir_ls = [x for x in cam_rgb_dir_ls if 'fisheye' in x]
     
-    k4a_aruco_pose_dir_ls = [x + '.aruco_5x5_pose' for x in k4a_rgb_dir_ls]
-    other_aruco_pose_dir_ls = [x + '.aruco_5x5_pose' for x in other_rgb_dir_ls]
-    fisheye_aruco_pose_dir_ls = [x + '.aruco_5x5_pose' for x in fisheye_rgb_dir_ls]
+    # k4a_aruco_pose_dir_ls = [x + '.aruco_5x5_pose' for x in k4a_rgb_dir_ls]
+    # other_aruco_pose_dir_ls = [x + '.aruco_5x5_pose' for x in other_rgb_dir_ls]
+    # fisheye_aruco_pose_dir_ls = [x + '.aruco_5x5_pose' for x in fisheye_rgb_dir_ls]
     optim_float_camera(
         k4a_rgb_dir_ls,
         k4a_aruco_pose_dir_ls,

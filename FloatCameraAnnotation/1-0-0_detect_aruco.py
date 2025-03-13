@@ -29,7 +29,6 @@ def detect_one_aruco(args):
             else:
                 physics_size = 90
 
-            
             obj_pts = np.array([
                 [-physics_size/2, physics_size/2, 0],
                 [physics_size/2, physics_size/2, 0],
@@ -53,8 +52,9 @@ def detect_one_aruco(args):
             }
 
     # img = draw_frame(img, cam_K, rvecs_18, tvecs_18, text=f'18', size=20)
+    # cv2.imwrite("tmp.jpg", img)
+    # exit()
     
-
     rgb_file = os.path.basename(rgb_path)
     save_p = os.path.join(save_dir, rgb_file.replace('.jpg', '.pkl'))
     print(len(save_dt), end='\r')
@@ -65,7 +65,6 @@ def detect_one_aruco(args):
 def detect_aruco(rgb_dir_ls, cam_K_ls, save_dir_ls):
 
     for rgb_dir, save_dir, cam_K in zip(rgb_dir_ls, save_dir_ls, cam_K_ls):
-        print(rgb_dir)
         rgb_files = natsort.natsorted(os.listdir(rgb_dir))
 
         rgb_path_ls = []
@@ -92,6 +91,7 @@ if __name__ == "__main__":
     cam_rgb_dir_ls = natsort.natsorted(glob.glob(os.path.join(main_dir, f"*/*{ext}")))
     # cam_rgb_dir_ls = [x for x in cam_rgb_dir_ls if 'fisheye' in x]
     # cam_rgb_dir_ls = [x for x in cam_rgb_dir_ls if 'k4a_000050215012' in x]
+    # cam_rgb_dir_ls = [x for x in cam_rgb_dir_ls if 'smartphone' in x]
     aruco_pose_dir_ls = [x + '.aruco_5x5_pose' for x in cam_rgb_dir_ls]
 
     aruco_pose_dir_ls = []
