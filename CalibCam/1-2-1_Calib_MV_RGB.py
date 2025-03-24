@@ -490,7 +490,7 @@ def validation(cam_Rt, w2c_R_quat, w2c_t, data_ls, frame_shared_pt_id_ls, intrin
 
 if __name__ == '__main__':
     ext = '.rgb.sync.undistort.corners.pkl'
-    main_dir = r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/1-4_calibration"
+    main_dir = r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/2-1_Calib_K4A"
     data_path_ls = natsort.natsorted(glob.glob(os.path.join(main_dir, f"k4a_*/*{ext}")))
     # data_path_ls = [
     #     r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/000050215012/2025-02-18_11-52-40.rgb_split_0.corners.pkl",
@@ -500,8 +500,8 @@ if __name__ == '__main__':
     #     r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/000757214012/2025-02-18_11-56-12.rgb_split_0.corners.pkl",
     #     r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/001512595012/2025-02-18_11-56-12.rgb_split_0.corners.pkl",
     # ]
-    initial_data_save_path = rf"{main_dir}/rgb_initial.pkl"
-    op_save_path = rf"{main_dir}/rgb_optim.pkl"
+    initial_data_save_path = rf"{main_dir}/0-0_tmp/rgb_initial.pkl"
+    op_save_path = rf"{main_dir}/0-0_tmp/rgb_optim.pkl"
    
    
     # region [Intrinsic & Distortion]
@@ -538,6 +538,7 @@ if __name__ == '__main__':
     print('initial process done')
 
     tmp_initial_data = [initial_Rt_dt, data_ls, frame_shared_pt_id_ls, max_point_num, valid_mask]
+    os.makedirs(os.path.dirname(initial_data_save_path), exist_ok=True)
     with open(initial_data_save_path, 'wb') as f:
         pickle.dump(tmp_initial_data, f)
     # endregion [load 2D & 3D points]

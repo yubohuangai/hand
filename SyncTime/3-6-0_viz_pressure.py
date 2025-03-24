@@ -87,9 +87,15 @@ for k, v in PRESSURE_IDX.items():
     PRESSURE_IDX[k] = v - 1
 
 
+def normalize_pressure(pressure):
+    pressure = (pressure - pressure.min(0)) / (pressure.max(0) * 0.1+ 1e-6)
+    return pressure
+
 
 def run(pressure_path, imgdir_path, save_dir):
     pressure_data = np.loadtxt(pressure_path)
+    pressure_data = normalize_pressure(pressure_data)
+    
     img_ls = glob.glob(os.path.join(imgdir_path, "*.jpg"))
     img_ls = natsort.natsorted(img_ls)
 
@@ -101,7 +107,7 @@ def run(pressure_path, imgdir_path, save_dir):
             color1 = np.array([255, 255, 255])
             color2 = np.array([0, 0, 255])
 
-            a = np.clip(pressure / 50, 0, 1)
+            a = np.clip(pressure, 0, 1)
             b = 1 - a
 
             color = color1 * b + color2 * a
@@ -110,21 +116,23 @@ def run(pressure_path, imgdir_path, save_dir):
             
             cv2.circle(img, (int(v[0]), int(v[1])), 10, color.tolist(), -1)
 
+        print(pressure_data)
         save_p = os.path.join(save_dir, os.path.basename(img_p))
+        os.makedirs(os.path.dirname(save_p), exist_ok=True)
         cv2.imwrite(save_p, img)
 
 
-# def show_keypoints():
-#     img = np.zeros((500, 500, 3), dtype=np.uint8)
-#     for k, v in right_hand_landmarks.items():
-#         cv2.circle(img, v, 5, (0, 0, 255), -1)
-#         # cv2.putText(img, k, v, cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 0), 2)
-#     cv2.imwrite("keypoints.jpg", img)
+def show_keypoints():
+    img = np.zeros((500, 500, 3), dtype=np.uint8)
+    for k, v in right_hand_landmarks.items():
+        cv2.circle(img, v, 5, (0, 0, 255), -1)
+        # cv2.putText(img, k, v, cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 0), 2)
+    cv2.imwrite("keypoints.jpg", img)
 
 
 if __name__ == "__main__":
-    pressure_path = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/1-3_all_devices/pressure_sync.split_1_drill.txt"
-    imgdir_path = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/1-3_all_devices/k4a_000050215012/2025-03-06_12-05-40.rgb.sync.undistort.split_1_drill"
-    save_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/1-3_all_devices/0-0_tmp/pressure/viz"
+    pressure_path = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/1-4-1_all_device_2/pressure_sync.denoise.split_3_keyboard.txt"
+    imgdir_path = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/1-4-1_all_device_2/k4a_000050215012/2025-03-18_17-31-12.rgb.sync.undistort.split_3_keyboard"
+    save_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/1-4-1_all_device_2/0-0_tmp/pressure/viz/split_3_keyboard"
     run(pressure_path, imgdir_path, save_dir)
     # show_keypoints()

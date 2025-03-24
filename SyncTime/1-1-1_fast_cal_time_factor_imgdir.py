@@ -133,8 +133,11 @@ def run_fast_imgdir(imgdir, time_period_ls=None, frame_period_ls=None, mode="ax+
     t_base_ls = []
     t_cam_ls = []
 
-    timestamp_path = os.path.join(imgdir.replace('.rgb', '.timestamp.sync'))
-    if not os.path.exists(timestamp_path):
+    if '.rgb.sync.undistort' in imgdir:
+        timestamp_path = os.path.join(imgdir.replace('.rgb.sync.undistort', '.timestamp.sync'))
+    elif '.rgb.sync' in imgdir:
+        timestamp_path = os.path.join(imgdir.replace('.rgb.sync', '.timestamp.sync'))
+    else:
         timestamp_path = os.path.join(imgdir.replace('.rgb', '.timestamp'))
 
     video_time_np = np.loadtxt(timestamp_path)
@@ -232,6 +235,7 @@ def run_fast_imgdir(imgdir, time_period_ls=None, frame_period_ls=None, mode="ax+
     error = np.abs(t_cam_ls*x[0] + x[1] - t_base_ls)
     
     path = timecode_path + '.hist.jpg'
+    plt.clf()
     plot_error_hist(error, path)
 
     valid_path = timecode_path + '.valid.jpg'
@@ -248,36 +252,54 @@ def run_fast_imgdir(imgdir, time_period_ls=None, frame_period_ls=None, mode="ax+
     return x
 
 if __name__ == "__main__":
-    import argparse
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--imgdir", type=str, help="path to image directory")
-    parser.add_argument("--mode", type=str, help="mode of calculation", choices=["ax+b", "b"], default="ax+b")
-    parser.add_argument("--time_period_ls", type=str, help="time period of calculation", default=None)
-    parser.add_argument("--frame_period_ls", type=str, help="frame period of calculation", default=None)
-    args = parser.parse_args()
 
-    # time_period_ls = [
-    #     (0, 0.3),
-    #     (0.8, 1),
-    # ]
-    # frame_period_ls = [
-    #     (1400, 100000),
-    # ]
+    k4a_imgdir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/1-4-1_all_device_2/k4a_000050215012/2025-03-18_17-31-12.rgb.sync.undistort"
+    fisheye_imgdir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/1-4-1_all_device_2/fisheye_INSTA360/VID_20250318_173009_00_004.rgb"
+    smartphone_imgdir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/1-4-1_all_device_2/smartphone_MI14PRO/VID_20250318_172928.rgb"
+    realsense_imgdir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/1-4-1_all_device_2/realsense_817412070379/2023-11-22_15-53-43.rgb"
     
-    # frame_period_ls = [
-    #     (4300, 8000),
-    #     (27000, 30000),
-    # ]
-
-    # frame_period_ls = [
-    #     (1490, 2500),
-    #     (12800, 15000),
-    # ]
-    frame_period_ls = [
-        (4345, 8000),
-        (25000, 29000),
+    imgdir_ls = [
+        k4a_imgdir,
+        fisheye_imgdir,
+        smartphone_imgdir,
+        realsense_imgdir,
     ]
-    x = run_fast_imgdir(args.imgdir, 
+    
+    frame_period_ls = [
+        (1200, 1760),
+        (11900, 13000),
+    ]
+
+    mode = "ax+b"
+    x = run_fast_imgdir(k4a_imgdir, 
                 #    time_period_ls=time_period_ls, 
                    frame_period_ls=frame_period_ls, 
-                   mode=args.mode)
+                   mode=mode)
+    
+    frame_period_ls = [
+        (1800, 2800),
+        (23200, 24000),
+    ]
+    x = run_fast_imgdir(fisheye_imgdir, 
+                #    time_period_ls=time_period_ls, 
+                   frame_period_ls=frame_period_ls, 
+                   mode=mode)
+    
+    
+    frame_period_ls = [
+        (1350, 1850),
+        (12050, 12700),
+    ]
+    x = run_fast_imgdir(realsense_imgdir, 
+                #    time_period_ls=time_period_ls, 
+                   frame_period_ls=frame_period_ls, 
+                   mode=mode)
+    
+    frame_period_ls = [
+        (530, 1800),
+        (22200, 23377),
+    ]
+    x = run_fast_imgdir(smartphone_imgdir, 
+                #    time_period_ls=time_period_ls, 
+                   frame_period_ls=frame_period_ls, 
+                   mode=mode)

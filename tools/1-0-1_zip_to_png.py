@@ -11,7 +11,7 @@ def zip_to_png(zip_path: str, output_dir: str):
 
 if __name__ == '__main__':
 
-    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/1-3_all_devices"
+    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/1-4-1_all_device_2"
     input_dir_ls = natsort.natsorted(glob.glob(os.path.join(main_dir, "*/*.zip")))
     # input_dir_ls = [x for x in input_dir_ls if 'realsense' in x]
 

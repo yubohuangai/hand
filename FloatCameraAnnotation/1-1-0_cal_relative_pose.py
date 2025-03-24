@@ -68,7 +68,7 @@ def cal_relative_pose(aruco_pose_dir_ls, cam_E_ls, aruco_pts_ori, key_aruco_id=1
 
     mean_rel_pose_dt = {}
     for aruco_id in rel_pose_dt:
-        if aruco_id >= 84:
+        if aruco_id >= 72:
             continue
         if len(rel_pose_dt[aruco_id]) > 500:
             rel_pose_dt[aruco_id] = np.array(rel_pose_dt[aruco_id])
@@ -79,7 +79,7 @@ def cal_relative_pose(aruco_pose_dir_ls, cam_E_ls, aruco_pts_ori, key_aruco_id=1
     with open(os.path.join(main_dir, 'aruco_relative_pose_mean.pkl'), 'wb') as f:
         pickle.dump(mean_rel_pose_dt, f)
 
-    for i in range(84):
+    for i in range(72):
         print(i)
         if i in mean_rel_pose_dt:
             print(mean_rel_pose_dt[i])
@@ -89,7 +89,7 @@ def cal_relative_pose(aruco_pose_dir_ls, cam_E_ls, aruco_pts_ori, key_aruco_id=1
 
 
 if __name__ == "__main__":
-    ext = '.rgb.sync*.split_0_cheezit'
+    ext = '.rgb.sync*.split_1_drill'
     main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/1-3_all_devices"
     cam_rgb_dir_ls = natsort.natsorted(glob.glob(os.path.join(main_dir, f"*/*{ext}")))
     cam_rgb_dir_ls = [x for x in cam_rgb_dir_ls if 'fisheye' not in x]
@@ -147,9 +147,9 @@ if __name__ == "__main__":
         [0.5, 0.5, 0],
         [0.5, -0.5, 0],
         [-0.5, -0.5, 0],
-    ])[None].repeat(84, axis=0)
+    ])[None].repeat(72, axis=0)
     aruco_pts_ori[:72] *= 45
-    aruco_pts_ori[72:] *= 90
+    # aruco_pts_ori[72:] *= 90
     
     cal_relative_pose(aruco_pose_dir_ls, cam_E_ls, aruco_pts_ori)
     

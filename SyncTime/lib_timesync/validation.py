@@ -17,6 +17,8 @@ def plot_error_hist(error, save_path=None):
         plt.savefig(save_path, dpi=300)
     else:
         plt.show()
+    plt.close()
+    
 
 
 def plot_error_scatter(error_ls, t_base_ls, save_path=None):

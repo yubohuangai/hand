@@ -28,6 +28,7 @@ def detect_one_aruco(args):
                 physics_size = 45
             else:
                 physics_size = 90
+                continue
 
             obj_pts = np.array([
                 [-physics_size/2, physics_size/2, 0],
@@ -86,7 +87,7 @@ def detect_aruco(rgb_dir_ls, cam_K_ls, save_dir_ls):
 
 
 if __name__ == "__main__":
-    ext = '.rgb.sync*.split_0_cheezit'
+    ext = '.rgb.sync*.split_1_drill'
     main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/1-3_all_devices"
     cam_rgb_dir_ls = natsort.natsorted(glob.glob(os.path.join(main_dir, f"*/*{ext}")))
     # cam_rgb_dir_ls = [x for x in cam_rgb_dir_ls if 'fisheye' in x]

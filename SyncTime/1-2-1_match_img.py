@@ -9,7 +9,13 @@ def run_imgdir(ms_imgdir, sub_imgdir_ls, is_rm_origin=True):
     ms_img_p_ls = natsort.natsorted(glob.glob(os.path.join(ms_imgdir, "*.jpg")))
     if len(ms_img_p_ls) == 0:
         ms_img_p_ls = natsort.natsorted(glob.glob(os.path.join(ms_imgdir, "*.png")))
-    ms_timestamp_ls = np.loadtxt(ms_imgdir.replace('.rgb.sync', '.timestamp.sync.revised'))
+
+    if '.rgb.sync.undistort' in ms_imgdir:
+        ms_timestamp_ls = np.loadtxt(ms_imgdir.replace('.rgb.sync.undistort', '.timestamp.sync.revised'))
+    elif '.rgb.sync' in ms_imgdir:
+        ms_timestamp_ls = np.loadtxt(ms_imgdir.replace('.rgb.sync', '.timestamp.sync.revised'))
+    else:
+        ms_timestamp_ls = np.loadtxt(ms_imgdir.replace('.rgb', '.timestamp.revised'))
 
     ms_min, ms_max = ms_timestamp_ls.min(), ms_timestamp_ls.max()
     sub_timestamp_ls_ls = []
@@ -45,12 +51,11 @@ def run_imgdir(ms_imgdir, sub_imgdir_ls, is_rm_origin=True):
 
 
 if __name__ == "__main__":
-    ms_imgdir = '/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/1-3_all_devices/k4a_000623301312/2025-03-06_11-00-53.rgb.sync'
+    ms_imgdir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/1-4-1_all_device_2/k4a_000050215012/2025-03-18_17-31-12.rgb.sync.undistort"
     sub_imgdir_ls = [
-        # '/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/1-3_all_devices/smartphone_MI14PRO/VID_20250306_120329.rgb',
-        # '/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/1-3_all_devices/realsense_817412070379/2025-12-04_12-10-25.rgb',
-        # '/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/1-3_all_devices/realsense_817412070379/2025-12-04_12-10-25.depth',
-        '/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/1-3_all_devices/fisheye_INSTA360X4/PRO_VID_20250306_130450_00_026.rgb'
+        "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/1-4-1_all_device_2/fisheye_INSTA360/VID_20250318_173009_00_004.rgb",
+        "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/1-4-1_all_device_2/smartphone_MI14PRO/VID_20250318_172928.rgb",
+        "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/1-4-1_all_device_2/realsense_817412070379/2023-11-22_15-53-43.rgb"
     ]
     is_rm_origin = False
 

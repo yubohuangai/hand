@@ -8,6 +8,8 @@ def run(imgdir):
     img_ls = glob.glob(os.path.join(imgdir, "*.jpg"))
     img_ls = natsort.natsorted(img_ls)
 
+    print(len(img_ls))
+
     img = cv2.imread(img_ls[0])
     H, W, C = img.shape
     fourcc = cv2.VideoWriter_fourcc(*'mp4v')
@@ -20,7 +22,7 @@ def run(imgdir):
 
 
 if __name__ == "__main__":
-    imgdir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/1-3_all_devices/0-0_tmp/pressure/viz"
+    imgdir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/1-4-1_all_device_2/0-0_tmp/pressure/viz/split_1_drill"
     run(imgdir)
 
 

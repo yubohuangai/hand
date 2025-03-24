@@ -92,9 +92,9 @@ def crop_ROI(rgb_dir, cam_K, cam_dist, physics_size, save_dir):
         pool.map(crop_one, zip(rgb_path_ls, [save_dir] * len(rgb_path_ls), [cam_K] * len(rgb_path_ls), [cam_dist] * len(rgb_path_ls), [physics_size] * len(rgb_path_ls)))
 
 if __name__ == "__main__":
-    ext = ".rgb.sync"
-    cam_name = "k4a_000619514412"
-    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/1-3_all_devices"
+    ext = ".rgb.sync.undistort"
+    cam_name = "k4a_000050215012"
+    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/1-4-1_all_device_2"
     rgb_dir = glob.glob(os.path.join(main_dir, f"{cam_name}/*{ext}"))[0]
     save_dir = rgb_dir+".cropped_led"
     if os.path.exists(save_dir):
@@ -102,8 +102,8 @@ if __name__ == "__main__":
     os.makedirs(save_dir, exist_ok=True)
 
     frame_period_ls = [
-        (2400, 4800),
-        (10500, 12600),
+        (2300, 3100),
+        (11200, 11700),
     ]
 
     camera_id = os.path.split(cam_name)[-1].split("_")[-1]

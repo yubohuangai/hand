@@ -28,6 +28,7 @@ def sync_k4a(img_dir_ls, timestamp_dir_ls, time_delay_ls, start_frame, end_frame
     if actual_end_frame < end_frame:
         raise ValueError(f'actual_end_frame {actual_end_frame} is less than end_frame {end_frame}')
     
+
     
     time_begin = 0
     for i in range(len(img_dir_ls)):
@@ -52,7 +53,7 @@ def sync_k4a(img_dir_ls, timestamp_dir_ls, time_delay_ls, start_frame, end_frame
 
         if '.rgb' in img_dir_ls[i]:
             timestamp_ls = np.array(new_timestamp_ls)
-            timestamp_ls = timestamp_ls - timestamp_ls[0] + time_begin
+            timestamp_ls = timestamp_ls - timestamp_ls[0] #+ time_begin
             np.savetxt(timestamp_dir+'.sync', timestamp_ls)
 
         new_img_ls = natsort.natsorted(glob.glob(os.path.join(img_dir_ls[i], f'*{dtype}')))
@@ -66,7 +67,7 @@ def sync_k4a(img_dir_ls, timestamp_dir_ls, time_delay_ls, start_frame, end_frame
 
 
 if __name__ == "__main__":
-    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/1-4_calibration"
+    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/2-1_Calib_K4A"
     time_delay_ls = [0, 2, 2, 2, 2, 2]
     
     ext_ls = ['.depth_aligned', '.rgb']

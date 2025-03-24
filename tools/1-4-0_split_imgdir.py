@@ -36,18 +36,26 @@ def split_imgdir(imgdir, split_dt, is_rm_origin=True):
 if __name__ == "__main__":
     ext = '.depth_aligned.sync.undistort'
     # ext = '.rgb.sync.undistort'
-    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/1-3_all_devices"
+    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/1-4-1_all_device_2"
     img_dir_ls = natsort.natsorted(glob.glob(os.path.join(main_dir, f"*/*{ext}")))
     if ext == '.rgb.sync.undistort':
         fisheye_dir_ls = natsort.natsorted(glob.glob(os.path.join(main_dir, f"fisheye*/*.rgb.sync")))[0]
         img_dir_ls.append(fisheye_dir_ls)
+        realsense_dir_ls = natsort.natsorted(glob.glob(os.path.join(main_dir, f"realsense*/*.rgb.sync")))[0]
+        img_dir_ls.append(realsense_dir_ls)
+        smartphone_dir_ls = natsort.natsorted(glob.glob(os.path.join(main_dir, f"smartphone*/*.rgb.sync")))[0]
+        img_dir_ls.append(smartphone_dir_ls)
+
+    print(img_dir_ls)
 
     if len(img_dir_ls) == 0:
         raise ValueError(f'No image found in {main_dir}')
 
     split_dt = {
-        'split_0_cheezit': [5300, 6900],
-        'split_1_drill': [7200, 9900],
+        'split_0_cheezit': [3403, 5007],
+        'split_1_drill': [5325, 7578],
+        'split_2_bottle': [8277, 9722],
+        'split_3_keyboard': [10017, 10809],
     }
     is_rm_origin = False
 

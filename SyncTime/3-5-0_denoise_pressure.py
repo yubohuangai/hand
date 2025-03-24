@@ -1,0 +1,43 @@
+import pandas as pd
+import numpy as np
+
+def fill_abnormal_zeros(data, min_normal_duration=3):
+    s = pd.Series(data)
+    
+    # 标记连续0的区间
+    is_zero = (s == 0)
+    zero_blocks = (is_zero.diff() != 0).cumsum()
+    
+    # 计算每个连续0区间的长度
+    zero_lengths = s.groupby(zero_blocks).transform('size') * is_zero
+    
+    # 标记异常0（短于阈值）
+    abnormal_zeros = (zero_lengths > 0) & (zero_lengths < min_normal_duration)
+    s_clean = s.mask(abnormal_zeros, np.nan)
+    
+    # 线性插值 + 边缘填充
+    s_filled = s_clean.interpolate(method='linear').fillna(method='ffill').fillna(method='bfill')
+    
+    return np.array(s_filled.tolist())
+
+# 示例测试
+if __name__ == "__main__":
+    pressure_path = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/1-4-1_all_device_2/pressure_sync.txt"
+    save_path = pressure_path.replace(".txt", ".denoise.txt")
+    pressure_data = np.loadtxt(pressure_path)
+
+    for i in range(pressure_data.shape[1]):
+        pressure_data[:, i] = fill_abnormal_zeros(pressure_data[:, i], 5)
+
+
+    np.savetxt(save_path, pressure_data, fmt='%d')
+    # complex_data = [
+    #     0, 0, 0,          # 正常0（持续3）
+    #     2, 0, 0,           # 异常0（持续2）
+    #     5, 0, 0, 0, 0,    # 正常0（持续4）
+    #     8, 0,              # 异常0（持续1）
+    #     9
+    # ]
+    
+    # print("原始数据:", complex_data)
+    # print("处理后:", fill_abnormal_zeros(complex_data, 3))

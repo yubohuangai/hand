@@ -59,10 +59,14 @@ def undistort_imgdir(img_dir: str, intrinsic: np.ndarray, distortion: np.ndarray
 
 if __name__ == '__main__':
     # ext = '.depth_aligned.sync'
-    ext = '.rgb.sync'
-    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/1-4_calibration"
-    img_dir_ls = natsort.natsorted(glob.glob(os.path.join(main_dir, f"*/*{ext}")))
-    is_remove_src = False
+    # ext = '.rgb.sync'
+    ext_ls = ['.depth_aligned.sync', '.rgb.sync']
+
+    img_dir_ls = []
+    for ext in ext_ls:
+        main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/2-1_Calib_K4A"
+        img_dir_ls.extend(natsort.natsorted(glob.glob(os.path.join(main_dir, f"*/*{ext}"))))
+    is_remove_src = True
 
     if len(img_dir_ls) == 0:
         raise ValueError(f'No image found in {main_dir}')
