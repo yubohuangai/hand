@@ -389,14 +389,17 @@ def optimize_Rt(
         print(cam_Rt.cam_R_quat)
         print(cam_Rt.cam_t)
 
-        save_dt = {
-            'cam_R_quat': cam_Rt.cam_R_quat.detach().cpu().numpy(),
-            'cam_t': cam_Rt.cam_t.detach().cpu().numpy(),
-            'w2c_R_quat': w2c_R_quat.detach().cpu().numpy(),
-            'w2c_t': w2c_t.detach().cpu().numpy(),
-        }
-        with open(op_save_path, 'wb') as f:
-            pickle.dump(save_dt, f)
+        # save_dt = {
+        #     'cam_R_quat': cam_Rt.cam_R_quat.detach().cpu().numpy(),
+        #     'cam_t': cam_Rt.cam_t.detach().cpu().numpy(),
+        #     'w2c_R_quat': w2c_R_quat.detach().cpu().numpy(),
+        #     'w2c_t': w2c_t.detach().cpu().numpy(),
+        # }
+        # with open(op_save_path, 'wb') as f:
+        #     pickle.dump(save_dt, f)
+
+        np.save(os.path.join(main_dir, "k4a_extrinsic_rq.txt"), cam_Rt.cam_R_quat.detach().cpu().numpy())
+        np.save(os.path.join(main_dir, "k4a_extrinsic_t.txt"), cam_Rt.cam_t.detach().cpu().numpy())
 
 @torch.no_grad()
 def validation(cam_Rt, w2c_R_quat, w2c_t, data_ls, frame_shared_pt_id_ls, intrinsic):
@@ -490,7 +493,7 @@ def validation(cam_Rt, w2c_R_quat, w2c_t, data_ls, frame_shared_pt_id_ls, intrin
 
 if __name__ == '__main__':
     ext = '.rgb.sync.undistort.corners.pkl'
-    main_dir = r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/2-1_Calib_K4A"
+    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/4-0-0_calib_k4a_1"
     data_path_ls = natsort.natsorted(glob.glob(os.path.join(main_dir, f"k4a_*/*{ext}")))
     # data_path_ls = [
     #     r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/000050215012/2025-02-18_11-52-40.rgb_split_0.corners.pkl",
@@ -584,3 +587,13 @@ if __name__ == '__main__':
     # [0.9682 1.2851 0.4987 0.4349 0.9773 1.2748]
     # epoch: 769 iter 4948 lr: 2.70e-07 loss_reproj: 2.2030 loss_proj: 1.0163
 
+# tensor([[-0.1374, -0.4858, -0.2506,  0.8258],
+#         [ 0.1612, -0.2583, -0.1068,  0.9469],
+#         [-0.1577, -0.3911, -0.2162,  0.8801],
+#         [ 0.1015, -0.1771, -0.0907,  0.9753],
+#         [-0.0813, -0.4397, -0.2064,  0.8706]], requires_grad=True)
+# tensor([[ 347.9003, -249.0916,  137.5535],
+#         [ 258.6821,   51.5804,  243.1439],
+#         [ 390.0245, -213.0262,  119.6181],
+#         [ 296.5571,   78.0992,  115.3964],
+#         [ 268.6212, -205.3658,   70.3195]], requires_grad=True)

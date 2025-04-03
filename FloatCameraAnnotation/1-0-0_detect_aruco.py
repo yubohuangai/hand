@@ -52,9 +52,9 @@ def detect_one_aruco(args):
                 'corner': corner,
             }
 
-    # img = draw_frame(img, cam_K, rvecs_18, tvecs_18, text=f'18', size=20)
-    # cv2.imwrite("tmp.jpg", img)
-    # exit()
+            img = draw_frame(img, cam_K, rvecs, tvecs, text=f'{aruco_id}', size=20)
+    cv2.imwrite("tmp.jpg", img)
+    exit()
     
     rgb_file = os.path.basename(rgb_path)
     save_p = os.path.join(save_dir, rgb_file.replace('.jpg', '.pkl'))
@@ -83,12 +83,12 @@ def detect_aruco(rgb_dir_ls, cam_K_ls, save_dir_ls):
             pool.map(detect_one_aruco, zip(rgb_path_ls, save_dir_i_ls, cam_K_i_ls))
         # detect_one_aruco((rgb_path_ls[0], save_dir_i_ls[0], cam_K_i_ls[0]))
         # exit()
-        print()
+        # print()
 
 
 if __name__ == "__main__":
-    ext = '.rgb.sync*.split_1_drill'
-    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/1-3_all_devices"
+    ext = '.rgb.sync.undistort'
+    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/2-1_calib_Aruco"
     cam_rgb_dir_ls = natsort.natsorted(glob.glob(os.path.join(main_dir, f"*/*{ext}")))
     # cam_rgb_dir_ls = [x for x in cam_rgb_dir_ls if 'fisheye' in x]
     # cam_rgb_dir_ls = [x for x in cam_rgb_dir_ls if 'k4a_000050215012' in x]

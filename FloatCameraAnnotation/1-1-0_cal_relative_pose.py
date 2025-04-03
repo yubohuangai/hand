@@ -89,8 +89,8 @@ def cal_relative_pose(aruco_pose_dir_ls, cam_E_ls, aruco_pts_ori, key_aruco_id=1
 
 
 if __name__ == "__main__":
-    ext = '.rgb.sync*.split_1_drill'
-    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/1-3_all_devices"
+    ext = '.rgb.sync.undistort'
+    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/2-1_calib_Aruco"
     cam_rgb_dir_ls = natsort.natsorted(glob.glob(os.path.join(main_dir, f"*/*{ext}")))
     cam_rgb_dir_ls = [x for x in cam_rgb_dir_ls if 'fisheye' not in x]
     # cam_rgb_dir_ls = [x for x in cam_rgb_dir_ls if 'smartphone' not in x]

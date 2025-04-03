@@ -1,6 +1,6 @@
 import pandas as pd
 import numpy as np
-
+import os
 def fill_abnormal_zeros(data, min_normal_duration=3):
     s = pd.Series(data)
     
@@ -18,11 +18,14 @@ def fill_abnormal_zeros(data, min_normal_duration=3):
     # 线性插值 + 边缘填充
     s_filled = s_clean.interpolate(method='linear').fillna(method='ffill').fillna(method='bfill')
     
+    # 持续小于2的0，设置为0
+    s_filled = s_filled.mask(s_filled < 2, 0)
     return np.array(s_filled.tolist())
 
 # 示例测试
 if __name__ == "__main__":
-    pressure_path = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/1-4-1_all_device_2/pressure_sync.txt"
+    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/4-0_Jun"
+    pressure_path = os.path.join(main_dir, "pressure/pressure_sync.txt")
     save_path = pressure_path.replace(".txt", ".denoise.txt")
     pressure_data = np.loadtxt(pressure_path)
 

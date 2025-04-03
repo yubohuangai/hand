@@ -92,7 +92,7 @@ def process_single_imgdir(args):
 
 if __name__ == '__main__':
     ext = '.rgb.sync.undistort'
-    main_dir = r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/2-1_Calib_K4A"
+    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/4-0-0_calib_k4a_1"
     img_dir_ls = natsort.natsorted(glob.glob(os.path.join(main_dir, f"k4a_*/*{ext}")))
     # img_dir_ls = [
     #     r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/1-4_calibration/k4a_000050215012/2025-03-07_19-01-32.rgb.sync",

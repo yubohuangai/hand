@@ -9,14 +9,15 @@ def clean_dir(main_dir):
         if os.path.isdir(sub_dir):
             subsub_dir_ls = os.listdir(sub_dir)
             for subsub_dir in subsub_dir_ls:
-                subsub_dir = os.path.join(sub_dir, subsub_dir)
-                if '.mp4' not in subsub_dir and '.zip' not in subsub_dir and 'pressure_' not in subsub_dir:
-                    os.system(f"rm -rf {subsub_dir}")
-                elif 'pressure_' in subsub_dir:
-                    if '.sync' in subsub_dir or '_revised' in subsub_dir:
+                if 'k4a' in subsub_dir:
+                    subsub_dir = os.path.join(sub_dir, subsub_dir)
+                    if '.mp4' not in subsub_dir and '.zip' not in subsub_dir and 'pressure_' not in subsub_dir:
                         os.system(f"rm -rf {subsub_dir}")
+                    elif 'pressure_' in subsub_dir:
+                        if '.sync' in subsub_dir or '_revised' in subsub_dir:
+                            os.system(f"rm -rf {subsub_dir}")
 
 if __name__ == "__main__":
-    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/1-3_all_devices"
+    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/4-0_Jun"
     clean_dir(main_dir)
 

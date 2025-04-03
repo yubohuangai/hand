@@ -1,4 +1,5 @@
 import numpy as np
+import copy
 
 def weighted_triangulate_multi_view_batch(cam_K, cam_E, o_pt2d, o_pt_w):
     """
@@ -41,7 +42,7 @@ def weighted_triangulate_multi_view_batch(cam_K, cam_E, o_pt2d, o_pt_w):
         # 使用SVD求解加权最小二乘问题
         _, _, Vt = np.linalg.svd(A)
         point_4d_hom = Vt[-1]  # 取最后一个奇异向量
-        point_3d = point_4d_hom[:3] / point_4d_hom[3]  # 齐次坐标归一化
+        point_3d = point_4d_hom[:3] / (point_4d_hom[3] + 1e-6)  # 齐次坐标归一化
         points_3d[pt_idx] = point_3d
     
     return points_3d
@@ -71,6 +72,36 @@ def triangulate_with_topK(cam_K, cam_E, o_pt2d, o_pt_w, topK=4):
     new_pt3d = np.concatenate(new_pt3d, axis=0)
 
     return new_pt3d
+
+
+def triangulate_with_topK_with_score(cam_K, cam_E, o_pt2d, o_pt_w, topK=3):
+    new_pt3d = []
+    reliable_mask_ls = []
+    for i in range(o_pt_w.shape[1]):
+        reliable_mask = (o_pt_w[:, i] >= 0.35)
+        # unreliable_mask = o_pt_w[:, i] < 0.35
+
+        topK_i = reliable_mask.sum()
+        if topK_i < topK:
+            topK_i = copy.deepcopy(topK)
+            is_reliable = False
+        else:
+            is_reliable = True
+
+        topK_idx = np.argsort(o_pt_w[:, i])[-topK_i:]
+        _pt2d_ls = o_pt2d[topK_idx, i][:, None]
+        _cam_K_ls = cam_K[topK_idx]
+        _cam_E_ls = cam_E[topK_idx]
+        _o_pt_w_ls = o_pt_w[topK_idx, i][:, None]
+        weight = np.ones_like(_o_pt_w_ls)
+        # weight[reliable_mask] = _o_pt_w_ls[reliable_mask]
+        _pt3d = weighted_triangulate_multi_view_batch(_cam_K_ls, _cam_E_ls, _pt2d_ls, weight)
+        new_pt3d.append(_pt3d)
+        reliable_mask_ls.append(is_reliable)
+    new_pt3d = np.concatenate(new_pt3d, axis=0)
+
+    reliable_mask_ls = np.array(reliable_mask_ls)
+    return new_pt3d, reliable_mask_ls
 
 if __name__ == "__main__":
     

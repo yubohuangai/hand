@@ -32,6 +32,10 @@ def process_single_img(img_p, intrinsic, distortion, index):
     cv2.imwrite(save_p, img)
     print(f'{index}', end='\r')
 
+    if is_remove_src:
+        os.system(f'rm -rf {img_p}')
+    
+
 
 def undistort_imgdir(img_dir: str, intrinsic: np.ndarray, distortion: np.ndarray, is_remove_src: bool = False):
     save_dir = img_dir + '.undistort'
@@ -64,8 +68,8 @@ if __name__ == '__main__':
 
     img_dir_ls = []
     for ext in ext_ls:
-        main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/2-1_Calib_K4A"
-        img_dir_ls.extend(natsort.natsorted(glob.glob(os.path.join(main_dir, f"*/*{ext}"))))
+        main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/4-0_Jun"
+        img_dir_ls.extend(natsort.natsorted(glob.glob(os.path.join(main_dir, f"k4a_*/*{ext}"))))
     is_remove_src = True
 
     if len(img_dir_ls) == 0:

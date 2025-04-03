@@ -41,6 +41,7 @@ def get_1st_frames(img_dir_ls, save_dir):
         img_p = natsorted(glob.glob(os.path.join(img_dir, '*.png')))[0]
         serial_num = img_p.split('/')[-3]
         save_p = os.path.join(save_dir, serial_num, os.path.basename(img_p))
+        print(save_p)
         os.makedirs(os.path.join(save_dir, serial_num), exist_ok=True)
         # os.system(f'cp {img_p} {save_p}')
 
@@ -49,7 +50,7 @@ def get_1st_frames(img_dir_ls, save_dir):
 
 if __name__ == "__main__":
     ext = '.rgb.sync.undistort.split_0'
-    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/HandObject"
+    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/4-0_Jun"
     img_dir_ls = natsort.natsorted(glob.glob(os.path.join(main_dir, f"*/*{ext}")))
     first_frame_dir = os.path.join(main_dir, 'object', 'first_frame')
     os.makedirs(first_frame_dir, exist_ok=True)

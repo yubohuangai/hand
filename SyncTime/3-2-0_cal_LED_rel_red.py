@@ -6,6 +6,7 @@ import pickle
 import tqdm
 import matplotlib.pyplot as plt
 import glob
+from brokenaxes import brokenaxes
 from lib.camera_info import AZURE_KINECT
 
 
@@ -54,10 +55,18 @@ def detect_LED_pulse(rgb_dir, save_dir, timestamp_ls):
     
     red_ls[:, 1] = (red_ls[:, 1] - nearset_mean_red) / nearset_std_red
     
-    
 
     red_ls[:, 0] = time_ls
-    plt.plot(time_ls, red_ls[:, 1])
+    # plt.plot(time_ls, red_ls[:, 1])
+    
+    mid_point = (time_ls[0] + time_ls[-1]) / 2
+    first_perid = mid_point - time_ls
+    first_perid = time_ls[first_perid > 0][-1]
+    second_perid = time_ls - mid_point
+    second_perid = time_ls[second_perid > 0][0]
+    
+    bax = brokenaxes(xlims=((time_ls[0], first_perid), (second_perid, time_ls[-1])))
+    bax.plot(time_ls, red_ls[:, 1])
     plt.show()
     plt.savefig('tmp.jpg')
 
@@ -67,7 +76,7 @@ def detect_LED_pulse(rgb_dir, save_dir, timestamp_ls):
 
 if __name__ == "__main__":
     cam_name = "k4a_000050215012"
-    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/1-4-1_all_device_2"
+    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/4-0_Jun"
     cropped_led_dir = glob.glob(os.path.join(main_dir, f"{cam_name}/*.cropped_led"))[0]
     timestamp_dir = glob.glob(os.path.join(main_dir, f"{cam_name}/*.timestamp.sync"))[0]
     timestamp_ls = np.loadtxt(timestamp_dir)

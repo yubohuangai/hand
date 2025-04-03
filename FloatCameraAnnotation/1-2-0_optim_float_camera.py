@@ -460,8 +460,8 @@ def optim_float_camera(
 
 
 if __name__ == "__main__":
-    ext = '.rgb.sync*.split_1_drill'
-    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/1-3_all_devices"
+    ext = '.rgb.sync.undistort'
+    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/2-1_calib_Aruco"
     cam_rgb_dir_ls = natsort.natsorted(glob.glob(os.path.join(main_dir, f"*/*{ext}")))
     save_ext = '.extrinsic'
 
@@ -522,18 +522,18 @@ if __name__ == "__main__":
 
     from lib.camera_transf import CamTransfRt
     rotquat = np.array([
-        [-0.0413, -0.4191, -0.3101,  0.8522],
-        [ 0.0193, -0.3091, -0.1686,  0.9360],
-        [-0.0317, -0.2735, -0.1822,  0.9443],
-        [ 0.0497, -0.2800, -0.2184,  0.9331],
-        [ 0.0069, -0.3920, -0.2890,  0.8735]
+        [-0.1284, -0.4827, -0.2540,  0.8278],
+        [ 0.1508, -0.2592, -0.1102,  0.9482],
+        [-0.1564, -0.3909, -0.2162,  0.8795],
+        [ 0.1008, -0.1770, -0.0905,  0.9752],
+        [-0.0806, -0.4401, -0.2059,  0.8684]
     ])
     trans = np.array([
-        [ 348.0091, -112.8366,  209.8444],
-        [ 420.4649,  -52.6784,  113.7519],
-        [ 409.5848,  -81.0805,  149.9245],
-        [ 361.6638,  -65.3563,   67.9880],
-        [ 388.9386, -187.1501,  169.3219]
+        [ 348.8903, -251.5074,  131.1548],
+        [ 257.8759,   52.3483,  244.1363],
+        [ 389.3562, -211.5960,  120.3267],
+        [ 296.0640,   77.5711,  114.7320],
+        [ 268.0904, -203.9328,   71.7604]
     ])
 
     cam_Rt = CamTransfRt(rotquat, trans)

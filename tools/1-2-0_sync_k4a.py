@@ -23,12 +23,12 @@ def sync_k4a(img_dir_ls, timestamp_dir_ls, time_delay_ls, start_frame, end_frame
     actual_end_frame = min(np.array([frame_ind_ls[i][-1] for i in range(len(frame_ind_ls))]))
 
     if actual_start_frame > start_frame:
-        raise ValueError(f'actual_start_frame {actual_start_frame} is greater than start_frame {start_frame}')
+        start_frame = actual_start_frame
+    #     raise ValueError(f'actual_start_frame {actual_start_frame} is greater than start_frame {start_frame}')
 
     if actual_end_frame < end_frame:
-        raise ValueError(f'actual_end_frame {actual_end_frame} is less than end_frame {end_frame}')
-    
-
+        end_frame = actual_end_frame
+    #     raise ValueError(f'actual_end_frame {actual_end_frame} is less than end_frame {end_frame}')
     
     time_begin = 0
     for i in range(len(img_dir_ls)):
@@ -67,8 +67,10 @@ def sync_k4a(img_dir_ls, timestamp_dir_ls, time_delay_ls, start_frame, end_frame
 
 
 if __name__ == "__main__":
-    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/2-1_Calib_K4A"
-    time_delay_ls = [0, 2, 2, 2, 2, 2]
+    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/4-0_Jun"
+    # time_delay_ls = [0, 2, 2, 2, 2, 2]
+    time_delay_ls = [0, 2, 2, 2, -27, -27]
+    # time_delay_ls = [0, 3, 3, 3, 3, 3]
     
     ext_ls = ['.depth_aligned', '.rgb']
     for ext in ext_ls:

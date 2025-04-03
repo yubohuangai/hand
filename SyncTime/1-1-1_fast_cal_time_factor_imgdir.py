@@ -253,53 +253,44 @@ def run_fast_imgdir(imgdir, time_period_ls=None, frame_period_ls=None, mode="ax+
 
 if __name__ == "__main__":
 
-    k4a_imgdir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/1-4-1_all_device_2/k4a_000050215012/2025-03-18_17-31-12.rgb.sync.undistort"
-    fisheye_imgdir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/1-4-1_all_device_2/fisheye_INSTA360/VID_20250318_173009_00_004.rgb"
-    smartphone_imgdir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/1-4-1_all_device_2/smartphone_MI14PRO/VID_20250318_172928.rgb"
-    realsense_imgdir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/1-4-1_all_device_2/realsense_817412070379/2023-11-22_15-53-43.rgb"
+    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/4-0_Jun"
+    k4a_name = "k4a_000050215012"
+    k4a_imgdir = glob.glob(os.path.join(main_dir, k4a_name, "*.rgb.sync.undistort"))[0]
+    fisheye_imgdir = glob.glob(os.path.join(main_dir, "fisheye_INSTA360/*.rgb"))[0]
+    realsense_imgdir = glob.glob(os.path.join(main_dir, "realsense_817412070379/*.rgb"))[0]
+    smartphone_imgdir = glob.glob(os.path.join(main_dir, "smartphone_MI14PRO*/*.rgb"))[0]
     
-    imgdir_ls = [
-        k4a_imgdir,
-        fisheye_imgdir,
-        smartphone_imgdir,
-        realsense_imgdir,
+    
+    k4a_frame_period_ls = [
+        (0, 1500),
+        (37650, 44000),
     ]
-    
-    frame_period_ls = [
-        (1200, 1760),
-        (11900, 13000),
+    fisheye_frame_period_ls = [
+        (0, 1500),
+        (73910, 80000),
+    ]
+    realsense_frame_period_ls = [
+        (700, 1500),
+        (37561, 44000)
+    ]
+    smartphone_frame_period_ls = [
+        (0, 1500),
+        (74000, 77000),
     ]
 
     mode = "ax+b"
     x = run_fast_imgdir(k4a_imgdir, 
-                #    time_period_ls=time_period_ls, 
-                   frame_period_ls=frame_period_ls, 
+                   frame_period_ls=k4a_frame_period_ls, 
                    mode=mode)
     
-    frame_period_ls = [
-        (1800, 2800),
-        (23200, 24000),
-    ]
     x = run_fast_imgdir(fisheye_imgdir, 
-                #    time_period_ls=time_period_ls, 
-                   frame_period_ls=frame_period_ls, 
+                   frame_period_ls=fisheye_frame_period_ls, 
                    mode=mode)
     
-    
-    frame_period_ls = [
-        (1350, 1850),
-        (12050, 12700),
-    ]
     x = run_fast_imgdir(realsense_imgdir, 
-                #    time_period_ls=time_period_ls, 
-                   frame_period_ls=frame_period_ls, 
+                   frame_period_ls=realsense_frame_period_ls, 
                    mode=mode)
     
-    frame_period_ls = [
-        (530, 1800),
-        (22200, 23377),
-    ]
     x = run_fast_imgdir(smartphone_imgdir, 
-                #    time_period_ls=time_period_ls, 
-                   frame_period_ls=frame_period_ls, 
+                   frame_period_ls=smartphone_frame_period_ls, 
                    mode=mode)

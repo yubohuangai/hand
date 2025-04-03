@@ -6,6 +6,7 @@ import glob
 from natsort import natsorted
 from datetime import datetime
 import time
+from brokenaxes import brokenaxes
 
 from sklearn.neighbors import NearestNeighbors
 
@@ -13,7 +14,7 @@ from sklearn.neighbors import NearestNeighbors
 def detect_led_pulse(rel_red_ls):
     time_ls = rel_red_ls[:, 0]
     # change_th = rel_red_ls[:, 1].min() * 0.1
-    change_th = rel_red_ls[:, 1].std() * 0.8
+    change_th = rel_red_ls[:, 1].std() * 0.3
 
     change_mask = rel_red_ls[:, 1][1:] - rel_red_ls[:, 1][:-1] > change_th
     change_mask = np.concatenate([[False], change_mask])
@@ -61,7 +62,7 @@ def ICP_align(src_pts, tgt_pts, iter_num=1000, mode="b"):
         # src_pts__ = src_pts_ * weight
         # src2tgt_pts__ = src2tgt_pts * 
         
-        top_k_idx = np.argsort(diff)[:int(len(diff) * 0.7)]
+        top_k_idx = np.argsort(diff)[:int(len(diff)*0.8)]
         src_pts__ = src_pts_[top_k_idx]
         src2tgt_pts__ = src2tgt_pts[top_k_idx]
         diff__ = diff[top_k_idx]
@@ -101,19 +102,13 @@ def sync_cam_pressure(rel_red_ls, pressure_time_ls, pressure_ls, init_params):
     led_change_time_ls = led_time_ls[led_change_mask]
     pressure_change_time_ls = pressure_time_ls[pressure_change_mask]
 
-    _led_change_time_ls = led_change_time_ls * init_params[0] + init_params[1]
+    _pressure_change_time_ls = pressure_change_time_ls * init_params[0] + init_params[1]
 
-    # _, rectify_params = ICP_align(_led_change_time_ls, pressure_change_time_ls, mode="ax+b")
-    _, rectify_params = ICP_align(pressure_change_time_ls, _led_change_time_ls, mode="ax+b")
+    _, rectify_params = ICP_align(_pressure_change_time_ls, led_change_time_ls, mode="b")
 
-    # rectify_params = np.array([1, 0])
-    # rectify_params[0] = rectify_params[0] * init_params[0]
-    # rectify_params[1] = rectify_params[1] * init_params[0] + init_params[1]
     rectify_params[0] = rectify_params[0] * init_params[0]
     rectify_params[1] = rectify_params[1] * init_params[0] + init_params[1]
 
-    # aligned_led_off_time_ls = led_time_ls.copy()
-    # aligned_led_off_time_ls = aligned_led_off_time_ls * rectify_params[0] + rectify_params[1]
     aligned_pressure_time_ls = pressure_time_ls.copy()
     aligned_pressure_time_ls = aligned_pressure_time_ls * rectify_params[0] + rectify_params[1]
 
@@ -128,13 +123,13 @@ def sync_cam_pressure(rel_red_ls, pressure_time_ls, pressure_ls, init_params):
 
 
 def rectify_time(main_dir, rectify_params):
-    pressure_data_dir_ls = natsorted(glob.glob(os.path.join(main_dir, "pressure/*.txt")))
+    pressure_data_dir_ls = natsorted(glob.glob(os.path.join(main_dir, "pressure/*.csv")))
     for pressure_data_dir in pressure_data_dir_ls:
         if '.revised' in pressure_data_dir:
             os.system(f"rm -rf {pressure_data_dir}")
             continue
 
-        save_dir = pressure_data_dir.replace(".txt", ".revised.txt")
+        save_dir = pressure_data_dir.replace(".csv", ".revised.txt")
         if os.path.exists(save_dir):
             os.system(f"rm -rf {save_dir}")
         
@@ -142,7 +137,8 @@ def rectify_time(main_dir, rectify_params):
         pressure_time_ls, pressure_ls = read_all_pressure_data(pressure_data_dir)
         pressure_ls = np.array(pressure_ls)
 
-        pressure_time_ls = (pressure_time_ls - rectify_params[1]) / rectify_params[0]
+        # pressure_time_ls = (pressure_time_ls - rectify_params[1]) / rectify_params[0]
+        pressure_time_ls = pressure_time_ls * rectify_params[0] + rectify_params[1]
 
         data_ls = []
         for i in range(len(pressure_time_ls)):
@@ -195,7 +191,7 @@ def read_all_pressure_data(pressure_data_dir):
 
 if __name__ == "__main__":
     cam_name = "k4a_000050215012"
-    main_dir = r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/1-4-1_all_device_2"
+    main_dir = r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/4-0_Jun"
     cam_data_dir = glob.glob(os.path.join(main_dir, f"{cam_name}/*.cropped_led_pulse.pkl"))[0]
 
     for p in glob.glob(os.path.join(main_dir, f"pressure_1/*.txt")):
@@ -204,7 +200,7 @@ if __name__ == "__main__":
             continue
 
     # pressure_data_dir = glob.glob(os.path.join(main_dir, f"pressure_2/*.txt"))[0]
-    pressure_data_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/1-4-1_all_device_2/pressure/pressure_1.txt"
+    pressure_data_dir = f"{main_dir}/pressure/pressure_1.csv"
     
     # save_dir = r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/1-3_all_devices/pressure_2/match_params.pkl"
 
@@ -213,17 +209,37 @@ if __name__ == "__main__":
     rel_red_ls = np.array(cam_data)
 
     pressure_time_ls, pressure_ls = read_calib_pressure_data(pressure_data_dir)
+    valid_maks = pressure_ls > 0
+    index = np.where(valid_maks)[0]
+    pressure_time_ls = pressure_time_ls[index[0]:index[-1]]
+    pressure_ls = pressure_ls[index[0]:index[-1]]
 
+    # init_params = np.array([1, -164.62492566])
     init_params = np.array([1, 0])
-    # rectify_params = sync_cam_pressure(rel_red_ls, pressure_time_ls, pressure_ls, init_params)
+    rectify_params = sync_cam_pressure(rel_red_ls, pressure_time_ls, pressure_ls, init_params)
 
-    rectify_params = np.array([1, 28.9])
-    pressure_time_ls = (pressure_time_ls - rectify_params[1]) / rectify_params[0]
+    print(rectify_params)
+    # rectify_params = np.array([1, -163.62492566])
+    # pressure_time_ls = (pressure_time_ls - rectify_params[1]) / rectify_params[0]
+    pressure_time_ls = pressure_time_ls * rectify_params[0] + rectify_params[1]
 
+    mid_point = (pressure_time_ls[0] + pressure_time_ls[-1]) / 2
+    first_perid_p = mid_point - pressure_time_ls[pressure_ls > 0]
+    first_perid_p = pressure_time_ls[pressure_ls > 0][first_perid_p > 0][-1]
+    first_perid_r = mid_point - rel_red_ls[:, 0]
+    first_perid_r = rel_red_ls[:, 0][first_perid_r > 0][-1]
+    first_perid = max(first_perid_p, first_perid_r)
+
+    second_perid_p = pressure_time_ls[pressure_ls > 0] - mid_point
+    second_perid_p = pressure_time_ls[pressure_ls > 0][second_perid_p > 0][0]
+    second_perid_r = rel_red_ls[:, 0] - mid_point
+    second_perid_r = rel_red_ls[:, 0][second_perid_r > 0][0]
+    second_perid = min(second_perid_p, second_perid_r)
 
     plt.figure(figsize=(60, 5))
-    plt.plot(pressure_time_ls, pressure_ls)
-    plt.plot(rel_red_ls[:, 0], rel_red_ls[:, 1]*300 - 150)
+    bax = brokenaxes(xlims=((min(pressure_time_ls[0], rel_red_ls[0, 0]), first_perid), (second_perid, max(pressure_time_ls[-1], rel_red_ls[-1, 0]))))
+    bax.plot(pressure_time_ls, pressure_ls)
+    bax.plot(rel_red_ls[:, 0], rel_red_ls[:, 1]*300 - 150)
     plt.savefig("tmp.jpg", dpi=600)
 
 

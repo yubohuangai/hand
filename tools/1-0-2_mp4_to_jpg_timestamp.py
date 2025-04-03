@@ -61,9 +61,9 @@ def mp4_to_img(video_path: str, output_dir: str, fps: int = None):
 
 
 if __name__ == "__main__":
-    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/2-0_Calib_Aruco"
+    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/4-0_Jun"
     input_path_ls = natsort.natsorted(glob.glob(os.path.join(main_dir, "*/*.mp4")))
-    # input_path_ls = [x for x in input_path_ls if 'realsense' in x]
+    # input_path_ls = [x for x in input_path_ls if 'k4a' in x]
 
 
     output_dir_ls = []
