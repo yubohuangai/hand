@@ -104,7 +104,7 @@ def sync_cam_pressure(rel_red_ls, pressure_time_ls, pressure_ls, init_params):
 
     _pressure_change_time_ls = pressure_change_time_ls * init_params[0] + init_params[1]
 
-    _, rectify_params = ICP_align(_pressure_change_time_ls, led_change_time_ls, mode="b")
+    _, rectify_params = ICP_align(_pressure_change_time_ls, led_change_time_ls, mode="ax+b")
 
     rectify_params[0] = rectify_params[0] * init_params[0]
     rectify_params[1] = rectify_params[1] * init_params[0] + init_params[1]
@@ -214,8 +214,8 @@ if __name__ == "__main__":
     pressure_time_ls = pressure_time_ls[index[0]:index[-1]]
     pressure_ls = pressure_ls[index[0]:index[-1]]
 
-    # init_params = np.array([1, -164.62492566])
-    init_params = np.array([1, 0])
+    init_params = np.array([1, -164.2])
+    # init_params = np.array([1, 0])
     rectify_params = sync_cam_pressure(rel_red_ls, pressure_time_ls, pressure_ls, init_params)
 
     print(rectify_params)

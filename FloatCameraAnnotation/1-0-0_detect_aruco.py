@@ -12,6 +12,7 @@ from lib.ArUco_utils import detect_markers, draw_markers, estimate_aruco_pose, P
 from lib.camera_info import REALSENSE, AZURE_KINECT, SMART_PHONE, FISHEYE
 from lib.viz_img import draw_frame
 from lib.rt_utils import cat_rt
+import pprint
 
 def detect_one_aruco(args):
     rgb_path, save_dir, cam_K = args
@@ -53,9 +54,8 @@ def detect_one_aruco(args):
             }
 
             img = draw_frame(img, cam_K, rvecs, tvecs, text=f'{aruco_id}', size=20)
-    cv2.imwrite("tmp.jpg", img)
+    pprint.pprint(save_dt)
     exit()
-    
     rgb_file = os.path.basename(rgb_path)
     save_p = os.path.join(save_dir, rgb_file.replace('.jpg', '.pkl'))
     print(len(save_dt), end='\r')
@@ -77,7 +77,7 @@ def detect_aruco(rgb_dir_ls, cam_K_ls, save_dir_ls):
             save_dir_i_ls.append(save_dir)
             cam_K_i_ls.append(cam_K)
 
-            # detect_one_aruco((rgb_path, save_dir, cam_K))
+            detect_one_aruco((rgb_path, save_dir, cam_K))
     
         with mp.Pool(processes=mp.cpu_count()) as pool:
             pool.map(detect_one_aruco, zip(rgb_path_ls, save_dir_i_ls, cam_K_i_ls))
@@ -87,11 +87,13 @@ def detect_aruco(rgb_dir_ls, cam_K_ls, save_dir_ls):
 
 
 if __name__ == "__main__":
-    ext = '.rgb.sync.undistort'
-    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/2-1_calib_Aruco"
+    ext = '.rgb.sync.undistort.split*'
+    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/4-0_Jun"
     cam_rgb_dir_ls = natsort.natsorted(glob.glob(os.path.join(main_dir, f"*/*{ext}")))
+    cam_rgb_dir_ls = [x for x in cam_rgb_dir_ls if x.split('.')[-1].startswith("split")]
+    
     # cam_rgb_dir_ls = [x for x in cam_rgb_dir_ls if 'fisheye' in x]
-    # cam_rgb_dir_ls = [x for x in cam_rgb_dir_ls if 'k4a_000050215012' in x]
+    cam_rgb_dir_ls = [x for x in cam_rgb_dir_ls if 'k4a_000050215012' in x]
     # cam_rgb_dir_ls = [x for x in cam_rgb_dir_ls if 'smartphone' in x]
     aruco_pose_dir_ls = [x + '.aruco_5x5_pose' for x in cam_rgb_dir_ls]
 

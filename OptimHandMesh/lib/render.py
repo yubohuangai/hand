@@ -106,6 +106,75 @@ class RGBRenderer:
         # endregion
         return new_color, new_depth
     
+    def get_rgb_img_for_meshes(self, vertices_ls, faces_ls, color_ls):
+        # 构建场景
+        scene = pyrender.Scene()
+        mesh_ls = []
+        for i in range(len(vertices_ls)):
+            v_ = vertices_ls[i].copy()
+            v_[:, [1, 2]] = v_[:, [1, 2]] * -1
+
+            vertices_m = v_ / 1000.0
+
+            # 创建带材质的网格
+            material = pyrender.MetallicRoughnessMaterial(
+                baseColorFactor=[*color_ls[i], 1.0],  # 使用传入的颜色，alpha保持1.0
+                metallicFactor=0.0,
+                roughnessFactor=0.4
+            )
+            mesh = pyrender.Mesh.from_trimesh(
+                trimesh.Trimesh(vertices=vertices_m, faces=faces_ls[i]),
+                material=material
+            )
+            mesh_ls.append(mesh)
+            scene.add(mesh_ls[i])
+
+        # 添加相机（位于原点，朝向-z方向）
+        camera_pose = np.eye(4)
+        scene.add(self.camera, pose=camera_pose)
+
+        # 添加光照
+        light = pyrender.DirectionalLight(color=[1.0, 1.0, 1.0], intensity=5.0)
+        scene.add(light, pose=camera_pose)
+        # 添加点光源来模拟环境光
+        # ambient_light = pyrender.PointLight(color=[0.5, 0.5, 0.5], intensity=2.0)
+        # scene.add(ambient_light, pose=camera_pose)
+
+        # 渲染图像
+        color, depth = self.renderer.render(scene)
+
+        # region [rectify principal point]
+        renderer_principal_point = np.array([self.width-1, self.height-1]) / 2
+        actual_principal_point = np.array([self.intrinsic_matrix[0, 2], self.intrinsic_matrix[1, 2]])
+
+        offset = actual_principal_point - renderer_principal_point
+        offset = offset.astype(np.int32)
+        o_h = offset[1] - self.height
+        o_w = offset[0] - self.width
+        
+        XX, YY = np.meshgrid(np.arange(self.width), np.arange(self.height))
+        offset_XX = offset[0] + XX
+        offset_YY = offset[1] + YY
+
+        mask1 = (offset_XX >= 0)
+        mask2 = (offset_XX < self.width)
+        mask3 = (offset_YY >= 0)
+        mask4 = (offset_YY < self.height)
+        mask = mask1 & mask2 & mask3 & mask4
+
+        XX = XX[mask]
+        YY = YY[mask]
+        offset_XX = offset_XX[mask]
+        offset_YY = offset_YY[mask]
+
+        new_color = np.ones_like(color) * 255
+        new_color[offset_YY, offset_XX] = color[YY, XX]
+
+        new_depth = np.zeros_like(depth)
+        new_depth[offset_YY, offset_XX] = depth[YY, XX]
+        # endregion
+        return new_color, new_depth
+    
     def release(self):
         self.renderer.delete()
 
