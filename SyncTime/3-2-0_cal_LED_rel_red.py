@@ -12,6 +12,9 @@ from lib.camera_info import AZURE_KINECT
 
 def detect_LED_pulse(rgb_dir, save_dir, timestamp_ls):
     rgb_files = natsort.natsorted(os.listdir(rgb_dir))
+    print(len(rgb_files))
+    print(rgb_files)
+    exit()
 
     # init_red_mean_ls, init_red_std_ls = [], []
     # for i in range(30):
@@ -75,10 +78,11 @@ def detect_LED_pulse(rgb_dir, save_dir, timestamp_ls):
 
 
 if __name__ == "__main__":
-    cam_name = "k4a_000050215012"
-    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/4-0_Jun"
+    cam_name = "k4a_000619514412"
+    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/5-1-0_Jun"
     cropped_led_dir = glob.glob(os.path.join(main_dir, f"{cam_name}/*.cropped_led"))[0]
-    timestamp_dir = glob.glob(os.path.join(main_dir, f"{cam_name}/*.timestamp.sync"))[0]
+    cam_name = "k4a_000050215012"
+    timestamp_dir = glob.glob(os.path.join(main_dir, f"{cam_name}/*.timestamp.sync.revised"))[0]
     timestamp_ls = np.loadtxt(timestamp_dir)
 
     save_dir = cropped_led_dir + "_pulse.pkl"

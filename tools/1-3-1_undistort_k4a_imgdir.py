@@ -62,13 +62,17 @@ def undistort_imgdir(img_dir: str, intrinsic: np.ndarray, distortion: np.ndarray
 
 
 if __name__ == '__main__':
-    # ext = '.depth_aligned.sync'
-    # ext = '.rgb.sync'
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--main_dir", type=str, default="/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/4-0_Jun")
+    
+    args = parser.parse_args()
+
+    main_dir = args.main_dir
     ext_ls = ['.depth_aligned.sync', '.rgb.sync']
 
     img_dir_ls = []
     for ext in ext_ls:
-        main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/4-0_Jun"
         img_dir_ls.extend(natsort.natsorted(glob.glob(os.path.join(main_dir, f"k4a_*/*{ext}"))))
     is_remove_src = True
 

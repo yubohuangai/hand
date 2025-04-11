@@ -10,8 +10,12 @@ def zip_to_png(zip_path: str, output_dir: str):
         zip_ref.extractall(output_dir)
 
 if __name__ == '__main__':
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--main_dir", type=str, default="/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/4-0_Jun")
+    args = parser.parse_args()
 
-    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/4-0_Jun"
+    main_dir = args.main_dir
     input_dir_ls = natsort.natsorted(glob.glob(os.path.join(main_dir, "*/*.zip")))
     # input_dir_ls = [x for x in input_dir_ls if 'k4a' in x]
 

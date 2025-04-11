@@ -1,0 +1,33 @@
+import os
+import time
+import threading
+
+
+def wait_device(thread_manager):
+    while True:
+        for thread_id in thread_manager:
+            if thread_manager[thread_id] is None:
+                return thread_id
+            else:
+                if not thread_manager[thread_id].is_alive():
+                    return thread_id
+        else:
+            time.sleep(1)
+
+
+def parallel_run(cmd_ls, device_ls):
+    thread_manager = {}
+    for i in range(len(device_ls)):
+        thread_manager[i] = None
+
+    for t in range(len(cmd_ls)):
+        thread_id = wait_device(thread_manager)
+        device_id = device_ls[thread_id]
+        thread_manager[thread_id] = threading.Thread(target=run_cmd, args=(device_id, cmd_ls[t]))
+        thread_manager[thread_id].start()
+
+
+def run_cmd(device_id, cmd):
+    cmd_i = f"CUDA_VISIBLE_DEVICES={device_id} {cmd}"
+    print(f"Running command: \n\t{cmd_i}")
+    os.system(cmd_i)

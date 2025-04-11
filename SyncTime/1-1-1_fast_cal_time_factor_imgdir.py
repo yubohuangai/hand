@@ -137,6 +137,8 @@ def run_fast_imgdir(imgdir, time_period_ls=None, frame_period_ls=None, mode="ax+
         timestamp_path = os.path.join(imgdir.replace('.rgb.sync.undistort', '.timestamp.sync'))
     elif '.rgb.sync' in imgdir:
         timestamp_path = os.path.join(imgdir.replace('.rgb.sync', '.timestamp.sync'))
+    elif '.rgb.undistort' in imgdir:
+        timestamp_path = os.path.join(imgdir.replace('.rgb.undistort', '.timestamp'))
     else:
         timestamp_path = os.path.join(imgdir.replace('.rgb', '.timestamp'))
 
@@ -253,29 +255,33 @@ def run_fast_imgdir(imgdir, time_period_ls=None, frame_period_ls=None, mode="ax+
 
 if __name__ == "__main__":
 
-    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/4-0_Jun"
+    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/5-1-0_Jun"
     k4a_name = "k4a_000050215012"
     k4a_imgdir = glob.glob(os.path.join(main_dir, k4a_name, "*.rgb.sync.undistort"))[0]
     fisheye_imgdir = glob.glob(os.path.join(main_dir, "fisheye_INSTA360/*.rgb"))[0]
     realsense_imgdir = glob.glob(os.path.join(main_dir, "realsense_817412070379/*.rgb"))[0]
-    smartphone_imgdir = glob.glob(os.path.join(main_dir, "smartphone_MI14PRO*/*.rgb"))[0]
-    
+    smartphone_mi14pro_imgdir = glob.glob(os.path.join(main_dir, "smartphone_MI14PRO*/*.rgb.undistort"))[0]
+    smartphone_redmi40s_imgdir = glob.glob(os.path.join(main_dir, "smartphone_REDMI40S*/*.rgb.undistort"))[0]
     
     k4a_frame_period_ls = [
         (0, 1500),
-        (37650, 44000),
+        (29697, 34673),
     ]
     fisheye_frame_period_ls = [
         (0, 1500),
-        (73910, 80000),
+        (58790, 68803)
     ]
     realsense_frame_period_ls = [
         (700, 1500),
-        (37561, 44000)
+        (29816, 34788)
     ]
-    smartphone_frame_period_ls = [
+    smartphone_mi14pro_frame_period_ls = [
         (0, 1500),
-        (74000, 77000),
+        (58080, 62923),
+    ]
+    smartphone_redmi40s_frame_period_ls = [
+        # (0, 1500),
+        (58933, 69068),
     ]
 
     mode = "ax+b"
@@ -291,6 +297,10 @@ if __name__ == "__main__":
                    frame_period_ls=realsense_frame_period_ls, 
                    mode=mode)
     
-    x = run_fast_imgdir(smartphone_imgdir, 
-                   frame_period_ls=smartphone_frame_period_ls, 
+    x = run_fast_imgdir(smartphone_mi14pro_imgdir, 
+                   frame_period_ls=smartphone_mi14pro_frame_period_ls, 
+                   mode=mode)
+    
+    x = run_fast_imgdir(smartphone_redmi40s_imgdir, 
+                   frame_period_ls=smartphone_redmi40s_frame_period_ls, 
                    mode=mode)

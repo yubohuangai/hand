@@ -67,9 +67,17 @@ def sync_k4a(img_dir_ls, timestamp_dir_ls, time_delay_ls, start_frame, end_frame
 
 
 if __name__ == "__main__":
-    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/4-0_Jun"
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--main_dir", type=str, default="/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/4-0_Jun")
+    # parser.add_argument("--time_delay_ls", type=str, default="[0, 2, 3, 3, 3, 2]")
+    parser.add_argument("--time_delay_ls", type=str, default="[0, 2, 2, 2, 2, 2]")
+    args = parser.parse_args()
+
+    main_dir = args.main_dir
+    time_delay_ls = eval(args.time_delay_ls)
     # time_delay_ls = [0, 2, 2, 2, 2, 2]
-    time_delay_ls = [0, 2, 2, 2, -27, -27]
+    # time_delay_ls = [0, 2, 2, 2, -27, -27]
     # time_delay_ls = [0, 3, 3, 3, 3, 3]
     
     ext_ls = ['.depth_aligned', '.rgb']

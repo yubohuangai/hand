@@ -6,10 +6,9 @@ import tqdm
 import pickle
 from natsort import natsorted
 from scipy.spatial.transform import Rotation as R
-import torch
 
 from lib.viz_img import draw_kpt2d
-from lib.fisheye_utils import fisheye_project_points
+# from lib.fisheye_utils import fisheye_project_points
 
 
 # cv2 version should lower than 4.10.0
@@ -17,7 +16,7 @@ cv2_version = cv2.__version__.split(".")
 assert int(cv2_version[0]) < 4 or (int(cv2_version[0]) == 4 and int(cv2_version[1]) < 10)
 
 def run_calib_fisheye(img_dir, corners_dir):
-    img_p_ls = natsorted(glob.glob(img_dir + "/*.png"))
+    img_p_ls = natsorted(glob.glob(img_dir + "/*.jpg"))
     corner_p_ls = natsorted(glob.glob(corners_dir + "/*.pkl"))
 
     img_p_clean_ls = []
@@ -25,8 +24,6 @@ def run_calib_fisheye(img_dir, corners_dir):
     ch_2d_ls = []
     ch_ids_ls = []
     for i, corner_p in enumerate(corner_p_ls):
-        if i % 10 != 0:
-            continue
         with open(corner_p, "rb") as f:
             data_ls = pickle.load(f)
 
@@ -38,17 +35,15 @@ def run_calib_fisheye(img_dir, corners_dir):
             ch_2d_ls.append(data_ls["ch_2D_points"])
             ch_ids_ls.append(data_ls["ch_ids"])
 
-    # ch_3d_ls = ch_3d_ls[:1]
-    # ch_2d_ls = ch_2d_ls[:1]
-    # ch_ids_ls = ch_ids_ls[:1]
+    step = 70
+    ch_3d_ls = ch_3d_ls[::step]
+    ch_2d_ls = ch_2d_ls[::step]
+    ch_ids_ls = ch_ids_ls[::step]
 
-    # # concatenate all the data
-    # # ch_ids = np.concatenate(ch_ids_ls, axis=0)
-    # # ori_ch_3D_points = np.concatenate(ori_ch_3D_points_ls, axis=0)
-    # # ch_2D_points = np.concatenate(ch_2D_points_ls, axis=0)
-    # # phy_ch_3D_points = np.concatenate(phy_ch_3D_points_ls, axis=0)
-
-    # print(len(ori_ch_3D_points_ls))
+    # pop_idx = 80
+    # ch_3d_ls.pop(pop_idx)
+    # ch_2d_ls.pop(pop_idx)
+    # ch_ids_ls.pop(pop_idx)
 
     N_OK = len(ch_3d_ls)
     K = np.zeros((3, 3))
@@ -77,6 +72,8 @@ def run_calib_fisheye(img_dir, corners_dir):
     print(K)
     print(D)
 
+    np.savetxt(os.path.join(save_dir, "K.txt"), K)
+    np.savetxt(os.path.join(save_dir, "D.txt"), D)
     # # exit()
 
 
@@ -115,6 +112,7 @@ def undistort(img, K, D, DIM, scale=1, imshow=False):
 
 
 if __name__ == "__main__":
-    img_dir = "/Users/jun/Downloads/TestFisheye/Instra_Mi14P.rgb.sync"
+    img_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/5-0-1_calib_fisheye/fisheye_INSTA360/PRO_VID_20250409_161801_00_013.rgb"
     corners_dir = img_dir + ".corners"
+    save_dir = os.path.dirname(img_dir)
     run_calib_fisheye(img_dir, corners_dir)

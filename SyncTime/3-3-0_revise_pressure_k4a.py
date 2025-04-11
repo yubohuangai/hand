@@ -104,7 +104,7 @@ def sync_cam_pressure(rel_red_ls, pressure_time_ls, pressure_ls, init_params):
 
     _pressure_change_time_ls = pressure_change_time_ls * init_params[0] + init_params[1]
 
-    _, rectify_params = ICP_align(_pressure_change_time_ls, led_change_time_ls, mode="ax+b")
+    _, rectify_params = ICP_align(_pressure_change_time_ls, led_change_time_ls, mode="b")
 
     rectify_params[0] = rectify_params[0] * init_params[0]
     rectify_params[1] = rectify_params[1] * init_params[0] + init_params[1]
@@ -123,22 +123,27 @@ def sync_cam_pressure(rel_red_ls, pressure_time_ls, pressure_ls, init_params):
 
 
 def rectify_time(main_dir, rectify_params):
-    pressure_data_dir_ls = natsorted(glob.glob(os.path.join(main_dir, "pressure/*.csv")))
+    pressure_data_dir_ls = natsorted(glob.glob(os.path.join(main_dir, "pressure/*.improved.cat")))
     for pressure_data_dir in pressure_data_dir_ls:
         if '.revised' in pressure_data_dir:
             os.system(f"rm -rf {pressure_data_dir}")
             continue
 
-        save_dir = pressure_data_dir.replace(".csv", ".revised.txt")
+        save_dir = pressure_data_dir.replace(".improved.cat", ".improved.cat.revised")
         if os.path.exists(save_dir):
             os.system(f"rm -rf {save_dir}")
         
 
-        pressure_time_ls, pressure_ls = read_all_pressure_data(pressure_data_dir)
+        # pressure_time_ls, pressure_ls = read_all_pressure_data(pressure_data_dir)
+        pressure_data = np.loadtxt(pressure_data_dir)
+        
+        pressure_time_ls = pressure_data[:, 0]
+        pressure_ls = pressure_data[:, 1:]
         pressure_ls = np.array(pressure_ls)
 
         # pressure_time_ls = (pressure_time_ls - rectify_params[1]) / rectify_params[0]
         pressure_time_ls = pressure_time_ls * rectify_params[0] + rectify_params[1]
+        pressure_time_ls = pressure_time_ls + init_time
 
         data_ls = []
         for i in range(len(pressure_time_ls)):
@@ -146,7 +151,7 @@ def rectify_time(main_dir, rectify_params):
             data_ls.append(data_i)
         
 
-        np.savetxt(save_dir, data_ls)   
+        np.savetxt(save_dir, data_ls, fmt="%.3f")   
 
 
 def read_calib_pressure_data(pressure_data_dir):
@@ -159,7 +164,8 @@ def read_calib_pressure_data(pressure_data_dir):
         p_data = p_data.replace("\n", "")
         p_data = p_data.split(",")
         pressure = int(p_data[1])
-        dt = datetime.strptime(p_data[0], "%Y/%m/%d %H:%M:%S.%f")
+        # dt = datetime.strptime(p_data[0], "%Y/%m/%d %H:%M:%S.%f")
+        dt = datetime.strptime(p_data[0], "%Y/%m/%d %H:%M:%S")
         timestamp = dt.timestamp()
         pressure_time_ls.append(timestamp)
         pressure_ls.append(pressure)
@@ -179,8 +185,8 @@ def read_all_pressure_data(pressure_data_dir):
         p_data = p_data.replace("\n", "")
         p_data = p_data.split(",")
         pressure = [ int (p) for p in p_data[1:]]
-        dt = datetime.strptime(p_data[0], "%Y/%m/%d %H:%M:%S.%f")
-        timestamp = dt.timestamp()
+        # dt = datetime.strptime(p_data[0], "%Y/%m/%d %H:%M:%S.%f")
+        timestamp = float(p_data[0])
         pressure_time_ls.append(timestamp)
         pressure_ls.append(pressure)
     pressure_time_ls = np.array(pressure_time_ls)
@@ -190,8 +196,8 @@ def read_all_pressure_data(pressure_data_dir):
 
 
 if __name__ == "__main__":
-    cam_name = "k4a_000050215012"
-    main_dir = r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/4-0_Jun"
+    cam_name = "k4a_000619514412"
+    main_dir = r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/5-1-0_Jun"
     cam_data_dir = glob.glob(os.path.join(main_dir, f"{cam_name}/*.cropped_led_pulse.pkl"))[0]
 
     for p in glob.glob(os.path.join(main_dir, f"pressure_1/*.txt")):
@@ -200,26 +206,30 @@ if __name__ == "__main__":
             continue
 
     # pressure_data_dir = glob.glob(os.path.join(main_dir, f"pressure_2/*.txt"))[0]
-    pressure_data_dir = f"{main_dir}/pressure/pressure_1.csv"
+    # pressure_data_dir = f"{main_dir}/pressure/pressure_1.csv"
+    pressure_data_dir = f"{main_dir}/pressure/pressure.improved.cat"
     
-    # save_dir = r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/1-3_all_devices/pressure_2/match_params.pkl"
-
     with open(cam_data_dir, "rb") as f:
         cam_data = pickle.load(f)
     rel_red_ls = np.array(cam_data)
+    init_time = rel_red_ls[0, 0].copy()
+    rel_red_ls[:, 0] = rel_red_ls[:, 0] - init_time
 
-    pressure_time_ls, pressure_ls = read_calib_pressure_data(pressure_data_dir)
+    # pressure_time_ls, pressure_ls = read_calib_pressure_data(pressure_data_dir)
+    pressure_data = np.loadtxt(pressure_data_dir)
+    pressure_time_ls = pressure_data[:, 0]
+    pressure_ls = pressure_data[:, 1]
+
     valid_maks = pressure_ls > 0
     index = np.where(valid_maks)[0]
     pressure_time_ls = pressure_time_ls[index[0]:index[-1]]
     pressure_ls = pressure_ls[index[0]:index[-1]]
 
-    init_params = np.array([1, -164.2])
-    # init_params = np.array([1, 0])
+    init_params = np.array([1, -98.4])
     rectify_params = sync_cam_pressure(rel_red_ls, pressure_time_ls, pressure_ls, init_params)
-
     print(rectify_params)
-    # rectify_params = np.array([1, -163.62492566])
+
+    # rectify_params = np.array([1, -98.5])
     # pressure_time_ls = (pressure_time_ls - rectify_params[1]) / rectify_params[0]
     pressure_time_ls = pressure_time_ls * rectify_params[0] + rectify_params[1]
 

@@ -72,8 +72,8 @@ def detect_charuco_for_imgdir(img_dir, save_dir, cam_K, cam_dist):
 
     
 if __name__ == "__main__":
-    rgb_dir = "/Users/jun/Downloads/TestFisheye/Mi14P_Instra.rgb.sync.undistort"
-    save_dir = "/Users/jun/Downloads/TestFisheye/Mi14P_Instra.rgb.sync.undistort.aruco_pose"
+    rgb_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/4-0-1_fisheye_calib/fisheye_INSTA360/PRO_VID_20250407_170400_00_010.rgb"
+    save_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/4-0-1_fisheye_calib/fisheye_INSTA360/PRO_VID_20250407_170400_00_010.rgb.aruco_pose"
 
     cam_K = SMART_PHONE["MI14PRO"]["1080P"]["INTRINSIC"]
     cam_dist = SMART_PHONE["MI14PRO"]["1080P"]["DISTORTION"]

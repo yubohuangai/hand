@@ -31,25 +31,28 @@ def run_calib(corner_p_ls, h, w):
 
     # print(ch_ids.shape, ch_2D_points.shape, phy_ch_3D_points.shape)
 
-
+    print(len(phy_ch_3D_points_ls), len(ch_2D_points_ls))
     ret, K, dist, rvecs, tvecs = cv2.calibrateCamera(
-        objectPoints=phy_ch_3D_points_ls[::10],
-        imagePoints=ch_2D_points_ls[::10],
+        objectPoints=phy_ch_3D_points_ls[::50],
+        imagePoints=ch_2D_points_ls[::50],
         imageSize=(w, h),
         cameraMatrix=None,
         distCoeffs=None,
     )
-
     print(K, dist)
 
 
+    np.savetxt(os.path.join(save_dir, "K.txt"), K)
+    np.savetxt(os.path.join(save_dir, "dist.txt"), dist)
+
 if __name__ == "__main__":
-    img_dir = "/Users/jun/Downloads/TestFisheye/Mi14P_intrinsic.rgb"
-    save_dir = f"{img_dir}.corners"
-    img_ls = natsort.natsorted(glob.glob(os.path.join(img_dir, "*.png")))
+    img_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/5-0-2_calib_redmi/smartphone_REDMI40S/VID_20250409_170036.rgb"
+    corner_dir = f"{img_dir}.corners"
+    save_dir = os.path.dirname(img_dir)
+    img_ls = natsort.natsorted(glob.glob(os.path.join(img_dir, "*.jpg")))
     img = cv2.imread(img_ls[0])
     h, w = img.shape[:2]
-    corner_ls = natsort.natsorted(glob.glob(os.path.join(save_dir, "*.pkl")))
+    corner_ls = natsort.natsorted(glob.glob(os.path.join(corner_dir, "*.pkl")))
 
     run_calib(corner_ls, h, w)
 

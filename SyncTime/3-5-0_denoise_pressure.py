@@ -20,20 +20,25 @@ def fill_abnormal_zeros(data, min_normal_duration=3):
     
     # 持续小于2的0，设置为0
     s_filled = s_filled.mask(s_filled < 2, 0)
+
+    # 大于5000的值，设置为0
+    s_filled = s_filled.mask(s_filled > 5000, 0)
     return np.array(s_filled.tolist())
 
 # 示例测试
 if __name__ == "__main__":
-    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/4-0_Jun"
-    pressure_path = os.path.join(main_dir, "pressure/pressure_sync.txt")
-    save_path = pressure_path.replace(".txt", ".denoise.txt")
-    pressure_data = np.loadtxt(pressure_path)
+    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/5-1-0_Jun"
+    pressure_path = os.path.join(main_dir, "pressure/pressure.improved.cat.revised")
+    save_path = pressure_path.replace(".improved.cat.revised", ".improved.cat.revised.denoise")
+    pressure_t_p_data = np.loadtxt(pressure_path)
+    pressure_data = pressure_t_p_data[:, 1:]
+    pressure_time_ls = pressure_t_p_data[:, 0]
 
     for i in range(pressure_data.shape[1]):
         pressure_data[:, i] = fill_abnormal_zeros(pressure_data[:, i], 5)
 
-
-    np.savetxt(save_path, pressure_data, fmt='%d')
+    pressure_t_p_data[:, 1:] = pressure_data
+    np.savetxt(save_path, pressure_t_p_data, fmt='%.3f')
     # complex_data = [
     #     0, 0, 0,          # 正常0（持续3）
     #     2, 0, 0,           # 异常0（持续2）

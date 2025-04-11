@@ -11,16 +11,27 @@ reorder_idx = [
 reorder_idx = np.array(reorder_idx) - 1
 
 if __name__ == "__main__":
-    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/4-0_Jun"
+    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/5-1-0_Jun"
 
-    ext = "pressure_sync.denoise.split_*.txt"
-    pressure_ls = natsorted(glob.glob(os.path.join(main_dir, "pressure", ext)))
-    pressure_ls = [x for x in pressure_ls if x.split(".")[-2].startswith("split")]
+    ext = "pressure.improved.cat.revised.denoise"
+    # pressure_ls = natsorted(glob.glob(os.path.join(main_dir, "pressure", ext)))
+    # pressure_ls = [x for x in pressure_ls if x.split(".")[-2].startswith("split")]
 
-    for pressure_path in pressure_ls:
-        pressure = np.loadtxt(pressure_path)
+    # for pressure_path in pressure_ls:
+    #     pressure = np.loadtxt(pressure_path)
         
-        pressure_reorder = pressure[:, reorder_idx]
+    #     pressure_reorder = pressure[:, reorder_idx]
 
-        save_path = pressure_path.replace(".txt", ".reorder.txt")
-        np.savetxt(save_path, pressure_reorder, fmt="%d")
+    #     save_path = pressure_path.replace(".txt", ".reorder.txt")
+    #     np.savetxt(save_path, pressure_reorder, fmt="%d")
+
+    pressure_path = os.path.join(main_dir, "pressure", ext)
+    pressure_t_p_data = np.loadtxt(pressure_path)
+    pressure_data = pressure_t_p_data[:, 1:]
+    pressure_data = pressure_data[:, reorder_idx]
+    # pressure_t_p_data[:, 1:] = pressure_data
+
+    new_pressure_t_p_data = np.concatenate([pressure_t_p_data[:, :1], pressure_data], axis=1)
+    print(new_pressure_t_p_data.shape)
+    save_path = pressure_path.replace(".denoise", ".denoise.reorder")
+    np.savetxt(save_path, new_pressure_t_p_data, fmt="%.3f")

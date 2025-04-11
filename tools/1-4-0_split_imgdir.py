@@ -13,21 +13,40 @@ def split_imgdir(imgdir, split_dt, is_rm_origin=True):
             continue
 
         split_start, split_end = split_id
-        split_img_dir = imgdir + f'.{split_dt_name}'
+        sep = imgdir.split('/')
+
+        if '.rgb' in imgdir:
+            mod = 'rgb'
+        elif '.depth' in imgdir:
+            mod = 'depth'
+        else:
+            raise ValueError(f'Unknown image type: {imgdir}')
+
+        split_img_dir = '/'+os.path.join(*sep[:-2], '1-0_split', f'{split_dt_name}', sep[-2], mod)
+
         if os.path.exists(split_img_dir):
             os.system(f'rm -rf {split_img_dir}')
         os.makedirs(split_img_dir, exist_ok=True)
         for i in range(split_start, split_end+1):
-            if os.path.exists(os.path.join(imgdir, f"{i:06d}.png")):
-                name = f"{i:06d}.png"
-            elif os.path.exists(os.path.join(imgdir, f"{i:06d}.jpg")):
-                name = f"{i:06d}.jpg"
-            else:
+            print(i)
+            # if os.path.exists(os.path.join(imgdir, f"{i:06d}.png")):
+            #     name = f"{i:06d}.png"
+            # elif os.path.exists(os.path.join(imgdir, f"{i:06d}.jpg")):
+            #     name = f"{i:06d}.jpg"
+            # else:
+            #     continue
+            
+            _src = os.path.join(imgdir, f"{i:06d}*.png")
+            src_p = glob.glob(_src) + glob.glob(_src.replace('.png', '.jpg'))
+            if len(src_p) == 0:
                 continue
+            src_p = src_p[0]
+            name = os.path.basename(src_p)
+
             src_p = os.path.join(imgdir, name)
             dst_p = os.path.join(split_img_dir, name)
-            shutil.move(src_p, dst_p)
-            # shutil.copy(src_p, dst_p)
+            # shutil.move(src_p, dst_p)
+            shutil.copy(src_p, dst_p)
 
     if is_rm_origin:
         shutil.rmtree(imgdir)
@@ -132,7 +151,7 @@ if __name__ == "__main__":
     }
     for k, v in split_dt.items(): ##########
         split_dt[k] = [v[0] - 27, v[1] - 27]
-    is_rm_origin = True
+    is_rm_origin = False
 
 
     split_dt_ls = [split_dt] * len(img_dir_ls)

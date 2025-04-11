@@ -42,14 +42,19 @@ def undistort_imgdir(img_dir: str, intrinsic: np.ndarray, distortion: np.ndarray
     os.rename(img_dir, f"{img_dir}.undistort")
 
 if __name__ == '__main__':
-    ext = '.rgb.sync'
-    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/4-0_Jun"
-    smartphone_img_dir_ls = natsort.natsorted(glob.glob(os.path.join(main_dir, f"smartphone_*/*{ext}")))[0]
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--main_dir", type=str, default="/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/4-0_Jun")
+    args = parser.parse_args()
+
+    main_dir = args.main_dir
+    ext = '.rgb'
+    smartphone_img_dir_ls = natsort.natsorted(glob.glob(os.path.join(main_dir, f"smartphone_*/*{ext}")))
     # fisheye_img_dir_ls = natsort.natsorted(glob.glob(os.path.join(main_dir, f"fisheye_*/*{ext}")))[0]
     # realsense_img_dir_ls = natsort.natsorted(glob.glob(os.path.join(main_dir, f"realsense_*/*{ext}")))[0]
     # realsense_depth_img_dir_ls = natsort.natsorted(glob.glob(os.path.join(main_dir, f"realsense_*/*{ext.replace('.rgb', '.depth')}")))[0]
     img_dir_ls = [
-        smartphone_img_dir_ls,
+        *smartphone_img_dir_ls,
         # fisheye_img_dir_ls,
         # realsense_img_dir_ls, #! don't undistort realsense images
         # realsense_depth_img_dir_ls, #! don't undistort realsense depth images
@@ -73,7 +78,7 @@ if __name__ == '__main__':
             print(f'Unknown camera: {camera_type} {camera_name}')
         intrinsic_ls.append(intrinsic)
         distortion_ls.append(distortion)
-
+    
     for i in range(len(img_dir_ls)):
         undistort_imgdir(img_dir_ls[i], intrinsic_ls[i], distortion_ls[i])
         

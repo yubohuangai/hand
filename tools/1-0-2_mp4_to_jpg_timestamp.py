@@ -61,10 +61,14 @@ def mp4_to_img(video_path: str, output_dir: str, fps: int = None):
 
 
 if __name__ == "__main__":
-    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/4-0_Jun"
-    input_path_ls = natsort.natsorted(glob.glob(os.path.join(main_dir, "*/*.mp4")))
-    # input_path_ls = [x for x in input_path_ls if 'k4a' in x]
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--main_dir", type=str, default="/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/4-0-1_fisheye_calib")
+    args = parser.parse_args()
 
+    main_dir = args.main_dir
+    input_path_ls = natsort.natsorted(glob.glob(os.path.join(main_dir, "*/*.mp4")))
+    # input_path_ls = [x for x in input_path_ls if 'k4a' not in x]
 
     output_dir_ls = []
     for input_path in input_path_ls:
