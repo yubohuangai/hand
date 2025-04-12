@@ -17,16 +17,16 @@ from lib.viz_img import draw_kpt2d
 from lib.fisheye_utils import fisheye_project_points
 
 
-fisheye_dist_coeffs = FISHEYE['INSTA360X4']['DISTORTION'].reshape(1, -1)
+fisheye_dist_coeffs = FISHEYE['INSTA360']['DISTORTION'].reshape(1, -1)
 
 
 def pnp_solve_aruco_3D(imgdir, cam_K, aruco_pts_ori):
     img_files = natsort.natsorted(glob.glob(os.path.join(imgdir, '*.jpg')))
-    aruco_2d_dir = imgdir.replace('rgb', 'aruco_5x5_pose2d')
-    aruco_3d_save_dir = imgdir.replace('rgb', 'aruco_5x5_all_pose3d')
+    aruco_2d_dir = imgdir.replace('rgb', 'aruco_2d')
+    aruco_3d_save_dir = imgdir.replace('rgb', 'desk2cam_rt')
     os.makedirs(aruco_3d_save_dir, exist_ok=True)
 
-    for img_file in tqdm.tqdm(img_files):
+    for i, img_file in enumerate(tqdm.tqdm(img_files)):
         name = os.path.basename(img_file).replace('.jpg', '')
         aruco_2d_file = os.path.join(aruco_2d_dir, f"{name}.pkl")
         aruco_3d_file = os.path.join(aruco_3d_save_dir, f"{name}.txt")
@@ -55,21 +55,29 @@ def pnp_solve_aruco_3D(imgdir, cam_K, aruco_pts_ori):
                     rt = np.concatenate([rmat, tvecs], axis=1)
                     np.savetxt(aruco_3d_file, rt)
 
+                    if i == 0:
+                        img = cv2.imread(img_file)
+                        if 'fisheye' in img_file:
+                            proj_pts = cv2.fisheye.projectPoints(aruco_3d_ori[:, None, :, 0], rvecs, tvecs, cam_K, fisheye_dist_coeffs)[0]
+                        else:
+                            proj_pts = cv2.projectPoints(aruco_3d_ori, rvecs, tvecs, cam_K, np.zeros(5))[0]
+                        img = draw_kpt2d(img, proj_pts[:, 0], color=[0, 0, 255])
+                        img = draw_kpt2d(img, aruco_2d_detected[:, 0], color=[0, 255, 0])
+                        cv2.imwrite("tmp.jpg", img)
+
 
 if __name__ == "__main__":
     ext = 'rgb'
-    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/4-0_Jun"
-    save_ext = '.extrinsic'
-    aruco_rel_pose_path = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/2-1_calib_Aruco/rel_aruco_pose.pkl"
+    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/5-1-0_Jun"
+    aruco_rel_pose_path = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/0-1_aruco_reletive_pose"
 
     cam_rgb_dir_ls = natsort.natsorted(glob.glob(os.path.join(main_dir, '1-0_split', f"*/*/{ext}")))
     if len(cam_rgb_dir_ls) == 0:
         raise ValueError(f'No data found in {os.path.join(main_dir, "1-0_split", f"*/*/{ext}")}')
     
-    with open(aruco_rel_pose_path, 'rb') as f:
-        aruco_rel_pose = pickle.load(f)
-    aruco_rel_rm = R.from_quat(aruco_rel_pose['rel_aruco_rq']).as_matrix() # to rotvec
-    aruco_rel_t = aruco_rel_pose['rel_aruco_t']
+    aruco_rel_p_ls = natsort.natsorted(glob.glob(os.path.join(aruco_rel_pose_path, '*.txt')))
+    aruco_rel_rt = np.stack([np.loadtxt(x) for x in aruco_rel_p_ls], axis=0)
+
     aruco_pts_ori = np.array([
         [-0.5, 0.5, 0],
         [0.5, 0.5, 0],
@@ -78,8 +86,8 @@ if __name__ == "__main__":
     ])[None].repeat(72, axis=0)
     aruco_pts_ori[:72] *= 45
 
-    aruco_pts_ori = np.einsum('nij,nkj->nki', aruco_rel_rm, aruco_pts_ori)
-    aruco_pts_ori = aruco_pts_ori + aruco_rel_t[:, None]
+    aruco_pts_ori = np.einsum('nij,nkj->nki', aruco_rel_rt[:, :3, :3], aruco_pts_ori)
+    aruco_pts_ori = aruco_pts_ori + aruco_rel_rt[:, :3, 3][:, None]
 
     cam_K_ls = []
     for dir_p in cam_rgb_dir_ls:
@@ -124,10 +132,6 @@ if __name__ == "__main__":
     k4a_cam_K_ls = np.array(k4a_cam_K_ls)
     other_cam_K_ls = np.array(other_cam_K_ls)
     fisheye_cam_K_ls = np.array(fisheye_cam_K_ls)
-
-    k4a_aruco_pose_dir_ls = [x + '.aruco_5x5_pose' for x in k4a_rgb_dir_ls]
-    other_aruco_pose_dir_ls = [x + '.aruco_5x5_pose' for x in other_rgb_dir_ls]
-    fisheye_aruco_pose_dir_ls = [x + '.aruco_5x5_pose' for x in fisheye_rgb_dir_ls]
 
 
     from lib.camera_transf import CamTransfRt

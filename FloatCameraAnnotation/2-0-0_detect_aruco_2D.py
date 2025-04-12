@@ -86,7 +86,7 @@ def detect_aruco(rgb_dir_ls, cam_K_ls, save_dir_ls):
 
 if __name__ == "__main__":
     ext = 'rgb'
-    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/4-0_Jun"
+    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/5-1-0_Jun"
     cam_rgb_dir_ls = natsort.natsorted(glob.glob(os.path.join(main_dir, '1-0_split', f"*/*/{ext}")))
     if len(cam_rgb_dir_ls) == 0:
         raise ValueError(f'No data found in {os.path.join(main_dir, "1-0_split", f"*/*/{ext}")}')
@@ -95,7 +95,7 @@ if __name__ == "__main__":
 
     aruco_pose_dir_ls = []
     for x in cam_rgb_dir_ls:
-        save_dir = x.replace(ext, 'aruco_5x5_pose2d')
+        save_dir = x.replace(ext, 'aruco_2d')
         os.makedirs(save_dir, exist_ok=True)
         aruco_pose_dir_ls.append(save_dir)
 

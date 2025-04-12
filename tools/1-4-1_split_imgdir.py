@@ -71,17 +71,17 @@ if __name__ == "__main__":
         raise ValueError(f'No image found in {main_dir}')
 
     split_dt = {
-        'split_0_cylinder_1': [3471, 5444],
-        'split_1_cylinder_3': [5711, 7499],
-        'split_2_cylinder_4': [7707, 9237],
-        'split_3_tenderflake': [9587, 11057],
-        'split_4_mustard': [11368, 13095],
-        'split_5_shampool': [13454, 15137],
-        "split_6_tablesalt": [15574, 17124],
-        "split_7_cheezit": [17636, 19547],
-        "split_8_hungryjack": [19716, 21557],
-        "split_9_drill": [20085, 24623],
-        "split_10_tide": [25268, 26990],
+        # 'split_0_cylinder_1': [3471, 5444],
+        # 'split_1_cylinder_3': [5711, 7499],
+        # 'split_2_cylinder_4': [7707, 9237],
+        # 'split_3_tenderflake': [9587, 11057],
+        # 'split_4_mustard': [11368, 13095],
+        # 'split_5_shampool': [13454, 15137],
+        # "split_6_tablesalt": [15574, 17124],
+        # "split_7_cheezit": [17636, 19547],
+        # "split_8_hungryjack": [19716, 21557],
+        "split_9_drill": [22385, 24623],
+        "split_10_tide": [25310, 26974],
     }
     for k, v in split_dt.items(): ##########
         split_dt[k] = [v[0], v[1]]
