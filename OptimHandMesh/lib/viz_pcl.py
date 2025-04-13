@@ -138,7 +138,9 @@ def visualize_pcl(pcl, color=None, is_show=True):
         pcd.paint_uniform_color(color)
 
     if is_show:
-        o3d.visualization.draw_geometries([pcd])
+        frame = o3d.geometry.TriangleMesh.create_coordinate_frame(size=100)
+        frame.transform(np.eye(4))
+        o3d.visualization.draw_geometries([pcd, frame])
     else:
         return pcd
     
