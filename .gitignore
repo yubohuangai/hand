@@ -33,7 +33,9 @@
 *.pkl
 *.txt
 *.zip
+tmp*
 
 **/data
 **/data*
 **/output
+XElement_3D_Scanner
