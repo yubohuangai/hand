@@ -53,6 +53,8 @@ def pnp_solve_aruco_3D(imgdir, cam_K, aruco_pts_ori):
                 if ret:
                     rmat = R.from_rotvec(rvecs.reshape(-1)).as_matrix()
                     rt = np.concatenate([rmat, tvecs], axis=1)
+                    rt = np.concatenate([rt, np.zeros((1, 4))], axis=0)
+                    rt[-1, -1] = 1
                     np.savetxt(aruco_3d_file, rt)
 
                     if i == 0:
@@ -158,12 +160,12 @@ if __name__ == "__main__":
     cam_E_ls = np.array(cam_E_ls)
 
 
-    # for k4a_rgb_dir, k4a_cam_K in zip(k4a_rgb_dir_ls, k4a_cam_K_ls):
-    #     pnp_solve_aruco_3D(k4a_rgb_dir, k4a_cam_K, aruco_pts_ori)
+    for k4a_rgb_dir, k4a_cam_K in zip(k4a_rgb_dir_ls, k4a_cam_K_ls):
+        pnp_solve_aruco_3D(k4a_rgb_dir, k4a_cam_K, aruco_pts_ori)
 
-    # for other_rgb_dir, other_cam_K in zip(other_rgb_dir_ls, other_cam_K_ls):
-    #     pnp_solve_aruco_3D(other_rgb_dir, other_cam_K, aruco_pts_ori)
+    for other_rgb_dir, other_cam_K in zip(other_rgb_dir_ls, other_cam_K_ls):
+        pnp_solve_aruco_3D(other_rgb_dir, other_cam_K, aruco_pts_ori)
 
-    for fisheye_rgb_dir, fisheye_cam_K in zip(fisheye_rgb_dir_ls, fisheye_cam_K_ls):
-        pnp_solve_aruco_3D(fisheye_rgb_dir, fisheye_cam_K, aruco_pts_ori)
+    # for fisheye_rgb_dir, fisheye_cam_K in zip(fisheye_rgb_dir_ls, fisheye_cam_K_ls):
+    #     pnp_solve_aruco_3D(fisheye_rgb_dir, fisheye_cam_K, aruco_pts_ori)
 

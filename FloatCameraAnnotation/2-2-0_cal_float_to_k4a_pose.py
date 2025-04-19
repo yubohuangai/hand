@@ -3,15 +3,147 @@ import glob
 import pickle
 import numpy as np
 import cv2
+import natsort
+from scipy.spatial.transform import Rotation as R
 
+from lib.avg_rot import average_quaternion_numpy
+from lib.camera_transf import CamTransfRt
 
 if __name__ == "__main__":
-    ext = 'rgb'
-    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/4-0_Jun"
-    save_ext = '.extrinsic'
-    aruco_rel_pose_path = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/2-1_calib_Aruco/rel_aruco_pose.pkl"
+    ext = 'desk2cam_rt'
+    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/5-1-0_Jun"
 
-    cam_rgb_dir_ls = natsort.natsorted(glob.glob(os.path.join(main_dir, '1-0_split', f"*/*/{ext}")))
-    if len(cam_rgb_dir_ls) == 0:
-        raise ValueError(f'No data found in {os.path.join(main_dir, "1-0_split", f"*/*/{ext}")}')
+    k4a_extrinsic_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/5-0-0_calib_multi_k4a"
+    k4a_extrinsic_rq = np.loadtxt(os.path.join(k4a_extrinsic_dir, 'k4a_extrinsic_rq.txt'))
+    k4a_extrinsic_t = np.loadtxt(os.path.join(k4a_extrinsic_dir, 'k4a_extrinsic_t.txt'))
+    k4a_cam_transf = CamTransfRt(k4a_extrinsic_rq, k4a_extrinsic_t)
+    k4a_extrinsic_ls = [k4a_cam_transf.get_n2m_Rt(0, i) for i in range(6)]
+    k4a_extrinsic_ls = np.array(k4a_extrinsic_ls)
+
+    d2c_p_ls = natsort.natsorted(glob.glob(os.path.join(main_dir, '1-0_split', f"*/*/{ext}/*.txt")))
+    if len(d2c_p_ls) == 0:
+        raise ValueError(f'No data found in {os.path.join(main_dir, "1-0_split", f"*/*/{ext}/*.txt")}')
+    
+    k4a_0_d2c_p = [x for x in d2c_p_ls if 'k4a_000050215012' in x]
+    k4a_0_d2c_rt = np.stack([np.loadtxt(x) for x in k4a_0_d2c_p], axis=0)
+    k4a_0_d2c_r = k4a_0_d2c_rt[:, :3, :3]
+    k4a_0_d2c_rq = R.from_matrix(k4a_0_d2c_r).as_quat()
+    k4a_0_d2c_rq_avg = average_quaternion_numpy(k4a_0_d2c_rq)
+    k4a_0_d2c_r_avg = R.from_quat(k4a_0_d2c_rq_avg).as_matrix()
+    k4a_0_d2c_t_avg = np.mean(k4a_0_d2c_rt[:, :3, 3], axis=0)
+    k4a_0_d2c_rt_avg = np.eye(4)
+    k4a_0_d2c_rt_avg[:3, :3] = k4a_0_d2c_r_avg
+    k4a_0_d2c_rt_avg[:3, 3] = k4a_0_d2c_t_avg
+
+    k4a_1_d2c_p = [x for x in d2c_p_ls if 'k4a_000619514412' in x]
+    k4a_1_d2c_rt = np.stack([np.loadtxt(x) for x in k4a_1_d2c_p], axis=0)
+    k4a_1_d2c_r = k4a_1_d2c_rt[:, :3, :3]
+    k4a_1_d2c_rq = R.from_matrix(k4a_1_d2c_r).as_quat()
+    k4a_1_d2c_rq_avg = average_quaternion_numpy(k4a_1_d2c_rq)
+    k4a_1_d2c_r_avg = R.from_quat(k4a_1_d2c_rq_avg).as_matrix()
+    k4a_1_d2c_t_avg = np.mean(k4a_1_d2c_rt[:, :3, 3], axis=0)
+    k4a_1_d2c_rt_avg = np.eye(4)
+    k4a_1_d2c_rt_avg[:3, :3] = k4a_1_d2c_r_avg
+    k4a_1_d2c_rt_avg[:3, 3] = k4a_1_d2c_t_avg
+    k4a_10_d2c_rt_avg = np.linalg.inv(k4a_extrinsic_ls[1]) @ k4a_1_d2c_rt_avg
+
+    k4a_2_d2c_p = [x for x in d2c_p_ls if 'k4a_000623301312' in x]
+    k4a_2_d2c_rt = np.stack([np.loadtxt(x) for x in k4a_2_d2c_p], axis=0)
+    k4a_2_d2c_r = k4a_2_d2c_rt[:, :3, :3]
+    k4a_2_d2c_rq = R.from_matrix(k4a_2_d2c_r).as_quat()
+    k4a_2_d2c_rq_avg = average_quaternion_numpy(k4a_2_d2c_rq)
+    k4a_2_d2c_r_avg = R.from_quat(k4a_2_d2c_rq_avg).as_matrix()
+    k4a_2_d2c_t_avg = np.mean(k4a_2_d2c_rt[:, :3, 3], axis=0)
+    k4a_2_d2c_rt_avg = np.eye(4)
+    k4a_2_d2c_rt_avg[:3, :3] = k4a_2_d2c_r_avg
+    k4a_2_d2c_rt_avg[:3, 3] = k4a_2_d2c_t_avg
+    k4a_20_d2c_rt_avg = np.linalg.inv(k4a_extrinsic_ls[2]) @ k4a_2_d2c_rt_avg
+
+    k4a_3_d2c_p = [x for x in d2c_p_ls if 'k4a_000756301312' in x]
+    k4a_3_d2c_rt = np.stack([np.loadtxt(x) for x in k4a_3_d2c_p], axis=0)
+    k4a_3_d2c_r = k4a_3_d2c_rt[:, :3, :3]
+    k4a_3_d2c_rq = R.from_matrix(k4a_3_d2c_r).as_quat()
+    k4a_3_d2c_rq_avg = average_quaternion_numpy(k4a_3_d2c_rq)
+    k4a_3_d2c_r_avg = R.from_quat(k4a_3_d2c_rq_avg).as_matrix()
+    k4a_3_d2c_t_avg = np.mean(k4a_3_d2c_rt[:, :3, 3], axis=0)
+    k4a_3_d2c_rt_avg = np.eye(4)
+    k4a_3_d2c_rt_avg[:3, :3] = k4a_3_d2c_r_avg
+    k4a_3_d2c_rt_avg[:3, 3] = k4a_3_d2c_t_avg
+    k4a_30_d2c_rt_avg = np.linalg.inv(k4a_extrinsic_ls[3]) @ k4a_3_d2c_rt_avg
+
+    k4a_4_d2c_p = [x for x in d2c_p_ls if 'k4a_000757214012' in x]
+    k4a_4_d2c_rt = np.stack([np.loadtxt(x) for x in k4a_4_d2c_p], axis=0)
+    k4a_4_d2c_r = k4a_4_d2c_rt[:, :3, :3]
+    k4a_4_d2c_rq = R.from_matrix(k4a_4_d2c_r).as_quat()
+    k4a_4_d2c_rq_avg = average_quaternion_numpy(k4a_4_d2c_rq)
+    k4a_4_d2c_r_avg = R.from_quat(k4a_4_d2c_rq_avg).as_matrix()
+    k4a_4_d2c_t_avg = np.mean(k4a_4_d2c_rt[:, :3, 3], axis=0)
+    k4a_4_d2c_rt_avg = np.eye(4)
+    k4a_4_d2c_rt_avg[:3, :3] = k4a_4_d2c_r_avg
+    k4a_4_d2c_rt_avg[:3, 3] = k4a_4_d2c_t_avg
+    k4a_40_d2c_rt_avg = np.linalg.inv(k4a_extrinsic_ls[4]) @ k4a_4_d2c_rt_avg
+
+    k4a_5_d2c_p = [x for x in d2c_p_ls if 'k4a_001512595012' in x]
+    k4a_5_d2c_rt = np.stack([np.loadtxt(x) for x in k4a_5_d2c_p], axis=0)
+    k4a_5_d2c_r = k4a_5_d2c_rt[:, :3, :3]
+    k4a_5_d2c_rq = R.from_matrix(k4a_5_d2c_r).as_quat()
+    k4a_5_d2c_rq_avg = average_quaternion_numpy(k4a_5_d2c_rq)
+    k4a_5_d2c_r_avg = R.from_quat(k4a_5_d2c_rq_avg).as_matrix()
+    k4a_5_d2c_t_avg = np.mean(k4a_5_d2c_rt[:, :3, 3], axis=0)
+    k4a_5_d2c_rt_avg = np.eye(4)
+    k4a_5_d2c_rt_avg[:3, :3] = k4a_5_d2c_r_avg
+    k4a_5_d2c_rt_avg[:3, 3] = k4a_5_d2c_t_avg
+    k4a_50_d2c_rt_avg = np.linalg.inv(k4a_extrinsic_ls[5]) @ k4a_5_d2c_rt_avg
+
+    k4a_0_d2c_rt_ls = np.stack([k4a_0_d2c_rt_avg, k4a_10_d2c_rt_avg, k4a_20_d2c_rt_avg, k4a_30_d2c_rt_avg, k4a_40_d2c_rt_avg, k4a_50_d2c_rt_avg], axis=0)
+    k4a_0_d2c_rq_ls = R.from_matrix(k4a_0_d2c_rt_ls[:, :3, :3]).as_quat()
+    k4a_0_d2c_rq_avg = average_quaternion_numpy(k4a_0_d2c_rq_ls)
+    k4a_0_d2c_r_avg = R.from_quat(k4a_0_d2c_rq_avg).as_matrix()
+    k4a_0_d2c_t_avg = np.mean(k4a_0_d2c_rt_ls[:, :3, 3], axis=0)
+    k4a_0_d2c_rt_avg = np.eye(4)
+    k4a_0_d2c_rt_avg[:3, :3] = k4a_0_d2c_r_avg
+    k4a_0_d2c_rt_avg[:3, 3] = k4a_0_d2c_t_avg
+
+    for d2c_p in d2c_p_ls:
+        if "k4a" in d2c_p:
+            if "k4a_000050215012" in d2c_p:
+                ki = 0
+            elif "k4a_000619514412" in d2c_p:
+                ki = 1
+            elif "k4a_000623301312" in d2c_p:
+                ki = 2
+            elif "k4a_000756301312" in d2c_p:
+                ki = 3
+            elif "k4a_000757214012" in d2c_p:
+                ki = 4
+            elif "k4a_001512595012" in d2c_p:
+                ki = 5
+
+            extrinsic = k4a_extrinsic_ls[ki]
+
+            # if "k4a_000619514412" in d2c_p:
+            #     print(ki)
+            #     print(d2c_p)
+            #     print(extrinsic)
+
+            #     d2c_rt_ = np.loadtxt(d2c_p)
+            #     d2c_rt = np.eye(4)
+            #     d2c_rt[:3] = d2c_rt_
+            #     extrinsic = d2c_rt @ np.linalg.inv(k4a_0_d2c_rt_avg)
+            #     print(extrinsic)
+            #     exit()
+
+        else:
+            d2c_rt = np.loadtxt(d2c_p)
+            # d2c_rt = np.eye(4)
+            # d2c_rt[:3] = d2c_rt_
+            extrinsic = d2c_rt @ np.linalg.inv(k4a_0_d2c_rt_avg)
+
+        save_path = d2c_p.replace("desk2cam_rt", "cam_extrinsic")
+        os.makedirs(os.path.dirname(save_path), exist_ok=True)
+        np.savetxt(save_path, extrinsic)
+
+        
+        
+            
     
