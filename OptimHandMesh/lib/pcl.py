@@ -27,6 +27,7 @@ def nearest_neighbor_pth(src_pcl, dst_pcl):
     # src_pcl: (..., N, 3)
     # dst_pcl: (..., M, 3)
     # return: (..., N, 3)
+    @torch.no_grad() # index is not differentiable
     def run_one(src_pcl, dst_pcl):
         _src = src_pcl[:, None]
         _dst = dst_pcl[None]
@@ -39,6 +40,29 @@ def nearest_neighbor_pth(src_pcl, dst_pcl):
         return run_one(src_pcl, dst_pcl)
     else:
         return torch.vmap(run_one)(src_pcl, dst_pcl)
+    
+
+def nearest_neighbor_pth(src_pcl, dst_pcl):
+    # src_pcl: (..., N, 3)
+    # dst_pcl: (..., M, 3)
+    # return: (..., N, 3)
+    @torch.no_grad() # index is not differentiable
+    def run_one(src_pcl, dst_pcl):
+        _src = src_pcl[:, None]
+        _dst = dst_pcl[None]
+        diff = _src - _dst
+        dist = torch.norm(diff, dim=-1)
+        idx = torch.argmin(dist, dim=-1)
+        return idx
+    
+    if src_pcl.ndim == 2:
+        return run_one(src_pcl, dst_pcl)
+    else:
+        idx_ls = []
+        for i in range(src_pcl.shape[0]):
+            idx = run_one(src_pcl[i], dst_pcl[i])
+            idx_ls.append(idx)
+        return torch.stack(idx_ls, dim=0)
 
 
 def nearest_neighbor_np(src_pcl, dst_pcl):

@@ -57,7 +57,7 @@ if __name__ == "__main__":
 
         obj_name = obj_name+"_align.obj_fps_2048.npy"
         obj_path = os.path.join("/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/XElement_3D_Scanner", obj_name)
-        cmd = f"python 2-2-0_optim_joint_HO.py --img_dir {split_dir} --obj_path {obj_path}"
+        cmd = f"python 2-2-1_optim_joint_HO.py --img_dir {split_dir}"
         
         cmd_ls.append(cmd)
 
