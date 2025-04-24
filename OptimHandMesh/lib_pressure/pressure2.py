@@ -1,11 +1,25 @@
 import json
 import numpy as np
 import torch
+import cv2
+import matplotlib.pyplot as plt
+import os
 
-pressure_data = json.load(open('lib_pressure/pressure_anchor.json'))
-VERT2PRESSURE_INDEX = np.array(pressure_data['index'])
-VERT2PRESSURE_WEIGHT = np.array(pressure_data['weight'])
-VERT2PRESSURE_WEIGHT_PTH = torch.from_numpy(VERT2PRESSURE_WEIGHT).float()
+try:
+    json_path = 'lib_pressure/pressure_anchor.json'
+    if not os.path.exists(json_path):
+        raise FileNotFoundError(f"Pressure anchor file not found at: {json_path}")
+        
+    pressure_data = json.load(open(json_path))
+    if 'index' not in pressure_data or 'weight' not in pressure_data:
+        raise KeyError("Pressure data must contain 'index' and 'weight' fields")
+        
+    VERT2PRESSURE_INDEX = np.array(pressure_data['index'])
+    VERT2PRESSURE_WEIGHT = np.array(pressure_data['weight'])
+    VERT2PRESSURE_WEIGHT_PTH = torch.from_numpy(VERT2PRESSURE_WEIGHT).float()
+except Exception as e:
+    print(f"Error initializing pressure data: {str(e)}")
+    raise
 
 
 def vert_to_pressure_anchor(vert):
@@ -66,3 +80,44 @@ def batch_vert_to_pressure_anchor(vert):
         raise ValueError(f"Invalid type: {type(vert)}")
     return anchor, direction
 
+pressure_loc = np.array([
+    [189, 1358],
+    [278, 1610],
+    [717, 1609],
+    [803, 1359],
+    [105, 1107],
+    [363, 1108],
+    [629, 1107],
+    [888, 1107],
+    [1162, 1240],
+    [1102, 803],
+    [1223, 805],
+    [1162, 669],
+    [888, 805],
+    [890, 502],
+    [932, 246],
+    [890, 129],
+    [631, 797],
+    [630, 478],
+    [666, 189],
+    [622, 70],
+    [363, 805],
+    [363, 502],
+    [407, 243],
+    [363, 128],
+    [104, 833],
+    [104, 588],
+    [146, 385],
+    [104, 271],
+])  
+
+
+pressure_distrib_img = cv2.imread("./lib_pressure/pressure_distrib.jpg")
+def viz_pressure_distribution(color_ls):
+    img = pressure_distrib_img.copy()
+
+    for i in range(pressure_loc.shape[0]):
+        color = color_ls[i].tolist()
+        cv2.circle(img, (pressure_loc[i, 0], pressure_loc[i, 1]), 40, color, -1)
+
+    return img
