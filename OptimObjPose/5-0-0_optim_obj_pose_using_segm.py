@@ -42,7 +42,7 @@ def fps_mask(mask, num_points=2048):
 
 def load_camera_data(camera_dir):
     rgb_dir = os.path.join(camera_dir, 'rgb')
-    mask_dir = os.path.join(camera_dir, 'mask_obj')
+    mask_dir = os.path.join(camera_dir, 'mask_obj2')
     cam_extr_dir = os.path.join(camera_dir, 'cam_extrinsic')
     timestamp_p = os.path.join(camera_dir, 'timestamp.txt')
 
@@ -53,7 +53,7 @@ def load_camera_data(camera_dir):
     cam_extr_ls = []
     confidence_ls = []
     for i in tqdm.trange(len(rgb_p_ls)):
-        mask_p = rgb_p_ls[i].replace('rgb', 'mask_obj').replace('jpg', 'png')
+        mask_p = rgb_p_ls[i].replace('rgb', 'mask_obj2').replace('jpg', 'png')
         cam_extr_p = rgb_p_ls[i].replace('rgb', 'cam_extrinsic').replace('jpg', 'txt')
 
         if os.path.exists(mask_p) and os.path.exists(cam_extr_p):
@@ -80,7 +80,7 @@ def load_camera_data(camera_dir):
 
 def run(img_dir, obj_pcd, init_pose, device):
     camera_name_ls = natsort.natsorted(os.listdir(img_dir))
-    camera_name_ls = [camera_name for camera_name in camera_name_ls if 'fisheye' not in camera_name]
+    camera_name_ls = [camera_name for camera_name in camera_name_ls if 'fisheye' not in camera_name and "pressure" not in camera_name]
 
     cam_K_ls = []
     for camera_name in camera_name_ls:
@@ -178,6 +178,7 @@ def run(img_dir, obj_pcd, init_pose, device):
             i_ts_ls.append(i_v_ts)
             i_mask_uv_ls.append(i_v_mask_uv)
             i_confidence_ls.append(i_v_confidence)
+
             i_cam_E_ls.append(i_v_cam_E)
             i_cam_K_ls.append(i_v_cam_K)
             i_rgb_p_ls.append(i_v_rgb_p)
@@ -216,11 +217,21 @@ def run(img_dir, obj_pcd, init_pose, device):
             t_curr,
             t_next,
             i_rgb_p_ls,
-            iter_num=100,
+            iter_num=50,
             info=img_dir.split("1-0_split/")[-1] + f" {idx}",
             idx=idx
         )
 
+
+def get_weight_from_dist(x, dist_thresh=(5, 10)):
+    # x: (C, M)
+    w = torch.ones_like(x)
+    w[x < dist_thresh[0]] = 1
+    w[x > dist_thresh[1]] = 0
+    inter_mask = (x >= dist_thresh[0]) & (x <= dist_thresh[1])
+    w[inter_mask] = 1 - (x[inter_mask] - dist_thresh[0]) / (dist_thresh[1] - dist_thresh[0])
+    w = w.detach()
+    return w
 
 def optim_one_period(
         obj_pcd,
@@ -295,9 +306,6 @@ def optim_one_period(
         elif i == iter_num // 2:
             optimizer.param_groups[0]["lr"] = 0.001
             optimizer.param_groups[1]["lr"] = 0.5
-        elif i == iter_num * 3 / 4:
-            optimizer.param_groups[0]["lr"] = 0.0003
-            optimizer.param_groups[1]["lr"] = 0.25
 
         camera_ts_w1 = (camera_ts - t_curr) / (t_next - t_curr) + time_offset
         camera_ts_w2 = (t_next - camera_ts) / (t_next - t_curr) - time_offset
@@ -330,7 +338,8 @@ def optim_one_period(
         mask2proj_obj_pcd = obj_pcd_cam_c_proj[idx_tensor, mask2proj_idx]
         mask2proj_diff = mask_uv - mask2proj_obj_pcd
         mask2proj_error = torch.norm(mask2proj_diff, dim=-1) # (C, M)
-        mask2proj_error = mask2proj_error * camera_conf[:, None]
+        weight = get_weight_from_dist(mask2proj_error)
+        mask2proj_error = mask2proj_error * camera_conf[:, None] * weight
 
         loss = torch.mean(mask2proj_error)
 
@@ -399,11 +408,11 @@ def optim_one_period(
     op_rt_w_cam_c_np = op_rt_w_cam_c.clone().detach().cpu().numpy()
     for i in range(len(op_rt_w_cam_c_np)):
         i_conf = camera_conf[i]
-        if i_conf > 0:
-            i_rgb_p = rgb_p_ls[i]
-            i_save_p = i_rgb_p.replace('rgb', 'pose_obj').replace('jpg', 'txt')
-            os.makedirs(os.path.dirname(i_save_p), exist_ok=True)
-            np.savetxt(i_save_p, op_rt_w_cam_c_np[i])
+        # if i_conf > 0:
+        i_rgb_p = rgb_p_ls[i]
+        i_save_p = i_rgb_p.replace('rgb', 'pose_obj').replace('jpg', 'txt')
+        os.makedirs(os.path.dirname(i_save_p), exist_ok=True)
+        np.savetxt(i_save_p, op_rt_w_cam_c_np[i])
 
     return op_rt
 

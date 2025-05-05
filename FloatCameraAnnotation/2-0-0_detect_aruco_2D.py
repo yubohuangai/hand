@@ -32,11 +32,12 @@ def detect_one_aruco(args):
                 continue
 
             obj_pts = np.array([
-                [-physics_size/2, physics_size/2, 0],
-                [physics_size/2, physics_size/2, 0],
-                [physics_size/2, -physics_size/2, 0],
-                [-physics_size/2, -physics_size/2, 0],
-            ], dtype=np.float64)
+                [-physics_size / 2, physics_size / 2, 0],
+                [physics_size / 2, physics_size / 2, 0],
+                [physics_size / 2, -physics_size / 2, 0],
+                [-physics_size / 2, -physics_size / 2, 0],
+            ],
+                               dtype=np.float64)
 
             # if 'fisheye' not in rgb_path:
             #     ret, rvecs, tvecs = cv2.solvePnP(obj_pts[:, None], corner[0][:, None], cameraMatrix=cam_K, distCoeffs=np.zeros(5))
@@ -45,7 +46,7 @@ def detect_one_aruco(args):
 
             # else:
             #     ret, rvecs, tvecs = cv2.fisheye.solvePnP(obj_pts[:, None], corner[0][:, None], cameraMatrix=cam_K, distCoeffs=FISHEYE['INSTA360X4']['DISTORTION'])
-                
+
             save_dt[aruco_id.item()] = {
                 # 'rvecs': rvecs,
                 # 'tvecs': tvecs,
@@ -79,18 +80,25 @@ def detect_aruco(rgb_dir_ls, cam_K_ls, save_dir_ls):
             cam_K_i_ls.append(cam_K)
             id_ls.append(i)
             # detect_one_aruco((rgb_path, save_dir, cam_K, i))
-    
+
         with mp.Pool(processes=mp.cpu_count()) as pool:
             pool.map(detect_one_aruco, zip(rgb_path_ls, save_dir_i_ls, cam_K_i_ls, id_ls))
 
 
 if __name__ == "__main__":
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--main_dir", type=str, required=True)
+    args = parser.parse_args()
+
+    main_dir = args.main_dir
+
     ext = 'rgb'
-    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/5-1-0_Jun"
+    # main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/5-1-0_Jun"
     cam_rgb_dir_ls = natsort.natsorted(glob.glob(os.path.join(main_dir, '1-0_split', f"*/*/{ext}")))
     if len(cam_rgb_dir_ls) == 0:
         raise ValueError(f'No data found in {os.path.join(main_dir, "1-0_split", f"*/*/{ext}")}')
-    
+
     # aruco_pose_dir_ls = [x.replace(ext, 'aruco_5x5_pose') for x in cam_rgb_dir_ls]
 
     aruco_pose_dir_ls = []

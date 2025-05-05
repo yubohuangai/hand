@@ -94,16 +94,16 @@ p27 = [690, 667]
 w27 = [1, 0]
 
 
-mano2pressure_mat = np.zeros((28, 778))
+MANO2PRESSURE_MAT = np.zeros((28, 778))
 for i in range(28):
     p_i = eval(f"p{i}")
     w_i = eval(f"w{i}")
-    mano2pressure_mat[i, p_i] = w_i
+    MANO2PRESSURE_MAT[i, p_i] = w_i
 
-mano2pressure_mat = mano2pressure_mat / mano2pressure_mat.sum(axis=-1, keepdims=True)
+MANO2PRESSURE_MAT = MANO2PRESSURE_MAT / MANO2PRESSURE_MAT.sum(axis=-1, keepdims=True)
 
 def mano_to_pressure_anchor(v):
-    return mano2pressure_mat @ v
+    return MANO2PRESSURE_MAT @ v
 
     
 

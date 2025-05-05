@@ -24,14 +24,10 @@ from lib.viz_img import draw_kpt2d
 from lib.MV_trianglulation import triangulate_with_topK
 from lib.render import RGBRenderer
 # from lib_pressure.pressure import mano_to_pressure_anchor, MANO2PRESSURE_MAT
-from lib_pressure.pressure2 import (
-    vert_to_pressure_anchor, 
-    batch_vert_to_pressure_anchor, 
-    VERT2PRESSURE_INDEX, 
-    VERT2PRESSURE_WEIGHT, 
-    VERT2PRESSURE_WEIGHT_PTH
-)
+from lib_pressure.pressure2 import (vert_to_pressure_anchor, batch_vert_to_pressure_anchor, VERT2PRESSURE_INDEX,
+                                    VERT2PRESSURE_WEIGHT, VERT2PRESSURE_WEIGHT_PTH)
 from lib.pcl import nearest_neighbor_pth
+
 mano = MANO(
     data_dir="./mano_data/",
     model_path="./mano_data/",
@@ -75,6 +71,17 @@ for k, v in f2v_dt.items():
     f2v_idx[k, :len(v)] = torch.tensor(v)
 
 
+def get_weight_from_dist(x, dist_thresh=(5, 10)):
+    # x: (C, M)
+    w = torch.ones_like(x)
+    w[x < dist_thresh[0]] = 1
+    w[x > dist_thresh[1]] = 0
+    inter_mask = (x >= dist_thresh[0]) & (x <= dist_thresh[1])
+    w[inter_mask] = 1 - (x[inter_mask] - dist_thresh[0]) / (dist_thresh[1] - dist_thresh[0])
+    w = w.detach()
+    return w
+
+
 def align_pt3d_set(src_pt3d, tgt_pt3d):
     # Convert to torch tensors if not already
     src_pt3d = torch.as_tensor(src_pt3d, dtype=torch.float32)
@@ -112,7 +119,6 @@ def align_pt3d_set(src_pt3d, tgt_pt3d):
     aligned_src = (scale * src_pt3d) @ R.transpose(1, 2) + t  # (B, n, 3)
 
     return aligned_src, R, t.squeeze(1), scale.squeeze(-1).squeeze(-1)
-
 
 
 def fps_mask(mask, num_points=2048):
@@ -153,15 +159,15 @@ def load_camera_data(camera_dir):
             mmpose_score_ls.append(np.zeros((21)))
             wilor_kpt2d_ls.append(np.zeros((21, 2)))
             cam_extr_ls.append(np.eye(4))
-            mano_global_orient_ls.append(np.zeros((3,)))
-            mano_hand_pose_ls.append(np.zeros((45,)))
-            mano_betas_ls.append(np.zeros((10,)))
-            mano_transl_ls.append(np.zeros((3,)))
+            mano_global_orient_ls.append(np.zeros((3, )))
+            mano_hand_pose_ls.append(np.zeros((45, )))
+            mano_betas_ls.append(np.zeros((10, )))
+            mano_transl_ls.append(np.zeros((3, )))
             obj_pose_ls.append(np.eye(4))
             continue
-        mask_p = rgb_p_ls[i].replace('rgb', 'mask_obj').replace('jpg', 'png')
+        mask_p = rgb_p_ls[i].replace('rgb', 'mask_obj2').replace('jpg', 'png')
         mmpose_p = rgb_p_ls[i].replace('rgb', 'mmpose').replace('.jpg', '.json')
-        wilor_p = rgb_p_ls[i].replace('rgb', 'wilor').replace('.jpg', '.json')
+        wilor_p = rgb_p_ls[i].replace('rgb', 'wilor2').replace('.jpg', '.json')
         cam_extr_p = rgb_p_ls[i].replace('rgb', 'cam_extrinsic').replace('.jpg', '.txt')
 
         if os.path.exists(mmpose_p) and os.path.exists(wilor_p) and os.path.exists(cam_extr_p):
@@ -189,7 +195,7 @@ def load_camera_data(camera_dir):
         else:
             mask_uv_ls.append(np.zeros((2048, 2), dtype=np.int32))
             confidence_ls.append(0)
-        
+
         if "k4a_000050215012" in rgb_p_ls[i]:
             mano_p = rgb_p_ls[i].replace('rgb', 'pose_hand').replace('.jpg', '.json')
             obj_p = rgb_p_ls[i].replace('rgb', 'pose_obj').replace('.jpg', '.txt')
@@ -202,19 +208,19 @@ def load_camera_data(camera_dir):
                 mano_transl = np.array(mano_data['transl'])
                 obj_pose = np.loadtxt(obj_p)
             elif i == 0:
-                mano_global_orient = np.zeros((3,))
+                mano_global_orient = np.zeros((3, ))
                 mano_hand_pose = np.zeros((45))
-                mano_betas = np.zeros((10,))
-                mano_transl = np.zeros((3,))
+                mano_betas = np.zeros((10, ))
+                mano_transl = np.zeros((3, ))
                 obj_pose = np.eye(4)
             else:
                 raise ValueError(f"Mano or obj pose file does not exist: {mano_p} or {obj_p}")
 
         else:
-            mano_global_orient = np.zeros((3,))
+            mano_global_orient = np.zeros((3, ))
             mano_hand_pose = np.zeros((45))
-            mano_betas = np.zeros((10,))
-            mano_transl = np.zeros((3,))
+            mano_betas = np.zeros((10, ))
+            mano_transl = np.zeros((3, ))
             obj_pose = np.eye(4)
 
         mano_global_orient_ls.append(mano_global_orient)
@@ -223,10 +229,9 @@ def load_camera_data(camera_dir):
         mano_transl_ls.append(mano_transl)
         obj_pose_ls.append(obj_pose)
 
-        break_num=10000
+        break_num = 10000
         if i > break_num:
             break
-                
 
     rgb_p_ls = np.array(rgb_p_ls)[:len(mask_uv_ls)]
     timestamp_ls = timestamp_ls[:len(mask_uv_ls)]
@@ -245,8 +250,8 @@ def load_camera_data(camera_dir):
 
     return (
         rgb_p_ls,
-        mmpose_score_ls, 
-        wilor_kpt2d_ls, 
+        mmpose_score_ls,
+        wilor_kpt2d_ls,
         cam_extr_ls,
         timestamp_ls,
         mano_global_orient_ls,
@@ -340,7 +345,11 @@ def triangulate_k4a_timestamp(k4a_data_dt, other_data_dt):
                 j_cam_K_ls = i_cam_K_ls[good_mask]
 
                 topk = min(5, good_mask.sum())
-                j_pt3d = triangulate_with_topK(j_cam_K_ls, j_cam_E_ls, j_wilor_kpt2d_ls, np.ones_like(j_mmpose_score_ls), topK=topk)
+                j_pt3d = triangulate_with_topK(j_cam_K_ls,
+                                               j_cam_E_ls,
+                                               j_wilor_kpt2d_ls,
+                                               np.ones_like(j_mmpose_score_ls),
+                                               topK=topk)
                 i_pt3d_ls.append(j_pt3d)
 
             i_pt3d_ls = np.concatenate(i_pt3d_ls, axis=0)
@@ -364,7 +373,7 @@ def get_initial_mano(pt3d_ls, k4a_data_dt, other_data_dt, pre_mano_betas):
             t_mano_global_orient_ls.append(v["wilor_mano_global_orient_ls"][idx])
             t_mano_pose_ls.append(v["wilor_mano_hand_pose_ls"][idx])
             t_mano_betas_ls.append(v["wilor_mano_betas_ls"][idx])
-            
+
         for k, v in other_data_dt.items():
             idx = (torch.abs(v["timestamp_ls"] - t)).argmin()
             t_mano_global_orient_ls.append(v["wilor_mano_global_orient_ls"][idx])
@@ -375,7 +384,6 @@ def get_initial_mano(pt3d_ls, k4a_data_dt, other_data_dt, pre_mano_betas):
         t_mano_pose_ls = torch.stack(t_mano_pose_ls, axis=0)
         t_mano_betas_ls = torch.stack(t_mano_betas_ls, axis=0)
         t_mano_global_orient_ls = t_mano_global_orient_ls[:, None]
-        
 
         t_pre_mano_betas = pre_mano_betas[None].repeat(t_mano_betas_ls.shape[0], 1)
         mano_out = mano(
@@ -416,7 +424,6 @@ def get_initial_mano(pt3d_ls, k4a_data_dt, other_data_dt, pre_mano_betas):
         mano_betas_ls.append(t_mano_betas)
         mano_transl_ls.append(transl)
 
-
         # if i == 1:
         #     v, j = mano_layer(
         #         th_pose_coeffs=th_pose_coeffs[None],
@@ -432,7 +439,7 @@ def get_initial_mano(pt3d_ls, k4a_data_dt, other_data_dt, pre_mano_betas):
         #     print(v.shape, j.shape)
         #     print(j[0])
         #     exit()
-    
+
     mano_pose_coeffs_ls = torch.stack(mano_pose_coeffs_ls, axis=0)
     mano_betas_ls = torch.stack(mano_betas_ls, axis=0)
     mano_transl_ls = torch.stack(mano_transl_ls, axis=0)
@@ -445,12 +452,12 @@ def cal_hand_normal(v, face):
     v: (B, V, 3)
     face: (F, 3)
     """
-    v1 = v[:, face[:, 0]] # (B, F, 3)
-    v2 = v[:, face[:, 1]] # (B, F, 3)
-    v3 = v[:, face[:, 2]] # (B, F, 3)
+    v1 = v[:, face[:, 0]]  # (B, F, 3)
+    v2 = v[:, face[:, 1]]  # (B, F, 3)
+    v3 = v[:, face[:, 2]]  # (B, F, 3)
 
     face_normal = torch.cross(v2 - v1, v3 - v1, dim=-1)
-    face_normal = torch.nn.functional.normalize(face_normal, dim=-1) # (B, F, 3)
+    face_normal = torch.nn.functional.normalize(face_normal, dim=-1)  # (B, F, 3)
     face_normal = torch.cat([face_normal, torch.zeros_like(face_normal[:, :1])], dim=1)
 
     v_normal = face_normal[:, f2v_idx]
@@ -465,22 +472,21 @@ def cal_h2o(v, hand_normal, o_pcd):
     hand_normal: (B, V, 3)
     o_pcd: (B, V, 3)
     """
-    
+
     def cal_h2o_single(v, hand_normal, o_pcd):
         """
         v: (V, 3)
         hand_normal: (V, 3)
         o_pcd: (N, 3)
         """
-        o2h_vecs = o_pcd[:, None] - v[None] # (N, V, 3)
-        o2h_dist = torch.norm(o2h_vecs, dim=-1) # (N, V)
-        o2h_nn_idx = o2h_dist.argmin(dim=-1) # (N,)
-        h2o_nn_idx = o2h_dist.argmin(dim=0) # (V,)
+        o2h_vecs = o_pcd[:, None] - v[None]  # (N, V, 3)
+        o2h_dist = torch.norm(o2h_vecs, dim=-1)  # (N, V)
+        o2h_nn_idx = o2h_dist.argmin(dim=-1)  # (N,)
+        h2o_nn_idx = o2h_dist.argmin(dim=0)  # (V,)
 
+        o2h_vec = o2h_vecs[torch.arange(o2h_nn_idx.shape[0]), o2h_nn_idx]  # (N, 3)
+        h2o_vec = o2h_vecs.permute(1, 0, 2)[torch.arange(h2o_nn_idx.shape[0]), h2o_nn_idx]  # (V, 3)
 
-        o2h_vec = o2h_vecs[torch.arange(o2h_nn_idx.shape[0]), o2h_nn_idx] # (N, 3)
-        h2o_vec = o2h_vecs.permute(1, 0, 2)[torch.arange(h2o_nn_idx.shape[0]), h2o_nn_idx] # (V, 3)
-        
         o2h_normal = hand_normal[o2h_nn_idx]
 
         penetration = torch.sum(o2h_vec * o2h_normal, dim=-1)
@@ -506,6 +512,7 @@ def load_pressure_data(pressure_dir):
     pressure_timestamp = np.loadtxt(os.path.join(pressure_dir, "timestamp.txt"))
     pressure_timestamp = pressure_timestamp.astype(np.float32)
     pressure_data = pressure_data.astype(np.int32)
+
     return pressure_timestamp, pressure_data
 
 
@@ -515,7 +522,7 @@ def run_optim_mano(
     pressure_data_dt,
     obj_pcd,
     device,
-    op_step=600,
+    op_step=300,
 ):
     pca_mat_device = pca_mat.clone().to(device)
 
@@ -531,14 +538,15 @@ def run_optim_mano(
     obj_pose = k4a_data_dt[0]["obj_pose"]
 
     init_mano_pose_pca = torch.einsum('bi,ij->bj', init_mano_pose, pca_mat_device.T)
-    init_mano_pose_pca = torch.einsum('bj,jk->bk', init_mano_pose_pca, torch.linalg.inv(pca_mat_device@pca_mat_device.T))
+    init_mano_pose_pca = torch.einsum('bj,jk->bk', init_mano_pose_pca,
+                                      torch.linalg.inv(pca_mat_device @ pca_mat_device.T))
 
     op_global_orient = init_mano_global_orient.requires_grad_(True)
     op_pose_pca = init_mano_pose_pca.requires_grad_(True)
     op_transl = init_mano_transl.requires_grad_(True)
 
     w1 = torch.zeros([len(other_data_dt[0]["rgb_p_ls"])]).to(device).float().requires_grad_(True)
-    w2 = torch.zeros([len(other_data_dt[1]["rgb_p_ls"])]).to(device).float().requires_grad_(True)   
+    w2 = torch.zeros([len(other_data_dt[1]["rgb_p_ls"])]).to(device).float().requires_grad_(True)
     w3 = torch.zeros([len(other_data_dt[2]["rgb_p_ls"])]).to(device).float().requires_grad_(True)
     w_ls = [w1, w2, w3]
 
@@ -549,34 +557,51 @@ def run_optim_mano(
     optimizer = torch.optim.Adam(
         [
             # {"params": op_global_orient, "lr": 0.01},
-            {"params": op_pose_pca, "lr": 0.01},
+            {
+                "params": op_pose_pca,
+                "lr": 0.01
+            },
             # {"params": op_transl, "lr": 0.001},
-            {"params": w1, "lr": 3e-2},
-            {"params": w2, "lr": 3e-2},
-            {"params": w3, "lr": 3e-2},
-            {"params": op_pose_obj_rq_ls, "lr": 1e-4},
-            {"params": op_pose_obj_t_ls, "lr": 0.1},
+            {
+                "params": w1,
+                "lr": 3e-2
+            },
+            {
+                "params": w2,
+                "lr": 3e-2
+            },
+            {
+                "params": w3,
+                "lr": 3e-2
+            },
+            {
+                "params": op_pose_obj_rq_ls,
+                "lr": 1e-4
+            },
+            {
+                "params": op_pose_obj_t_ls,
+                "lr": 0.1
+            },
         ],
         lr=0.001,
     )
 
-
     log_step_num = 299
     log_iter_num = 100
     rgb_p_ls = k4a_data_dt[0]["rgb_p_ls"]
-    log_src_img_ls = [[] for _ in range(len(k4a_data_dt)+len(other_data_dt))]
+    log_src_img_ls = [[] for _ in range(len(k4a_data_dt) + len(other_data_dt))]
     for n in k4a_data_dt:
         for m in range(0, len(rgb_p_ls), log_step_num):
             rgb = (cv2.imread(k4a_data_dt[n]["rgb_p_ls"][m]) * 0.5).astype(np.uint8)
             log_src_img_ls[n].append(rgb)
-    
+
     base_timestamp = k4a_data_dt[0]["timestamp_ls"]
     for n in other_data_dt:
         for m in range(0, len(rgb_p_ls), log_step_num):
             m_base_time = base_timestamp[m]
             nearest_idx = (torch.abs(other_data_dt[n]["timestamp_ls"] - m_base_time)).argmin()
             rgb = (cv2.imread(other_data_dt[n]["rgb_p_ls"][nearest_idx]) * 0.5).astype(np.uint8)
-            log_src_img_ls[n+len(k4a_data_dt)].append(rgb)
+            log_src_img_ls[n + len(k4a_data_dt)].append(rgb)
     log_src_img_ls = np.array(log_src_img_ls)
 
     for i in range(op_step):
@@ -600,11 +625,12 @@ def run_optim_mano(
         pose_obj_rq_ls = op_pose_obj_rq_ls / (torch.norm(op_pose_obj_rq_ls, dim=-1, keepdim=True) + 1e-8)
         pose_obj_rm_ls = roma.unitquat_to_rotmat(pose_obj_rq_ls)
         pose_obj_rv_ls = roma.rotmat_to_rotvec(pose_obj_rm_ls)
-        padding_tensor = torch.tensor([0, 0, 0, 1], device=pose_obj_rq_ls.device)[None, None, :].repeat(op_pose_obj_rq_ls.shape[0], 1, 1)
+        padding_tensor = torch.tensor([0, 0, 0, 1],
+                                      device=pose_obj_rq_ls.device)[None,
+                                                                    None, :].repeat(op_pose_obj_rq_ls.shape[0], 1, 1)
         pose_obj_rt_ls = torch.cat([pose_obj_rm_ls, op_pose_obj_t_ls[:, :, None]], dim=-1)
         pose_obj_rt_ls = torch.cat([pose_obj_rt_ls, padding_tensor], dim=-2)
         o_pcd = torch.einsum('fij,nj->fni', pose_obj_rt_ls[:, :3, :3], obj_pcd) + pose_obj_rt_ls[:, :3, 3][:, None]
-
 
         loss_phy = {}
         # region [physics]
@@ -614,7 +640,7 @@ def run_optim_mano(
         penetration = torch.relu(-penetration)
         pene_mask = penetration > 0
         penetration = penetration * pene_mask
-        penetration_ = penetration ** 2
+        penetration_ = penetration**2
         penetration_valid = penetration[pene_mask]
         loss_penetration = torch.mean(penetration_)
         loss_phy["penetration"] = loss_penetration
@@ -643,14 +669,15 @@ def run_optim_mano(
         for n in k4a_data_dt:
             # region [hand]
             # calc joint 2d
-            n_joint_cam_k4a = torch.einsum('fij,fnj->fni', k4a_data_dt[n]["cam_E"][:, :3, :3], joint) + k4a_data_dt[n]["cam_E"][:, :3, 3][:, None]
+            n_joint_cam_k4a = torch.einsum('fij,fnj->fni', k4a_data_dt[n]["cam_E"][:, :3, :3],
+                                           joint) + k4a_data_dt[n]["cam_E"][:, :3, 3][:, None]
             n_joint_proj_k4a = torch.einsum('ij,fnj->fni', k4a_data_dt[n]["cam_K"], n_joint_cam_k4a)
             n_joint_proj_k4a = n_joint_proj_k4a[:, :, :2] / n_joint_proj_k4a[:, :, 2:]
             k4a_data_dt[n]["proj_kpt2d_ls"] = n_joint_proj_k4a
 
             # calc joint 2d loss
             n_error_k4a = torch.norm(n_joint_proj_k4a - k4a_data_dt[n]["wilor_kpt2d_ls"], dim=-1)
-            n_error_k4a_weighted = n_error_k4a * k4a_data_dt[n]["mmpose_score_ls"] ** 2
+            n_error_k4a_weighted = n_error_k4a * k4a_data_dt[n]["mmpose_score_ls"]**2
             loss_hand_2d[f"k4a_{n}"] = n_error_k4a_weighted.mean()
             k4a_data_dt[n]["error_kpt2d"] = n_error_k4a
 
@@ -661,7 +688,8 @@ def run_optim_mano(
             # loss_time_hand_ls.append(loss_time_hand)
 
             # for viz
-            n_v_cam_k4a = torch.einsum('fij,fnj->fni', k4a_data_dt[n]["cam_E"][:, :3, :3], vert) + k4a_data_dt[n]["cam_E"][:, :3, 3][:, None]
+            n_v_cam_k4a = torch.einsum('fij,fnj->fni', k4a_data_dt[n]["cam_E"][:, :3, :3],
+                                       vert) + k4a_data_dt[n]["cam_E"][:, :3, 3][:, None]
             k4a_data_dt[n]["cam_hand_vert_ls"] = n_v_cam_k4a
 
             n_anchor, n_anchor_direction = batch_vert_to_pressure_anchor(n_v_cam_k4a)
@@ -670,10 +698,10 @@ def run_optim_mano(
             k4a_data_dt[n]["anchor_2d_ls"] = n_anchor_2d
             # endregion
 
-
             # region [obj]
             # calc obj 2d
-            n_obj_cam_k4a = torch.einsum('fij,fnj->fni', k4a_data_dt[n]["cam_E"][:, :3, :3], o_pcd) + k4a_data_dt[n]["cam_E"][:, :3, 3][:, None]
+            n_obj_cam_k4a = torch.einsum('fij,fnj->fni', k4a_data_dt[n]["cam_E"][:, :3, :3],
+                                         o_pcd) + k4a_data_dt[n]["cam_E"][:, :3, 3][:, None]
             n_obj_proj_k4a = torch.einsum('ij,fnj->fni', k4a_data_dt[n]["cam_K"], n_obj_cam_k4a)
             n_obj_proj_k4a = n_obj_proj_k4a[:, :, :2] / n_obj_proj_k4a[:, :, 2:]
             k4a_data_dt[n]["proj_obj_2d_ls"] = n_obj_proj_k4a
@@ -683,7 +711,9 @@ def run_optim_mano(
             idx_tensor = torch.arange(n_obj_mask2proj_idx.shape[0])[:, None].repeat(1, n_obj_mask2proj_idx.shape[1])
             n_mask2proj_diff = n_obj_proj_k4a[idx_tensor, n_obj_mask2proj_idx] - k4a_data_dt[n]["mask_uv_ls"]
             n_mask2proj_error = torch.norm(n_mask2proj_diff, dim=-1)
-            n_mask2proj_error = n_mask2proj_error * k4a_data_dt[n]["confidence_ls"][:, None] ** 2
+            n_weight = get_weight_from_dist(n_mask2proj_error)  
+            n_mask2proj_error = n_mask2proj_error * k4a_data_dt[n]["confidence_ls"][:, None]**2
+            n_mask2proj_error = n_mask2proj_error * n_weight
             loss_obj_2d[f"k4a_{n}"] = n_mask2proj_error.mean()
 
             # calc obj 2d time loss
@@ -694,7 +724,7 @@ def run_optim_mano(
 
             # for viz
             k4a_data_dt[n]["cam_obj_vert_ls"] = n_obj_cam_k4a
-        
+
         # calc hand time loss
         # n_error_time_pose = op_pose_pca[1:-1] - (op_pose_pca[0:-2] + op_pose_pca[2:]) / 2
         # n_error_time_pose = torch.norm(n_error_time_pose, dim=-1)
@@ -710,7 +740,7 @@ def run_optim_mano(
         n_error_time_obj_t = torch.norm(n_error_time_obj_t, dim=-1)
         loss_time_obj_t = n_error_time_obj_t.mean()
         loss_time_obj[f"k4a_t"] = loss_time_obj_t
-            # endregion
+        # endregion
 
         other_HO_pose_dt = {}
         for n in other_data_dt:
@@ -718,17 +748,20 @@ def run_optim_mano(
             # calc weight
             n_w_s = torch.sigmoid(w_ls[n])
             normal_dist = torch.distributions.Normal(n_w_s[:, None], 0.093)
-            x = torch.tensor([0, 0.25, 0.5, 0.75, 1], device=n_w_s.device)
+            if other_data_dt[n]["nearset_idx"].shape[1] == 3:
+                x = torch.tensor([0, 0.5, 1], device=n_w_s.device)
+            else:
+                x = torch.tensor([0, 0.25, 0.5, 0.75, 1], device=n_w_s.device)
             x = x[None, :].repeat(n_w_s.shape[0], 1)
             n_weight = normal_dist.log_prob(x).exp()
             n_weight = n_weight / (n_weight.sum(dim=-1, keepdim=True) + 1e-8)
 
             # interp hand pose
-            nearset_pose_hand = pose_hand[other_data_dt[n]["nearset_idx"]] # (f, topk, n_pca+3)
-            nearset_transl_hand = op_transl[other_data_dt[n]["nearset_idx"]] # (f, topk, 3)
-            if n == 1:
-                nearset_pose_hand = nearset_pose_hand.clone().detach()
-                nearset_transl_hand = nearset_transl_hand.clone().detach()
+            nearset_pose_hand = pose_hand[other_data_dt[n]["nearset_idx"]]  # (f, topk, n_pca+3)
+            nearset_transl_hand = op_transl[other_data_dt[n]["nearset_idx"]]  # (f, topk, 3)
+            # if n == 1:
+            #     nearset_pose_hand = nearset_pose_hand.clone().detach()
+            #     nearset_transl_hand = nearset_transl_hand.clone().detach()
             n_mano_pose_interp = torch.einsum('fki,fk->fi', nearset_pose_hand, n_weight)
             n_op_transl_interp = torch.einsum('fki,fk->fi', nearset_transl_hand, n_weight)
             n_mano_betas_interp = init_mano_betas[[0]].repeat(n_mano_pose_interp.shape[0], 1)
@@ -740,19 +773,20 @@ def run_optim_mano(
             )
 
             # interp obj pose
-            nearset_pose_obj_rv = pose_obj_rv_ls[other_data_dt[n]["nearset_idx"]] # (f, topk, 3)
-            nearset_pose_obj_t = op_pose_obj_t_ls[other_data_dt[n]["nearset_idx"]] # (f, topk, 3)
-            if n == 1:
-                nearset_pose_obj_rv = nearset_pose_obj_rv.clone().detach()
-                nearset_pose_obj_t = nearset_pose_obj_t.clone().detach()
+            nearset_pose_obj_rv = pose_obj_rv_ls[other_data_dt[n]["nearset_idx"]]  # (f, topk, 3)
+            nearset_pose_obj_t = op_pose_obj_t_ls[other_data_dt[n]["nearset_idx"]]  # (f, topk, 3)
+            # if True:
+            #     nearset_pose_obj_rv = nearset_pose_obj_rv.clone().detach()
+            #     nearset_pose_obj_t = nearset_pose_obj_t.clone().detach()
             n_pose_obj_rv_interp = torch.einsum('fki,fk->fi', nearset_pose_obj_rv, n_weight)
             n_pose_obj_rm_interp = roma.rotvec_to_rotmat(n_pose_obj_rv_interp)
             n_pose_obj_t_interp = torch.einsum('fki,fk->fi', nearset_pose_obj_t, n_weight)
             n_pose_obj_rt_interp = torch.cat([n_pose_obj_rm_interp, n_pose_obj_t_interp[:, :, None]], dim=-1)
-            padding_tensor = torch.tensor([0, 0, 0, 1], device=n_pose_obj_rt_interp.device)[None, None, :].repeat(n_pose_obj_rt_interp.shape[0], 1, 1)
+            padding_tensor = torch.tensor([0, 0, 0, 1], device=n_pose_obj_rt_interp.device)[None, None, :].repeat(
+                n_pose_obj_rt_interp.shape[0], 1, 1)
             n_pose_obj_rt_interp = torch.cat([n_pose_obj_rt_interp, padding_tensor], dim=-2)
-            n_obj_pcd = torch.einsum('fij,nj->fni', n_pose_obj_rt_interp[:, :3, :3], obj_pcd) + n_pose_obj_rt_interp[:, :3, 3][:, None]
-            
+            n_obj_pcd = torch.einsum('fij,nj->fni', n_pose_obj_rt_interp[:, :3, :3],
+                                     obj_pcd) + n_pose_obj_rt_interp[:, :3, 3][:, None]
 
             n_mano_pose45_interp = torch.einsum('bi,ij->bj', n_mano_pose_interp[:, 3:].clone().detach(), pca_mat_device)
             n_mano_global_orient_interp = n_mano_pose_interp[:, :3]
@@ -765,29 +799,32 @@ def run_optim_mano(
 
             # region [hand]
             # calc joint 2d
-            n_joint_cam_other = torch.einsum('fij,fnj->fni', other_data_dt[n]["cam_E"][:, :3, :3], n_hand_joint_interp) + other_data_dt[n]["cam_E"][:, :3, 3][:, None]
+            n_joint_cam_other = torch.einsum('fij,fnj->fni', other_data_dt[n]["cam_E"][:, :3, :3],
+                                             n_hand_joint_interp) + other_data_dt[n]["cam_E"][:, :3, 3][:, None]
             n_joint_proj_other = torch.einsum('ij,fnj->fni', other_data_dt[n]["cam_K"], n_joint_cam_other)
             n_joint_proj_other = n_joint_proj_other[:, :, :2] / n_joint_proj_other[:, :, 2:]
             other_data_dt[n]["proj_kpt2d_ls"] = n_joint_proj_other
 
             # calc joint 2d loss
             n_error_other = torch.norm(n_joint_proj_other - other_data_dt[n]["wilor_kpt2d_ls"], dim=-1)
-            n_error_other_weighted = n_error_other * other_data_dt[n]["mmpose_score_ls"] ** 2
+            n_error_other_weighted = n_error_other * other_data_dt[n]["mmpose_score_ls"]**2
             loss_joint = n_error_other_weighted.mean()
             loss_hand_2d[f"other_{n}"] = loss_joint
             other_data_dt[n]["error_kpt2d"] = n_error_other
 
             # calc joint 2d time loss
-            n_error_time_hand = n_joint_proj_other[1:-1] - ((n_joint_proj_other[0:-2] + n_joint_proj_other[2:]) / 2).clone().detach()
+            n_error_time_hand = n_joint_proj_other[1:-1] - (
+                (n_joint_proj_other[0:-2] + n_joint_proj_other[2:]) / 2).clone().detach()
             n_error_time_hand = torch.norm(n_error_time_hand, dim=-1)
             loss_time_hand[f"other_{n}_pose"] = n_error_time_hand.mean()
             # n_error_time_pose = n_mano_pose_interp[1:-1] - ((n_mano_pose_interp[0:-2] + n_mano_pose_interp[2:]) / 2).clone().detach()
             # n_error_time_pose = torch.norm(n_error_time_pose, dim=-1)
             # loss_time_pose = n_error_time_pose.mean()
             # loss_time_hand[f"other_{n}_pose"] = loss_time_pose
-            
+
             # for viz
-            n_v_cam_other = torch.einsum('fij,fnj->fni', other_data_dt[n]["cam_E"][:, :3, :3], n_hand_vert_interp) + other_data_dt[n]["cam_E"][:, :3, 3][:, None]
+            n_v_cam_other = torch.einsum('fij,fnj->fni', other_data_dt[n]["cam_E"][:, :3, :3],
+                                         n_hand_vert_interp) + other_data_dt[n]["cam_E"][:, :3, 3][:, None]
             other_data_dt[n]["cam_hand_vert_ls"] = n_v_cam_other
 
             n_anchor, n_anchor_direction = batch_vert_to_pressure_anchor(n_v_cam_other)
@@ -798,7 +835,8 @@ def run_optim_mano(
 
             # region [obj]
             # calc obj 2d
-            n_obj_cam_other = torch.einsum('fij,fnj->fni', other_data_dt[n]["cam_E"][:, :3, :3], n_obj_pcd) + other_data_dt[n]["cam_E"][:, :3, 3][:, None]
+            n_obj_cam_other = torch.einsum('fij,fnj->fni', other_data_dt[n]["cam_E"][:, :3, :3],
+                                           n_obj_pcd) + other_data_dt[n]["cam_E"][:, :3, 3][:, None]
             n_obj_proj_other = torch.einsum('ij,fnj->fni', other_data_dt[n]["cam_K"], n_obj_cam_other)
             n_obj_proj_other = n_obj_proj_other[:, :, :2] / n_obj_proj_other[:, :, 2:]
             other_data_dt[n]["proj_obj_2d_ls"] = n_obj_proj_other
@@ -808,7 +846,9 @@ def run_optim_mano(
             idx_tensor = torch.arange(n_obj_mask2proj_idx.shape[0])[:, None].repeat(1, n_obj_mask2proj_idx.shape[1])
             n_mask2proj_diff = n_obj_proj_other[idx_tensor, n_obj_mask2proj_idx] - other_data_dt[n]["mask_uv_ls"]
             n_mask2proj_error = torch.norm(n_mask2proj_diff, dim=-1)
-            n_mask2proj_error = n_mask2proj_error * other_data_dt[n]["confidence_ls"][:, None] ** 2
+            n_weight = get_weight_from_dist(n_mask2proj_error)
+            n_mask2proj_error = n_mask2proj_error * other_data_dt[n]["confidence_ls"][:, None]**2
+            n_mask2proj_error = n_mask2proj_error * n_weight
             loss_obj = n_mask2proj_error.mean()
             loss_obj_2d[f"other_{n}"] = loss_obj
 
@@ -817,12 +857,14 @@ def run_optim_mano(
             # n_error_time_obj_rv = torch.norm(n_error_time_obj_rv, dim=-1)
             # loss_time_obj = n_error_time_obj_rv.mean()
             # loss_time_obj_ls.append(loss_time_obj)
-            n_error_time_obj_rv = n_pose_obj_rv_interp[1:-1] - ((n_pose_obj_rv_interp[0:-2] + n_pose_obj_rv_interp[2:]) / 2).clone().detach()
+            n_error_time_obj_rv = n_pose_obj_rv_interp[1:-1] - (
+                (n_pose_obj_rv_interp[0:-2] + n_pose_obj_rv_interp[2:]) / 2).clone().detach()
             n_error_time_obj_rv = torch.norm(n_error_time_obj_rv, dim=-1)
             loss_time_obj_rv = n_error_time_obj_rv.mean()
             loss_time_obj[f"other_{n}_R"] = loss_time_obj_rv
 
-            n_error_time_obj_t = n_pose_obj_t_interp[1:-1] - ((n_pose_obj_t_interp[0:-2] + n_pose_obj_t_interp[2:]) / 2).clone().detach()
+            n_error_time_obj_t = n_pose_obj_t_interp[1:-1] - (
+                (n_pose_obj_t_interp[0:-2] + n_pose_obj_t_interp[2:]) / 2).clone().detach()
             n_error_time_obj_t = torch.norm(n_error_time_obj_t, dim=-1)
             loss_time_obj_t = n_error_time_obj_t.mean()
             loss_time_obj[f"other_{n}_t"] = loss_time_obj_t
@@ -837,22 +879,22 @@ def run_optim_mano(
                         loss_hand_2d["k4a_3"] + \
                         loss_hand_2d["k4a_4"] + \
                         loss_hand_2d["k4a_5"]
-        
+
         loss_other_hand =   loss_hand_2d["other_0"] + \
                             loss_hand_2d["other_1"] + \
                             loss_hand_2d["other_2"]
-        
+
         loss_k4a_obj =  loss_obj_2d["k4a_0"] + \
                         loss_obj_2d["k4a_1"] + \
                         loss_obj_2d["k4a_2"] + \
                         loss_obj_2d["k4a_3"] + \
                         loss_obj_2d["k4a_4"] + \
                         loss_obj_2d["k4a_5"]
-        
+
         loss_other_obj =    loss_obj_2d["other_0"] + \
                             loss_obj_2d["other_1"] + \
                             loss_obj_2d["other_2"]
-        
+
         loss_k4a_time_hand = loss_time_hand["k4a_0"] + \
                              loss_time_hand["k4a_1"] + \
                              loss_time_hand["k4a_2"] + \
@@ -863,19 +905,19 @@ def run_optim_mano(
         loss_other_time_hand = loss_time_hand["other_0_pose"] + \
                                loss_time_hand["other_1_pose"] + \
                                loss_time_hand["other_2_pose"]
-        
+
         loss_k4a_time_obj_rv = loss_time_obj["k4a_R"]
         loss_k4a_time_obj_t = loss_time_obj["k4a_t"]
-        
+
         loss_other_time_obj_rv = loss_time_obj["other_0_R"] + \
                                 loss_time_obj["other_1_R"] + \
                                 loss_time_obj["other_2_R"]
-        
+
         loss_other_time_obj_t = loss_time_obj["other_0_t"] + \
                                 loss_time_obj["other_1_t"] + \
                                 loss_time_obj["other_2_t"]
-                
-                            
+
+
         loss = loss_k4a_hand + \
                loss_other_hand + \
                loss_k4a_obj + \
@@ -895,7 +937,7 @@ def run_optim_mano(
 
         # break
 
-        if i % log_iter_num == 0:
+        if i % log_iter_num == 0 or i == op_step - 1:
             info = f"iter: {i} loss: {loss.item():.2f}"
             info += f"\n\thand2d: "
             for i, (k, v) in enumerate(loss_hand_2d.items()):
@@ -934,42 +976,47 @@ def run_optim_mano(
                     rendered_img, depth = render.get_rgb_img_for_meshes(
                         vertices_ls=[mn_v_cam_k4a],
                         faces_ls=[mn_f],
-                        color_ls=[np.array([0.2, 0.1, 0.9]), np.array([0.1, 0.9, 0.2])],
+                        color_ls=[np.array([0.2, 0.1, 0.9])],
                     )
                     render.release()
                     mask = depth > 0
-                    log_img_ls[n][mi][mask] = (rendered_img[mask] * 0.5 + log_img_ls[n][mi][mask]).astype(np.uint8)
+                    # log_img_ls[n][mi][mask] = (rendered_img[mask] * 0.5 + log_img_ls[n][mi][mask]).astype(np.uint8)
+                    log_img_ls[n][mi][mask] = rendered_img[mask].astype(np.uint8)
 
                     nm_proj_k4a = k4a_data_dt[n]["proj_kpt2d_ls"][m].clone().detach().cpu().numpy()
                     nm_wilor_kpt2d = k4a_data_dt[n]["wilor_kpt2d_ls"][m].clone().detach().cpu().numpy()
-                    nm_pressure_anchor = k4a_data_dt[n]["anchor_2d_ls"][m].clone().detach().cpu().numpy()
-                    m_pressure = k4a_pressure[m]
-                    m_pressure_color = (m_pressure / (k4a_pressure.max(0).values+1e-6)).clone().detach().cpu().numpy()
-                    m_pressure_color = np.sqrt(m_pressure_color)
-                    m_pressure_color = 0.1 + 0.9 * m_pressure_color
-                    m_pressure_color = (m_pressure_color * 255).astype(np.uint8)
-                    # log_img_ls[n][mi] = draw_kpt2d(log_img_ls[n][mi], nm_pressure_anchor, color=(m_pressure_color, m_pressure_color, m_pressure_color), size=20)
-                    
-                    dummy_img = np.zeros_like(log_img_ls[n][mi])
-                    for l in range(len(m_pressure_color)):
-                        l_color = (int(m_pressure_color[l]), int(m_pressure_color[l]), int(m_pressure_color[l]))
-                        dummy_img = cv2.circle(dummy_img, (int(nm_pressure_anchor[l, 0]), int(nm_pressure_anchor[l, 1])), radius=10, color=l_color, thickness=-1)
-                    # log_img_ls[n][mi] = (dummy_img * 0.5 + log_img_ls[n][mi] * 0.5).astype(np.uint8)
-                    log_img_ls[n][mi][dummy_img>0] = dummy_img[dummy_img>0]
+                    # nm_pressure_anchor = k4a_data_dt[n]["anchor_2d_ls"][m].clone().detach().cpu().numpy()
+                    # m_pressure = k4a_pressure[m]
+                    # m_pressure_color = (m_pressure / (k4a_pressure.max(0).values + 1e-6)).clone().detach().cpu().numpy()
+                    # m_pressure_color = np.sqrt(m_pressure_color)
+                    # m_pressure_color = 0.1 + 0.9 * m_pressure_color
+                    # m_pressure_color = (m_pressure_color * 255).astype(np.uint8)
+                    # # log_img_ls[n][mi] = draw_kpt2d(log_img_ls[n][mi], nm_pressure_anchor, color=(m_pressure_color, m_pressure_color, m_pressure_color), size=20)
+
+                    # dummy_img = np.zeros_like(log_img_ls[n][mi])
+                    # for l in range(len(m_pressure_color)):
+                    #     l_color = (int(m_pressure_color[l]), int(m_pressure_color[l]), int(m_pressure_color[l]))
+                    #     dummy_img = cv2.circle(dummy_img,
+                    #                            (int(nm_pressure_anchor[l, 0]), int(nm_pressure_anchor[l, 1])),
+                    #                            radius=10,
+                    #                            color=l_color,
+                    #                            thickness=-1)
+                    # # log_img_ls[n][mi] = (dummy_img * 0.5 + log_img_ls[n][mi] * 0.5).astype(np.uint8)
+                    # log_img_ls[n][mi][dummy_img > 0] = dummy_img[dummy_img > 0]
 
                     nm_obj_proj = k4a_data_dt[n]["proj_obj_2d_ls"][m].clone().detach().cpu().numpy()
                     log_img_ls[n][mi] = draw_kpt2d(log_img_ls[n][mi], nm_obj_proj, color=(0, 255, 0), size=1)
-                    # log_img_ls[n][mi] = draw_kpt2d(log_img_ls[n][mi], nm_wilor_kpt2d, color=(0, 255, 0), size=7)
+                    log_img_ls[n][mi] = draw_kpt2d(log_img_ls[n][mi], nm_wilor_kpt2d, color=(0, 255, 255), size=7)
                     # log_img_ls[n][mi] = draw_kpt2d(log_img_ls[n][mi], nm_proj_k4a, color=(0, 0, 255), size=5)
-                    
 
             for n in other_data_dt:
                 for mi, m in enumerate(range(0, len(rgb_p_ls), log_step_num)):
                     base_time = base_timestamp[m]
                     nearest_idx = (torch.abs(other_data_dt[n]["timestamp_ls"] - base_time)).argmin()
-                    
+
                     render = RGBRenderer(
-                        resolution=(log_img_ls[n+len(k4a_data_dt)][mi].shape[1], log_img_ls[n+len(k4a_data_dt)][mi].shape[0]),
+                        resolution=(log_img_ls[n + len(k4a_data_dt)][mi].shape[1],
+                                    log_img_ls[n + len(k4a_data_dt)][mi].shape[0]),
                         intrinsic_matrix=other_data_dt[n]["cam_K"].clone().detach().cpu().numpy(),
                     )
                     nm_v_other = other_data_dt[n]["cam_hand_vert_ls"][nearest_idx].clone().detach().cpu().numpy()
@@ -977,21 +1024,25 @@ def run_optim_mano(
                     rendered_img, depth = render.get_rgb_img_for_meshes(
                         vertices_ls=[nm_v_other],
                         faces_ls=[mn_f],
-                        color_ls=[np.array([0.2, 0.1, 0.9]), np.array([0.1, 0.9, 0.2])],
+                        color_ls=[np.array([0.2, 0.1, 0.9])],
                     )
                     render.release()
                     mask = depth > 0
-                    log_img_ls[n+len(k4a_data_dt)][mi][mask] = (rendered_img[mask] * 0.5 + log_img_ls[n+len(k4a_data_dt)][mi][mask]).astype(np.uint8)
-                    
-                    nm_obj_proj = other_data_dt[n]["proj_obj_2d_ls"][nearest_idx].clone().detach().cpu().numpy()
-                    log_img_ls[n+len(k4a_data_dt)][mi] = draw_kpt2d(log_img_ls[n+len(k4a_data_dt)][mi], nm_obj_proj, color=(0, 255, 0), size=1)
-                    
-                    # nm_proj_other = other_data_dt[n]["proj_kpt2d_ls"][nearest_idx].clone().detach().cpu().numpy()
-                    # nm_wilor_kpt2d = other_data_dt[n]["wilor_kpt2d_ls"][nearest_idx].clone().detach().cpu().numpy()
-                    # log_img_ls[n+len(k4a_data_dt)][mi] = draw_kpt2d(log_img_ls[n+len(k4a_data_dt)][mi], nm_wilor_kpt2d, color=(0, 255, 0), size=7)
-                    # log_img_ls[n+len(k4a_data_dt)][mi] = draw_kpt2d(log_img_ls[n+len(k4a_data_dt)][mi], nm_proj_other, color=(0, 0, 255), size=5)
-                    
+                    # log_img_ls[n + len(k4a_data_dt)][mi][mask] = (rendered_img[mask] * 0.5 +
+                    #                                               log_img_ls[n + len(k4a_data_dt)][mi][mask]).astype(
+                    #                                                   np.uint8)
+                    log_img_ls[n + len(k4a_data_dt)][mi][mask] = rendered_img[mask].astype(np.uint8)
 
+                    nm_obj_proj = other_data_dt[n]["proj_obj_2d_ls"][nearest_idx].clone().detach().cpu().numpy()
+                    log_img_ls[n + len(k4a_data_dt)][mi] = draw_kpt2d(log_img_ls[n + len(k4a_data_dt)][mi],
+                                                                      nm_obj_proj,
+                                                                      color=(0, 255, 0),
+                                                                      size=1)
+
+                    # nm_proj_other = other_data_dt[n]["proj_kpt2d_ls"][nearest_idx].clone().detach().cpu().numpy()
+                    nm_wilor_kpt2d = other_data_dt[n]["wilor_kpt2d_ls"][nearest_idx].clone().detach().cpu().numpy()
+                    log_img_ls[n+len(k4a_data_dt)][mi] = draw_kpt2d(log_img_ls[n+len(k4a_data_dt)][mi], nm_wilor_kpt2d, color=(0, 255, 255), size=7)
+                    # log_img_ls[n+len(k4a_data_dt)][mi] = draw_kpt2d(log_img_ls[n+len(k4a_data_dt)][mi], nm_proj_other, color=(0, 0, 255), size=5)
 
             for mi, m in enumerate(range(0, len(rgb_p_ls), log_step_num)):
                 save_path = rgb_p_ls[m].split("k4a")[0].replace("1-0_split", "1-1_split_viz")
@@ -1008,7 +1059,7 @@ def run_optim_mano(
                 cv2.imwrite(save_path, save_img)
 
     op_pose = torch.einsum('bi,ij->bj', op_pose_pca.clone().detach(), pca_mat_device)
-    
+
     k4a_HO_pose_dt = {}
     k4a_HO_pose_dt["global_orient"] = op_global_orient
     k4a_HO_pose_dt["pose"] = op_pose
@@ -1021,7 +1072,9 @@ def run_optim_mano(
 
 def run(img_dir, obj_pcd, device):
     camera_name_ls = natsort.natsorted(os.listdir(img_dir))
-    camera_name_ls = [camera_name for camera_name in camera_name_ls if 'fisheye' not in camera_name and 'pressure' not in camera_name]
+    camera_name_ls = [
+        camera_name for camera_name in camera_name_ls if 'fisheye' not in camera_name and 'pressure' not in camera_name
+    ]
 
     cam_K_ls = []
     for camera_name in camera_name_ls:
@@ -1088,7 +1141,6 @@ def run(img_dir, obj_pcd, device):
             }
             other_i += 1
 
-
     for k, v in k4a_data_dt.items():
         for vk, vv in v.items():
             if isinstance(vv, np.ndarray) and not isinstance(vv[0], str):
@@ -1096,14 +1148,12 @@ def run(img_dir, obj_pcd, device):
             else:
                 k4a_data_dt[k][vk] = vv
 
-
     for k, v in other_data_dt.items():
         for vk, vv in v.items():
             if isinstance(vv, np.ndarray) and not isinstance(vv[0], str):
                 other_data_dt[k][vk] = torch.from_numpy(vv).float().to(device)
             else:
                 other_data_dt[k][vk] = vv
-
 
     obj_pcd = torch.from_numpy(obj_pcd).float().to(device)
 
@@ -1114,7 +1164,7 @@ def run(img_dir, obj_pcd, device):
         for vk, vv in v.items():
             if vk != "cam_K":
                 v[vk] = v[vk][time_mask]
-    
+
     for k, v in other_data_dt.items():
         time_mask = v["timestamp_ls"] >= base_timestamp[1]
         time_mask = time_mask.detach().cpu().numpy()
@@ -1122,15 +1172,13 @@ def run(img_dir, obj_pcd, device):
             if vk != "cam_K":
                 v[vk] = v[vk][time_mask]
 
-
     base_timestamp = k4a_data_dt[0]["timestamp_ls"]
     for j, other_data in other_data_dt.items():
         j_timestamp = other_data["timestamp_ls"]
         j_diff_timestamp = j_timestamp[:, None] - base_timestamp[None]
         j_diff_timestamp = torch.abs(j_diff_timestamp)
-        j_topk_idx = get_unordered_topk(j_diff_timestamp, topk=5).cpu().numpy()
+        j_topk_idx = get_unordered_topk(j_diff_timestamp, topk=3).cpu().numpy()
         other_data["nearset_idx"] = j_topk_idx
-
 
     # print(base_timestamp.shape)
     # print('*'*10)
@@ -1168,8 +1216,7 @@ def run(img_dir, obj_pcd, device):
             obj = k4a_HO_pose_dt["obj"][i]
 
             new_mano_pose, new_mano_global_orient, new_mano_transl, new_mano_betas = apply_rt_to_mano(
-                mano_pose[None], mano_global_orient[None], mano_transl[None], mano_betas[None], rt[None]
-            )
+                mano_pose[None], mano_global_orient[None], mano_transl[None], mano_betas[None], rt[None])
 
             new_obj = torch.einsum("ij,jk->ik", rt, obj)
             i_mano_pose = new_mano_pose[0].clone().detach().cpu().numpy()
@@ -1177,7 +1224,7 @@ def run(img_dir, obj_pcd, device):
             i_mano_transl = new_mano_transl[0].clone().detach().cpu().numpy()
             i_mano_betas = new_mano_betas[0].clone().detach().cpu().numpy()
             i_obj = new_obj.clone().detach().cpu().numpy()
-        
+
             save_dt = {
                 "mano_pose": i_mano_pose.tolist(),
                 "mano_global_orient": i_mano_global_orient.tolist(),
@@ -1186,7 +1233,6 @@ def run(img_dir, obj_pcd, device):
                 "obj_pose": i_obj.tolist(),
             }
             save_p = i_rgb_p.replace("rgb", "pose_HO_wo_rt").replace(".jpg", ".json")
-            
 
             # for k, v in save_dt.items():
             #     print(f"{k}: {np.array(v).shape}")
@@ -1195,7 +1241,6 @@ def run(img_dir, obj_pcd, device):
             os.makedirs(os.path.dirname(save_p), exist_ok=True)
             with open(save_p, "w") as f:
                 json.dump(save_dt, f, indent=4)
-
 
     for j, other_data in other_data_dt.items():
         for i in range(len(other_data["rgb_p_ls"])):
@@ -1209,8 +1254,7 @@ def run(img_dir, obj_pcd, device):
             obj = other_HO_pose_dt[f"{j}_obj"][i]
 
             new_mano_pose, new_mano_global_orient, new_mano_transl, new_mano_betas = apply_rt_to_mano(
-                mano_pose[None], mano_global_orient[None], mano_transl[None], mano_betas[None], rt[None]
-            )
+                mano_pose[None], mano_global_orient[None], mano_transl[None], mano_betas[None], rt[None])
 
             new_obj = torch.einsum("ij,jk->ik", rt, obj)
             i_mano_pose = new_mano_pose[0].clone().detach().cpu().numpy()
@@ -1226,8 +1270,10 @@ def run(img_dir, obj_pcd, device):
                 "mano_transl": i_mano_transl.tolist(),
                 "obj_pose": i_obj.tolist(),
             }
-            save_p = i_rgb_p.replace("rgb", "pose_HO_wo_rt").replace(".jpg", ".json")
-            
+            # print("exit here: rename the json file")
+            # exit()
+            save_p = i_rgb_p.replace("rgb", "pose_HO").replace(".jpg", ".json")
+
             # for k, v in save_dt.items():
             #     print(f"{k}: {np.array(v).shape}")
             # print(save_p)
@@ -1237,12 +1283,23 @@ def run(img_dir, obj_pcd, device):
                 json.dump(save_dt, f, indent=4)
 
 
+def check_out_of_image(pts2d, H, W, margin=0):
+    """
+    pts2d: (B, N, 2)
+    H: 1080
+    W: 1980
+    """
+    mask = (pts2d[:, :, 0] < margin) | (pts2d[:, :, 0] > W - margin) | (pts2d[:, :, 1] < margin) | (pts2d[:, :, 1]
+                                                                                                    > H - margin)
+    return mask
+
+
 def apply_rt_to_mano(
-        mano_pose,
-        mano_global_orient,
-        mano_transl,
-        mano_betas,
-        rt,
+    mano_pose,
+    mano_global_orient,
+    mano_transl,
+    mano_betas,
+    rt,
 ):
     mano_pose_coeffs = torch.cat([mano_global_orient, mano_pose], dim=1)
     base_v, base_j = mano_layer(
@@ -1281,9 +1338,6 @@ def apply_rt_to_mano(
         new_transl,
         mano_betas,
     )
-    
-    
-
 
 
 if __name__ == "__main__":
@@ -1305,8 +1359,9 @@ if __name__ == "__main__":
     else:
         obj_name = split[-2] + '_' + split[-1]
     obj_name = obj_name + '_align.obj_fps_2048.npy'
-    obj_pcd_path = os.path.join("/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/XElement_3D_Scanner", obj_name)
+    obj_pcd_path = os.path.join(
+        "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/XElement_3D_Scanner", obj_name)
     obj_pcd = np.load(obj_pcd_path) * 1000
-    
+
     # MANO2PRESSURE_MAT = torch.from_numpy(MANO2PRESSURE_MAT).float().to(args.device)
     run(args.img_dir, obj_pcd, args.device)

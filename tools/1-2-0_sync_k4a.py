@@ -29,7 +29,7 @@ def sync_k4a(img_dir_ls, timestamp_dir_ls, time_delay_ls, start_frame, end_frame
     if actual_end_frame < end_frame:
         end_frame = actual_end_frame
     #     raise ValueError(f'actual_end_frame {actual_end_frame} is less than end_frame {end_frame}')
-    
+
     time_begin = 0
     for i in range(len(img_dir_ls)):
         img_ls = img_ls_ls[i]
@@ -50,11 +50,10 @@ def sync_k4a(img_dir_ls, timestamp_dir_ls, time_delay_ls, start_frame, end_frame
             if '.rgb' in img_dir_ls[i]:
                 time_begin = new_timestamp_ls[0]
 
-
         if '.rgb' in img_dir_ls[i]:
             timestamp_ls = np.array(new_timestamp_ls)
-            timestamp_ls = timestamp_ls - timestamp_ls[0] #+ time_begin
-            np.savetxt(timestamp_dir+'.sync', timestamp_ls)
+            timestamp_ls = timestamp_ls - timestamp_ls[0]  #+ time_begin
+            np.savetxt(timestamp_dir + '.sync', timestamp_ls)
 
         new_img_ls = natsort.natsorted(glob.glob(os.path.join(img_dir_ls[i], f'*{dtype}')))
         for j in range(len(new_img_ls)):
@@ -65,11 +64,12 @@ def sync_k4a(img_dir_ls, timestamp_dir_ls, time_delay_ls, start_frame, end_frame
         os.rename(img_dir_ls[i], f"{img_dir_ls[i]}.sync")
 
 
-
 if __name__ == "__main__":
     import argparse
     parser = argparse.ArgumentParser()
-    parser.add_argument("--main_dir", type=str, default="/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/4-0_Jun")
+    parser.add_argument("--main_dir",
+                        type=str,
+                        default="/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/4-0_Jun")
     # parser.add_argument("--time_delay_ls", type=str, default="[0, 2, 3, 3, 3, 2]")
     parser.add_argument("--time_delay_ls", type=str, default="[0, 2, 2, 2, 2, 2]")
     args = parser.parse_args()
@@ -79,7 +79,7 @@ if __name__ == "__main__":
     # time_delay_ls = [0, 2, 2, 2, 2, 2]
     # time_delay_ls = [0, 2, 2, 2, -27, -27]
     # time_delay_ls = [0, 3, 3, 3, 3, 3]
-    
+
     ext_ls = ['.depth_aligned', '.rgb']
     for ext in ext_ls:
         img_dir_ls = natsort.natsorted(glob.glob(os.path.join(main_dir, f"k4a_*/*{ext}")))

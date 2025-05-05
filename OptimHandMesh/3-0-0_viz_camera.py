@@ -29,13 +29,11 @@ mano_layer = ManoLayer(
 )
 
 
-def render_one_frame(
-        args,
-):
+def render_one_frame(args, ):
     i, rgb_p, cam_K, hand_verts, \
         hand_face, obj_vert, obj_face, \
-        hand_anchors_2d, anchor_color_ls, color_bar = args
-    
+        hand_anchors_2d, anchor_color_ls, color_bar, timestamp = args
+
     img = cv2.imread(rgb_p) // 2
     render = RGBRenderer(
         resolution=(img.shape[1], img.shape[0]),
@@ -50,13 +48,12 @@ def render_one_frame(
 
     render_mask = render_depth > 0
     img[render_mask] = render_img[render_mask]
-    for i in range(hand_anchors_2d.shape[0]):
-        img = cv2.circle(img, (hand_anchors_2d[i, 0], hand_anchors_2d[i, 1]), 4, [125, 125, 125], 1)
-        img = cv2.circle(img, (hand_anchors_2d[i, 0], hand_anchors_2d[i, 1]), 3, anchor_color_ls[i].tolist(), -1)
-
+    for j in range(hand_anchors_2d.shape[0]):
+        img = cv2.circle(img, (hand_anchors_2d[j, 0], hand_anchors_2d[j, 1]), 4, [125, 125, 125], 1)
+        img = cv2.circle(img, (hand_anchors_2d[j, 0], hand_anchors_2d[j, 1]), 3, anchor_color_ls[j].tolist(), -1)
 
     distrib_img = viz_pressure_distribution(anchor_color_ls)
-    distrib_img = cv2.resize(distrib_img, (distrib_img.shape[1]//4, distrib_img.shape[0]//4))
+    distrib_img = cv2.resize(distrib_img, (distrib_img.shape[1] // 4, distrib_img.shape[0] // 4))
     h, w = distrib_img.shape[:2]
 
     scale = h / color_bar.shape[0]
@@ -67,6 +64,8 @@ def render_one_frame(
     if 'smartphone' in rgb_p:
         img = img.transpose(1, 0, 2)
     img[-distrib_img.shape[0]:, -distrib_img.shape[1]:] = distrib_img
+
+    cv2.putText(img, f"{timestamp}", (100, img.shape[0] - 100), cv2.FONT_HERSHEY_SIMPLEX, 2, (255, 255, 255), 2)
 
     save_p = rgb_p.replace("1-0_split", "1-1_split_viz").replace("rgb", "all")
     os.makedirs(os.path.dirname(save_p), exist_ok=True)
@@ -93,55 +92,40 @@ def get_camera_K(cam_name):
     return cam_K
 
 
-# def calc_pressure_color(pressure, n_color=1000):
-#     pressure = pressure.copy()
-#     pressure = pressure
-#     max_val = pressure.max(0)
-#     pressure = np.clip(pressure, 0, max_val)
-#     mean_val = pressure[pressure!=0].mean()
-#     color_ls = get_color_ls(n_color, colormap="jet")[::-1] * 255
-#     color_ls = color_ls.astype(np.uint8)
-
-#     index = np.where(pressure < mean_val, 
-#                      ((pressure) / (mean_val + 1e-8) * (n_color//2)).astype(np.int32), 
-#                      ((pressure - mean_val) / (max_val - mean_val + 1e-8) * (n_color//2) + n_color//2).astype(np.int32))
-#     color_ls = color_ls[index]
-#     print(color_ls[700])
-#     # cv2.imwrite("tmp.jpg", color_ls[:, :, ::-1])
-#     return color_ls
-
-
 def calc_pressure_color(pressure, n_color=None):
     pressure = pressure.copy()
     pressure_max = pressure.max()
-    pressure = pressure ** 0.5
+    pressure = pressure**0.5
     # max_val = np.sort(pressure[pressure>0])[int(len(pressure[pressure>0]) * 0.999)]
     max_val = pressure.max()
     pressure = np.clip(pressure, 0, max_val)
     pressure = pressure.astype(np.int32)
 
     if n_color is None:
-        n_color = int(max_val)+1
+        n_color = int(max_val) + 1
 
     color_ls = get_color_ls(n_color, colormap="jet")[::-1] * 255
     color_ls = color_ls.astype(np.uint8)
 
     pressure_color = color_ls[pressure]
 
-    color_bar = color_ls[::-1][:, None].repeat(int(n_color*0.1), 1)
+    color_bar = color_ls[::-1][:, None].repeat(int(n_color * 0.1), 1)
     color_bar = cv2.resize(color_bar, (10, 300))
     color_bar = np.concatenate([np.ones((300, 10, 3)) * 255, color_bar], axis=1)
     color_bar_bg = np.ones((300, 50, 3)) * 255
-    color_bar_bg = cv2.putText(color_bar_bg, f"{int(pressure_max)}", (4, 20), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 0, 0), 1)
+    color_bar_bg = cv2.putText(color_bar_bg, f"{int(pressure_max)}", (4, 20), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 0, 0),
+                               1)
     color_bar_bg = cv2.putText(color_bar_bg, f"0", (4, 299), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 0, 0), 1)
     color_bar = np.concatenate([color_bar, color_bar_bg], axis=1)
-    
+
     # cv2.imwrite("tmp.jpg", color_ls)
     # exit()
     return pressure_color, color_bar
 
 
 def main(cam_dir, obj_path):
+    all_rgb_p_ls = natsort.natsorted(glob.glob(os.path.join(cam_dir, "rgb", "*.jpg")))
+
     annotation_dir = os.path.join(cam_dir, "pose_HO_wo_rt")
     annotation_p_ls = natsort.natsorted(glob.glob(os.path.join(annotation_dir, "*.json")))
 
@@ -153,26 +137,30 @@ def main(cam_dir, obj_path):
     pressure_t = np.loadtxt(pressure_t)
     nearset_idx = np.argmin(np.abs(timestamp[:, None] - pressure_t[None]), axis=-1)
     pressure = pressure[nearset_idx]
-    anchor_color_ls, color_bar = calc_pressure_color(pressure, n_color=40)
+    # anchor_color_ls, color_bar = calc_pressure_color(pressure, n_color=None)
 
     cam_K = get_camera_K(os.path.basename(cam_dir))
 
     rgb_p_ls = []
-    obj_pose_ls =[]
+    obj_pose_ls = []
     mano_global_orient_ls = []
     mano_pose_ls = []
     mano_transl_ls = []
     mano_betas_ls = []
 
+    pressure_nn_ls = []
+    timestamp_nn_ls = []
     for annotation_p in annotation_p_ls:
         rgb_p = annotation_p.replace("pose_HO_wo_rt", "rgb").replace(".json", ".jpg")
+        rgb_idx = all_rgb_p_ls.index(rgb_p)
+        pressure_nn_ls.append(pressure[rgb_idx])
+        timestamp_nn_ls.append(timestamp[rgb_idx])
         rgb_p_ls.append(rgb_p)
         anno_dt = json.load(open(annotation_p, "r"))
 
         # pose_obj_path = annotation_p.replace("annotation", "pose_obj_global").replace(".json", ".txt")
         # obj_pose = np.loadtxt(pose_obj_path)
         # obj_pose_ls.append(obj_pose)
-        
 
         obj_pose_ls.append(anno_dt["obj_pose"])
         mano_global_orient_ls.append(anno_dt["mano_global_orient"])
@@ -186,6 +174,10 @@ def main(cam_dir, obj_path):
     mano_pose_ls = np.array(mano_pose_ls)
     mano_transl_ls = np.array(mano_transl_ls)
     mano_betas_ls = np.array(mano_betas_ls)
+    pressure_nn_ls = np.array(pressure_nn_ls)
+    timestamp_nn_ls = np.array(timestamp_nn_ls)
+
+    anchor_color_ls, color_bar = calc_pressure_color(pressure_nn_ls, n_color=None)
 
     obj_pcd = trimesh.load(obj_path)
     obj_vert_ori = obj_pcd.vertices * 1000
@@ -197,6 +189,7 @@ def main(cam_dir, obj_path):
     mano_betas_ls_pth = torch.from_numpy(mano_betas_ls).float()
 
     mano_coeffs = torch.cat([mano_global_orient_ls_pth, mano_pose_ls_pth], dim=-1)
+
     hand_verts, _ = mano_layer(
         mano_coeffs,
         mano_betas_ls_pth,
@@ -215,7 +208,6 @@ def main(cam_dir, obj_path):
 
     cam_K = cam_K[None].repeat(hand_anchors_2d.shape[0], axis=0)
 
-
     idx_ls = np.arange(hand_anchors_2d.shape[0])
     # for i in idx_ls:
     #     if i != 700:
@@ -231,26 +223,37 @@ def main(cam_dir, obj_path):
     #         hand_anchors_2d[i],
     #         anchor_color_ls[i],
     #         color_bar,
+    #         timestamp_nn_ls[i],
     #     ))
-        
+
+    # print(idx_ls.shape)
+    # print(anchor_color_ls.shape)
+    # print(timestamp_nn_ls.shape)
+    # print(timestamp.shape)
+    # exit()
 
     with mp.Pool(mp.cpu_count()) as pool:
-        pool.map(render_one_frame, zip(
-            idx_ls,
-            rgb_p_ls, 
-            cam_K, 
-            hand_verts, 
-            hand_face, 
-            obj_vert, 
-            obj_face, 
-            hand_anchors_2d, 
-            anchor_color_ls,
-            [color_bar] * len(idx_ls),
-        ))
+        pool.map(
+            render_one_frame,
+            zip(
+                idx_ls,
+                rgb_p_ls,
+                cam_K,
+                hand_verts,
+                hand_face,
+                obj_vert,
+                obj_face,
+                hand_anchors_2d,
+                anchor_color_ls,
+                [color_bar] * len(idx_ls),
+                timestamp_nn_ls,
+            ))
 
     img_dir = os.path.dirname(rgb_p_ls[0]).replace("1-0_split", "1-1_split_viz").replace("rgb", "all")
     video_save_dir = os.path.join(cam_dir, "all_viz.mp4").replace("1-0_split", "1-1_split_viz")
     imgdir_to_video(img_dir, video_save_dir)
+    os.system(f"rm -rf {img_dir}")
+
 
 if __name__ == "__main__":
     import argparse
@@ -266,6 +269,6 @@ if __name__ == "__main__":
         obj_name = obj_name[-1]
     else:
         obj_name = obj_name[-2] + '_' + obj_name[-1]
-    obj_path = os.path.join(obj_dir, obj_name+"_align.obj")
+    obj_path = os.path.join(obj_dir, obj_name + "_align.obj")
 
     main(cam_dir, obj_path)

@@ -19,7 +19,7 @@ def validation2(save_path, x, qrcode_time_np, video_time_np):
 
     t_base_ls = t_base_ls / FPS
 
-    error = np.abs(t_cam_ls*x[0] + x[1] - t_base_ls)
+    error = np.abs(t_cam_ls * x[0] + x[1] - t_base_ls)
     plt.clf()
     plot_error_scatter(error, t_base_ls, save_path)
 
@@ -84,12 +84,11 @@ def fn(img_p):
 #         qrcode_time_np = cal_timecode()
 #         np.savetxt(timestamp_path.replace('.timestamp', '.timecode'), qrcode_time_np)
 
-
 #     t_base, t_cam = detect_changing_continue(qrcode_time_np, video_time_np)
 #     t_base_ls.append(t_base)
 #     t_cam_ls.append(t_cam)
 #     print(f"all frames: {len(qrcode_time_np)}", "valid frames:", len(t_base))
-    
+
 #     t_base_ls = np.concatenate(t_base_ls)
 #     t_cam_ls = np.concatenate(t_cam_ls)
 
@@ -109,7 +108,7 @@ def fn(img_p):
 #         x = np.array([1, x[0][0]])
 
 #     error = np.abs(t_cam_ls*x[0] + x[1] - t_base_ls)
-    
+
 #     path = imgdir.replace('.rgb', '.time_align_hist.jpg')
 #     plot_error_hist(error, path)
 
@@ -120,13 +119,11 @@ def fn(img_p):
 #     factor_path = imgdir.replace('.rgb', '.time_align_factor.txt')
 #     np.savetxt(factor_path, x)
 
-
 #     revised_timestamp = video_time_np*x[0] + x[1]
 #     revised_timestamp_path = timestamp_path.replace('.timestamp', '.timestamp_revised')
 #     np.savetxt(revised_timestamp_path, revised_timestamp)
 
 #     return x
-
 
 
 def run_fast_imgdir(imgdir, time_period_ls=None, frame_period_ls=None, mode="ax+b"):
@@ -143,6 +140,7 @@ def run_fast_imgdir(imgdir, time_period_ls=None, frame_period_ls=None, mode="ax+
         timestamp_path = os.path.join(imgdir.replace('.rgb', '.timestamp'))
 
     video_time_np = np.loadtxt(timestamp_path)
+
     # save_timecode_path = timestamp_path.replace('.timestamp', '.timecode')
     # if os.path.exists(save_timecode_path):
     #     os.system(f"rm -rf {save_timecode_path}")
@@ -195,7 +193,7 @@ def run_fast_imgdir(imgdir, time_period_ls=None, frame_period_ls=None, mode="ax+
             qrcode_time_np = pool.map(fn, focus_inputs)
         qrcode_time_np = np.array(qrcode_time_np)
         final_output[mask] = qrcode_time_np
-        
+
         return final_output
 
     timecode_path = timestamp_path + '.timecode'
@@ -215,7 +213,7 @@ def run_fast_imgdir(imgdir, time_period_ls=None, frame_period_ls=None, mode="ax+
     t_base_ls.append(t_base)
     t_cam_ls.append(t_cam)
     print(f"all frames: {len(qrcode_time_np)}", "valid frames:", len(t_base))
-    
+
     t_base_ls = np.concatenate(t_base_ls)
     t_cam_ls = np.concatenate(t_cam_ls)
 
@@ -234,8 +232,8 @@ def run_fast_imgdir(imgdir, time_period_ls=None, frame_period_ls=None, mode="ax+
         x = np.linalg.inv(A.T @ A) @ A.T @ B
         x = np.array([1, x[0][0]])
 
-    error = np.abs(t_cam_ls*x[0] + x[1] - t_base_ls)
-    
+    error = np.abs(t_cam_ls * x[0] + x[1] - t_base_ls)
+
     path = timecode_path + '.hist.jpg'
     plt.clf()
     plot_error_hist(error, path)
@@ -247,60 +245,51 @@ def run_fast_imgdir(imgdir, time_period_ls=None, frame_period_ls=None, mode="ax+
     factor_path = timecode_path + '.time_align_factor.txt'
     np.savetxt(factor_path, x)
 
-    revised_timestamp = video_time_np*x[0] + x[1]
+    revised_timestamp = video_time_np * x[0] + x[1]
     revised_timestamp_path = timestamp_path + '.revised'
     np.savetxt(revised_timestamp_path, revised_timestamp)
 
     return x
 
+
 if __name__ == "__main__":
 
-    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/5-1-0_Jun"
+    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/5-1-0_Alex/Alex_grasp"
     k4a_name = "k4a_000050215012"
     k4a_imgdir = glob.glob(os.path.join(main_dir, k4a_name, "*.rgb.sync.undistort"))[0]
     fisheye_imgdir = glob.glob(os.path.join(main_dir, "fisheye_INSTA360/*.rgb"))[0]
     realsense_imgdir = glob.glob(os.path.join(main_dir, "realsense_817412070379/*.rgb"))[0]
     smartphone_mi14pro_imgdir = glob.glob(os.path.join(main_dir, "smartphone_MI14PRO*/*.rgb.undistort"))[0]
     smartphone_redmi40s_imgdir = glob.glob(os.path.join(main_dir, "smartphone_REDMI40S*/*.rgb.undistort"))[0]
-    
+
     k4a_frame_period_ls = [
-        (0, 1500),
-        (29697, 34673),
+        (930, 1500),
+        (36201, 37395),
     ]
     fisheye_frame_period_ls = [
-        (0, 1500),
-        (58790, 68803)
+        (4625, 5795),
+        (74629, 77730),
     ]
     realsense_frame_period_ls = [
-        (700, 1500),
-        (29816, 34788)
+        (997, 1532),
+        (36364, 37743),
     ]
     smartphone_mi14pro_frame_period_ls = [
-        (0, 1500),
-        (58080, 62923),
+        (1147, 2170),
+        (71697, 74206),
     ]
     smartphone_redmi40s_frame_period_ls = [
-        # (0, 1500),
-        (58933, 69068),
+        (6975, 7919),
+        (77537, 80148),
     ]
 
     mode = "ax+b"
-    x = run_fast_imgdir(k4a_imgdir, 
-                   frame_period_ls=k4a_frame_period_ls, 
-                   mode=mode)
-    
-    x = run_fast_imgdir(fisheye_imgdir, 
-                   frame_period_ls=fisheye_frame_period_ls, 
-                   mode=mode)
-    
-    x = run_fast_imgdir(realsense_imgdir, 
-                   frame_period_ls=realsense_frame_period_ls, 
-                   mode=mode)
-    
-    x = run_fast_imgdir(smartphone_mi14pro_imgdir, 
-                   frame_period_ls=smartphone_mi14pro_frame_period_ls, 
-                   mode=mode)
-    
-    x = run_fast_imgdir(smartphone_redmi40s_imgdir, 
-                   frame_period_ls=smartphone_redmi40s_frame_period_ls, 
-                   mode=mode)
+    x = run_fast_imgdir(k4a_imgdir, frame_period_ls=k4a_frame_period_ls, mode=mode)
+
+    x = run_fast_imgdir(fisheye_imgdir, frame_period_ls=fisheye_frame_period_ls, mode=mode)
+
+    x = run_fast_imgdir(realsense_imgdir, frame_period_ls=realsense_frame_period_ls, mode=mode)
+
+    x = run_fast_imgdir(smartphone_mi14pro_imgdir, frame_period_ls=smartphone_mi14pro_frame_period_ls, mode=mode)
+
+    x = run_fast_imgdir(smartphone_redmi40s_imgdir, frame_period_ls=smartphone_redmi40s_frame_period_ls, mode=mode)

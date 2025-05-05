@@ -10,10 +10,12 @@ import os
 import natsort
 import glob
 from tqdm import tqdm
+
 np.set_printoptions(suppress=True, precision=4)
 
 from lib.rel_rt_transf import RelTransfRt
 from lib.avg_rot import average_quaternion_numpy, average_quaternion_torch
+
 
 def cal_chboard_angle(rvec):
     rmat = R.from_rotvec(rvec[:, 0]).as_matrix()
@@ -47,7 +49,7 @@ def clean_data_ls(data_ls):
     for i, valid_mask in enumerate(valid_mask_ls):
         valid_mask_ls[i] = np.concatenate([valid_mask, np.zeros(max_len - len(valid_mask))])
         valid_mask_ls[i][min_len:] = False
-    
+
     valid_mask_ls = np.array(valid_mask_ls)
     valid_num = valid_mask_ls.sum(axis=0)
     iso_mask = valid_num == 1
@@ -61,7 +63,7 @@ def clean_data_ls(data_ls):
             if valid_mask[j]:
                 clean_data.append(data_ls[i][j])
         clean_data_ls.append(clean_data)
-    
+
     return clean_data_ls, valid_mask
 
 
@@ -99,7 +101,7 @@ def initial_process(data_ls, intrinsic_ls):
 
                 if np.abs(angle - 90) < 30 or np.abs(angle) < 10:
                     flag = False
-                
+
                 if len(data_ls[j][i][0]) > max_point_num:
                     max_point_num = len(data_ls[j][i][0])
 
@@ -114,8 +116,6 @@ def initial_process(data_ls, intrinsic_ls):
             data_ls[j][i].append(tvec)
             # data_ls[j][i] = [id,      ori_3d,     img_2d,     phy_3d,     rvec,   tvec    ]
             # data_ls[j][i] = [(n,1),   (n, 1, 3),  (n, 1, 2),  (n, 1, 3),  (3, 1), (3, 1)  ]
-
-
 
         shared_pt_id_ls = defaultdict(list)
         for n in valid_camera_id_ls:
@@ -145,12 +145,11 @@ def initial_process(data_ls, intrinsic_ls):
 
         frame_shared_pt_id_ls.append(shared_pt_id_ls)
 
-
     # for the cameras that have shared points
     initial_Rt_dt = {}
     for n in range(num_camera):
         initial_Rt_dt[(n, n)] = np.eye(4)
-        for m in range(n+1, num_camera):
+        for m in range(n + 1, num_camera):
             if len(avg_shared_data[(n, m)]) > 0:
                 n2m_q_ls = []
                 n2m_t_ls = []
@@ -174,7 +173,7 @@ def initial_process(data_ls, intrinsic_ls):
 
                     n2m_q_ls.append(n2m_q)
                     n2m_t_ls.append(n2m_t)
-                
+
                 n2m_q_ls = np.array(n2m_q_ls)
                 n2m_t_ls = np.array(n2m_t_ls)
 
@@ -211,9 +210,9 @@ def initial_process(data_ls, intrinsic_ls):
 
 
 def optimize_Rt(
-    initial_Rt_dt, 
-    data_ls, 
-    frame_shared_pt_id_ls, 
+    initial_Rt_dt,
+    data_ls,
+    frame_shared_pt_id_ls,
     intrinsic_ls,
     epoch_num=1000,
     accumulate_num=200,
@@ -235,9 +234,9 @@ def optimize_Rt(
             shared_m = torch.from_numpy(frame_shared_pt_id_ls[i][k][1]).to(torch.int32)
             frame_shared_pt_id_ls[i][k] = (shared_n, shared_m)
 
-    cam_R_quat = torch.zeros(num_camera-1, 4)
-    cam_t = torch.zeros(num_camera-1, 3)
-    for i in range(num_camera-1):
+    cam_R_quat = torch.zeros(num_camera - 1, 4)
+    cam_t = torch.zeros(num_camera - 1, 3)
+    for i in range(num_camera - 1):
         j = i + 1
         cam_1_to_2_Rt = initial_Rt_dt[(i, j)]
         cam_1_to_2_R = torch.from_numpy(cam_1_to_2_Rt[:3, :3]).to(torch.float32)
@@ -269,31 +268,41 @@ def optimize_Rt(
     intrinsic = torch.from_numpy(np.array(intrinsic)).to(torch.float32)
 
     optimizer = torch.optim.AdamW(
-        [    
-            {'params': cam_R_quat, 'lr': 1e-4},
-            {'params': cam_t, 'lr': 1e-2},
-            {'params': w2c_R_quat, 'lr':1e-4},
-            {'params': w2c_t, 'lr': 1e-2},
+        [
+            {
+                'params': cam_R_quat,
+                'lr': 1e-4
+            },
+            {
+                'params': cam_t,
+                'lr': 1e-2
+            },
+            {
+                'params': w2c_R_quat,
+                'lr': 1e-4
+            },
+            {
+                'params': w2c_t,
+                'lr': 1e-2
+            },
             # {'params': w2c_R_quat, 'lr':0},
             # {'params': w2c_t, 'lr': 0},
-        ], 
-        weight_decay=1e-4, 
-        betas=(0.9, 0.999)
-    )
+        ],
+        weight_decay=1e-4,
+        betas=(0.9, 0.999))
 
     milestone = [100, 200]
     scheduler = torch.optim.lr_scheduler.MultiStepLR(optimizer, milestones=milestone, gamma=0.3)
-    
-    validation(cam_Rt, w2c_R_quat, w2c_t, data_ls, frame_shared_pt_id_ls, intrinsic)
 
+    validation(cam_Rt, w2c_R_quat, w2c_t, data_ls, frame_shared_pt_id_ls, intrinsic)
 
     accum_step = 0
     for epoch in range(epoch_num):
         random_index = np.arange(num_frame)
         np.random.shuffle(random_index)
-        
+
         loss = torch.tensor([0])
-        # bar = tqdm(random_index, desc=f'epoch {epoch}') 
+        # bar = tqdm(random_index, desc=f'epoch {epoch}')
         iter_num = 0
         overall_loss_reproj = 0
         overall_loss_proj = 0
@@ -308,7 +317,7 @@ def optimize_Rt(
             error_reproj = []
             error_proj = []
             for n in range(num_camera):
-                for m in range(n+1, num_camera):
+                for m in range(n + 1, num_camera):
                     if (n, m) in shared_pt_id_dt:
                         n_ordered_id, m_ordered_id = shared_pt_id_dt[(n, m)]
                         n_2d = data_i[n][2][n_ordered_id]
@@ -349,18 +358,17 @@ def optimize_Rt(
                         error_proj.append(m_proj_2d - m_2d)
                         error_proj.append(n_proj_2d - n_2d)
 
-
             if len(error_reproj) > 0:
                 error_reproj = torch.concat(error_reproj, dim=0)
                 error_proj = torch.concat(error_proj, dim=0)
-                loss_reproj = torch.linalg.norm(error_reproj, axis=1).mean() 
+                loss_reproj = torch.linalg.norm(error_reproj, axis=1).mean()
                 loss_proj = torch.linalg.norm(error_proj, axis=1).mean()
                 loss = loss_reproj + loss_proj
                 loss.backward()
                 accum_step += 1
                 overall_loss_reproj += loss_reproj.item()
                 overall_loss_proj += loss_proj.item()
-            
+
             if accum_step == accumulate_num:
                 for param_group in optimizer.param_groups:
                     for param in param_group['params']:
@@ -369,8 +377,6 @@ def optimize_Rt(
                 optimizer.step()
                 optimizer.zero_grad()
                 accum_step = 0
-
-
 
                 lr = optimizer.param_groups[0]['lr']
                 info = f'epoch: {epoch} iter {iter_num} lr: {lr:.2e} acc_step: {accum_step} loss_reproj: {overall_loss_reproj / iter_num:.4f} loss_proj: {overall_loss_proj / iter_num:.4f}'
@@ -398,8 +404,10 @@ def optimize_Rt(
         # with open(op_save_path, 'wb') as f:
         #     pickle.dump(save_dt, f)
 
-        np.savetxt(os.path.join(main_dir, "k4a_extrinsic_rq.txt"), cam_Rt.cam_R_quat.detach().cpu().numpy())
-        np.savetxt(os.path.join(main_dir, "k4a_extrinsic_t.txt"), cam_Rt.cam_t.detach().cpu().numpy())
+        os.makedirs(os.path.join(main_dir, "0-0_tmp"), exist_ok=True)
+        np.savetxt(os.path.join(main_dir, "0-0_tmp", "k4a_extrinsic_rq.txt"), cam_Rt.cam_R_quat.detach().cpu().numpy())
+        np.savetxt(os.path.join(main_dir, "0-0_tmp", "k4a_extrinsic_t.txt"), cam_Rt.cam_t.detach().cpu().numpy())
+
 
 @torch.no_grad()
 def validation(cam_Rt, w2c_R_quat, w2c_t, data_ls, frame_shared_pt_id_ls, intrinsic):
@@ -421,9 +429,9 @@ def validation(cam_Rt, w2c_R_quat, w2c_t, data_ls, frame_shared_pt_id_ls, intrin
 
         error_reproj = []
         error_proj = []
-        
+
         for n in range(num_camera):
-            for m in range(n+1, num_camera):
+            for m in range(n + 1, num_camera):
                 if (n, m) in shared_pt_id_dt:
                     n_ordered_id, m_ordered_id = shared_pt_id_dt[(n, m)]
                     n_2d = data_i[n][2][n_ordered_id]
@@ -467,7 +475,7 @@ def validation(cam_Rt, w2c_R_quat, w2c_t, data_ls, frame_shared_pt_id_ls, intrin
                     n_proj_error = torch.linalg.norm(n_proj_2d - n_2d, axis=1)
                     loss_proj[n].append(n_proj_error)
                     loss_proj[m].append(m_proj_error)
-        
+
     for n in range(num_camera):
         for m in range(num_camera):
             if len(loss_reproj[n][m]) == 0:
@@ -492,8 +500,18 @@ def validation(cam_Rt, w2c_R_quat, w2c_t, data_ls, frame_shared_pt_id_ls, intrin
 
 
 if __name__ == '__main__':
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--main_dir",
+        type=str,
+        default="/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/5-0-0_calib_multi_k4a")
+    args = parser.parse_args()
+
+    main_dir = args.main_dir
+
     ext = '.rgb.sync.undistort.corners.pkl'
-    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/5-0-0_calib_multi_k4a"
+    # main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/5-0-0_calib_multi_k4a"
     data_path_ls = natsort.natsorted(glob.glob(os.path.join(main_dir, f"k4a_*/*{ext}")))
     # data_path_ls = [
     #     r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/000050215012/2025-02-18_11-52-40.rgb_split_0.corners.pkl",
@@ -504,9 +522,8 @@ if __name__ == '__main__':
     #     r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/CalibDepth/001512595012/2025-02-18_11-56-12.rgb_split_0.corners.pkl",
     # ]
     initial_data_save_path = rf"{main_dir}/0-0_tmp/rgb_initial.pkl"
-    op_save_path = rf"{main_dir}/0-0_tmp/rgb_optim.pkl"
-   
-   
+    # op_save_path = rf"{main_dir}/0-0_tmp/rgb_optim.pkl"
+
     # region [Intrinsic & Distortion]
     device_serial_ls = []
     for data_path in data_path_ls:
@@ -522,7 +539,6 @@ if __name__ == '__main__':
         intrinsic_ls[device_serial] = AZURE_KINECT[device_serial]['1080P']['INTRINSIC']
     # endregion [Intrinsic]
 
-
     # region [load 2D & 3D points]
     # if is_load_initial_data:
     #     with open(initial_data_save_path, 'rb') as f:
@@ -533,7 +549,7 @@ if __name__ == '__main__':
     for data_path in data_path_ls:
         with open(data_path, 'rb') as f:
             data_ls.append(pickle.load(f))
-    
+
     data_ls, valid_mask = clean_data_ls(data_ls)
     print('clean data done')
 
@@ -547,9 +563,9 @@ if __name__ == '__main__':
     # endregion [load 2D & 3D points]
 
     optimize_Rt(
-        initial_Rt_dt, 
-        data_ls, 
-        frame_shared_pt_id_ls, 
+        initial_Rt_dt,
+        data_ls,
+        frame_shared_pt_id_ls,
         intrinsic_ls,
         epoch_num=1000,
         accumulate_num=500,
@@ -563,7 +579,6 @@ if __name__ == '__main__':
     # [0.     0.7297 0.6845 0.5141 0.8011 0.    ]]
     # camera projection error:
     # [0.6667 0.559  0.5299 0.4058 0.6817 0.4475]
-
 
     # tensor([[ 0.0337, -0.3945, -0.0704,  0.9146],
     #     [-0.0301, -0.6741, -0.1142,  0.7289],

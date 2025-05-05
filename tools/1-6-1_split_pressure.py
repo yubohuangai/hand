@@ -16,19 +16,25 @@ def split_pressure(sync_pressure_path, split_dt, main_timestamp):
         split_start, split_end = split_id
         split_start_ts = main_timestamp[split_start]
         split_end_ts = main_timestamp[split_end]
-        
+
         mask = (pressure_timestamp >= split_start_ts) & (pressure_timestamp <= split_end_ts)
 
-        split_pressure = pressure_data[mask]
-        
-        save_path = os.path.join(main_dir, '1-0_split', split_dt_name, 'pressure.txt')
+        split_pressure = pressure[mask]
+        split_timestamp = pressure_timestamp[mask]
+
+        os.makedirs(os.path.join(main_dir, '1-0_split', split_dt_name, 'pressure'), exist_ok=True)
+
+        save_path = os.path.join(main_dir, '1-0_split', split_dt_name, 'pressure', 'pressure.txt')
         np.savetxt(save_path, split_pressure, fmt='%3f')
+
+        save_path = os.path.join(main_dir, '1-0_split', split_dt_name, 'pressure', 'timestamp.txt')
+        np.savetxt(save_path, split_timestamp, fmt='%3f')
 
 
 if __name__ == "__main__":
     # ext = '.depth_aligned.sync.undistort'
-    ext = 'pressure.improved.cat.revised.denoise.reorder'
-    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/5-1-0_Jun"
+    ext = 'pressure.improved.cat.scaled.revised.denoise.reorder'
+    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/5-1-0_Alex/Alex_grasp"
     main_camera = "k4a_000050215012"
     sync_pressure = os.path.join(main_dir, "pressure", ext)
 
@@ -36,19 +42,20 @@ if __name__ == "__main__":
         raise ValueError(f'No sync pressure found in {main_dir}')
 
     split_dt = {
-        'split_0_cylinder_1': [3471, 5444],
-        'split_1_cylinder_3': [5711, 7499],
-        'split_2_cylinder_4': [7707, 9237],
-        'split_3_tenderflake': [9587, 11057],
-        'split_4_mustard': [11368, 13095],
-        'split_5_shampool': [13454, 15137],
-        "split_6_tablesalt": [15574, 17124],
-        "split_7_cheezit": [17636, 19547],
-        "split_8_hungryjack": [19716, 21557],
-        "split_9_drill": [20085, 24623],
-        "split_10_tide": [25268, 26990],
+        'split_0_cylinder_1': [3741, 5696],
+        'split_1_cylinder_3': [6448, 8418],
+        'split_2_cylinder_4': [8759, 10901],
+        'split_3_mustard': [11227, 14500],
+        'split_4_tenderflake': [14926, 16929],
+        'split_5_shampool': [17452, 19730],
+        'split_7_juice': [20834, 22587],
+        "split_8_tablesalt": [23011, 25016],
+        "split_9_cheezit": [25430, 27543],
+        "split_10_hungryjack": [28944, 30784],
+        "split_11_drill": [31160, 33100],
+        "split_12_tide": [33797, 35405],
     }
-    for k, v in split_dt.items(): ##########
+    for k, v in split_dt.items():  ##########
         split_dt[k] = [v[0], v[1]]
     is_rm_origin = False
 

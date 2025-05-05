@@ -38,10 +38,14 @@ def run_cmd(device_id, cmd):
 
 
 if __name__ == "__main__":
-    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/5-1-0_Jun"
-    mano_betas_path = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/0-2_optimized_hand_shape/Jun.txt"
-    
-    device_ls = [0, 1, 2]
+    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/5-1-0_Alex/Alex_grasp"
+    device_ls = [0, 1, 2, 3]
+
+    mano_beta_p = os.path.join(main_dir, "2-1_global_data", "mano_betas.txt")
+    if not os.path.exists(mano_beta_p):
+        cmd = f"python 2-0-1_avg_mano_beta.py --main_dir {main_dir}"
+        print(f"Running command: \n\t{cmd}")
+        os.system(cmd)
     
     split_dir_ls = natsort.natsorted(glob.glob(os.path.join(main_dir, "1-0_split", "*")))
 
@@ -49,7 +53,7 @@ if __name__ == "__main__":
     for split_dir in split_dir_ls:
         img_dir = os.path.dirname(split_dir)
         split_name = os.path.basename(split_dir)
-        cmd = f"python 2-0-0_optim_mano.py --img_dir {split_dir} --mano_betas_path \"{mano_betas_path}\""
+        cmd = f"python 2-0-0_optim_mano.py --split_dir {split_dir}"
         cmd_ls.append(cmd)
 
     parallel_run(cmd_ls, device_ls)

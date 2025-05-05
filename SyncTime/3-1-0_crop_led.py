@@ -16,9 +16,12 @@ def crop_one(args):
     rgb_path, save_dir, cam_K, cam_dist, physics_size = args
     img = cv2.imread(rgb_path)
     gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
-    rvec, tvec, obj_id, corners, obj_pt3d = estimate_aruco_pose(gray, cam_K, cam_dist, physics_size, dict_type=PREDEFINED_DICT_4X4_50)
+    rvec, tvec, obj_id, corners, obj_pt3d = estimate_aruco_pose(gray,
+                                                                cam_K,
+                                                                cam_dist,
+                                                                physics_size,
+                                                                dict_type=PREDEFINED_DICT_4X4_50)
 
-    
     if rvec is not None:
         mask = obj_id[:, 0] <= 3
         obj_id = obj_id[mask]
@@ -31,18 +34,18 @@ def crop_one(args):
             obj_id = obj_id[:, 0]
             corners = np.array(corners)[:, 0]
 
-
             sort_idx = np.argsort(obj_id)
             obj_id = obj_id[sort_idx]
             corners = corners[sort_idx]
-        
+
             crop_size = (80, 144)
             dst_corners = np.array([
                 [0, 0],
                 [crop_size[0], 0],
                 [crop_size[0], crop_size[1]],
                 [0, crop_size[1]],
-            ], dtype=np.float32)
+            ],
+                                   dtype=np.float32)
 
             idx_np = np.array([1, 2, 3, 0])
             idx_np = idx_np[obj_id]
@@ -72,7 +75,6 @@ def crop_one(args):
             cv2.imwrite(os.path.join(save_dir, rgb_file), cropped_img)
 
 
-
 def crop_ROI(rgb_dir, cam_K, cam_dist, physics_size, save_dir):
 
     rgb_files = natsort.natsorted(os.listdir(rgb_dir))
@@ -89,21 +91,35 @@ def crop_ROI(rgb_dir, cam_K, cam_dist, physics_size, save_dir):
     #     crop_one(args=(rgb_path, save_dir, cam_K, cam_dist, physics_size))
 
     with mp.Pool(processes=mp.cpu_count()) as pool:
-        pool.map(crop_one, zip(rgb_path_ls, [save_dir] * len(rgb_path_ls), [cam_K] * len(rgb_path_ls), [cam_dist] * len(rgb_path_ls), [physics_size] * len(rgb_path_ls)))
+        pool.map(
+            crop_one,
+            zip(rgb_path_ls, [save_dir] * len(rgb_path_ls), [cam_K] * len(rgb_path_ls), [cam_dist] * len(rgb_path_ls),
+                [physics_size] * len(rgb_path_ls)))
+
 
 if __name__ == "__main__":
+    import argparse
+
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--main_dir",
+        type=str,
+        default="/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/5-1-0_Alex/Alex_grasp")
+    args = parser.parse_args()
+
     ext = ".rgb.sync.undistort"
     cam_name = "k4a_000619514412"
-    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/5-1-0_Jun"
+    # main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/5-1-0_Alex/Alex_grasp"
+    main_dir = args.main_dir
     rgb_dir = glob.glob(os.path.join(main_dir, f"{cam_name}/*{ext}"))[0]
-    save_dir = rgb_dir+".cropped_led"
+    save_dir = rgb_dir + ".cropped_led"
     if os.path.exists(save_dir):
         os.system(f"rm -rf {save_dir}")
     os.makedirs(save_dir, exist_ok=True)
 
     frame_period_ls = [
-        (1976, 2260),
-        (27783, 28537),
+        (2696, 3004),
+        (38334, 38761),
     ]
 
     camera_id = os.path.split(cam_name)[-1].split("_")[-1]
@@ -113,4 +129,3 @@ if __name__ == "__main__":
     physics_size = 50
 
     crop_ROI(rgb_dir, cam_K, cam_dist, physics_size, save_dir)
-

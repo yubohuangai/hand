@@ -107,7 +107,7 @@ def load_camera_data(camera_dir):
     cam_extr_ls = []
     for i in range(len(rgb_p_ls)):
         mmpose_p = rgb_p_ls[i].replace('rgb', 'mmpose').replace('.jpg', '.json')
-        wilor_p = rgb_p_ls[i].replace('rgb', 'wilor').replace('.jpg', '.json')
+        wilor_p = rgb_p_ls[i].replace('rgb', 'wilor2').replace('.jpg', '.json')
         cam_extr_p = rgb_p_ls[i].replace('rgb', 'cam_extrinsic').replace('.jpg', '.txt')
 
         if os.path.exists(mmpose_p) and os.path.exists(wilor_p) and os.path.exists(cam_extr_p):
@@ -140,8 +140,14 @@ def load_camera_data(camera_dir):
             cam_extr_ls.append(np.eye(4))
             if i > 0:
                 print("*"*100)
-                print(f"Camera {i} is missing data {rgb_p_ls[i]}")
-
+                info = "missing data: "
+                if not os.path.exists(mmpose_p):
+                    info += "mmpose "
+                if not os.path.exists(wilor_p):
+                    info += "wilor "
+                if not os.path.exists(cam_extr_p):
+                    info += "cam_extr "
+                print(info, f"for {rgb_p_ls[i]}")
 
     rgb_p_ls = np.array(rgb_p_ls)
     mmpose_kpt2d_ls = np.array(mmpose_kpt2d_ls)
@@ -502,7 +508,7 @@ def run_optim_mano(
 
 def run(img_dir, mano_betas_path, device):
     camera_name_ls = natsort.natsorted(os.listdir(img_dir))
-    camera_name_ls = [camera_name for camera_name in camera_name_ls if 'fisheye' not in camera_name]
+    camera_name_ls = [camera_name for camera_name in camera_name_ls if 'fisheye' not in camera_name and "pressure" not in camera_name]
 
     cam_K_ls = []
     for camera_name in camera_name_ls:
@@ -668,12 +674,14 @@ def run(img_dir, mano_betas_path, device):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument('--img_dir', type=str, default='')
-    parser.add_argument('--mano_betas_path', type=str, default='')
+    parser.add_argument('--split_dir', type=str, default='')
     parser.add_argument('--device', type=str, default='cuda')
     args = parser.parse_args()
 
     mano.to(args.device)
     mano_layer.to(args.device)
     mano_layer_pca.to(args.device)
-    run(args.img_dir, args.mano_betas_path, args.device)
+
+    main_dir = os.path.dirname(os.path.dirname(args.split_dir))
+    mano_betas_path = os.path.join(main_dir, "2-1_global_data", "mano_betas.txt")
+    run(args.split_dir, mano_betas_path, args.device)

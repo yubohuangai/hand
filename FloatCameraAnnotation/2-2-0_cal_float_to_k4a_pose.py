@@ -10,10 +10,18 @@ from lib.avg_rot import average_quaternion_numpy
 from lib.camera_transf import CamTransfRt
 
 if __name__ == "__main__":
-    ext = 'desk2cam_rt'
-    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/5-1-0_Jun"
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--main_dir", type=str, required=True)
+    parser.add_argument("--k4a_extrinsic_dir", type=str, required=True)
+    args = parser.parse_args()
 
-    k4a_extrinsic_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/5-0-0_calib_multi_k4a"
+    main_dir = args.main_dir
+
+    ext = 'desk2cam_rt'
+    # main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/5-1-0_Jun"
+
+    k4a_extrinsic_dir = args.k4a_extrinsic_dir
     k4a_extrinsic_rq = np.loadtxt(os.path.join(k4a_extrinsic_dir, 'k4a_extrinsic_rq.txt'))
     k4a_extrinsic_t = np.loadtxt(os.path.join(k4a_extrinsic_dir, 'k4a_extrinsic_t.txt'))
     k4a_cam_transf = CamTransfRt(k4a_extrinsic_rq, k4a_extrinsic_t)
@@ -23,7 +31,7 @@ if __name__ == "__main__":
     d2c_p_ls = natsort.natsorted(glob.glob(os.path.join(main_dir, '1-0_split', f"*/*/{ext}/*.txt")))
     if len(d2c_p_ls) == 0:
         raise ValueError(f'No data found in {os.path.join(main_dir, "1-0_split", f"*/*/{ext}/*.txt")}')
-    
+
     k4a_0_d2c_p = [x for x in d2c_p_ls if 'k4a_000050215012' in x]
     k4a_0_d2c_rt = np.stack([np.loadtxt(x) for x in k4a_0_d2c_p], axis=0)
     k4a_0_d2c_r = k4a_0_d2c_rt[:, :3, :3]
@@ -95,7 +103,10 @@ if __name__ == "__main__":
     k4a_5_d2c_rt_avg[:3, 3] = k4a_5_d2c_t_avg
     k4a_50_d2c_rt_avg = np.linalg.inv(k4a_extrinsic_ls[5]) @ k4a_5_d2c_rt_avg
 
-    k4a_0_d2c_rt_ls = np.stack([k4a_0_d2c_rt_avg, k4a_10_d2c_rt_avg, k4a_20_d2c_rt_avg, k4a_30_d2c_rt_avg, k4a_40_d2c_rt_avg, k4a_50_d2c_rt_avg], axis=0)
+    k4a_0_d2c_rt_ls = np.stack([
+        k4a_0_d2c_rt_avg, k4a_10_d2c_rt_avg, k4a_20_d2c_rt_avg, k4a_30_d2c_rt_avg, k4a_40_d2c_rt_avg, k4a_50_d2c_rt_avg
+    ],
+                               axis=0)
     k4a_0_d2c_rq_ls = R.from_matrix(k4a_0_d2c_rt_ls[:, :3, :3]).as_quat()
     k4a_0_d2c_rq_avg = average_quaternion_numpy(k4a_0_d2c_rq_ls)
     k4a_0_d2c_r_avg = R.from_quat(k4a_0_d2c_rq_avg).as_matrix()
@@ -142,8 +153,3 @@ if __name__ == "__main__":
         save_path = d2c_p.replace("desk2cam_rt", "cam_extrinsic")
         os.makedirs(os.path.dirname(save_path), exist_ok=True)
         np.savetxt(save_path, extrinsic)
-
-        
-        
-            
-    

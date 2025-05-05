@@ -24,7 +24,7 @@ def split_imgdir(imgdir, split_dt, main_timestamp, cam_timestamp, is_rm_origin=T
         else:
             raise ValueError(f'Unknown image type: {imgdir}')
 
-        split_img_dir = '/'+os.path.join(*sep[:-2], '1-0_split', f'{split_dt_name}', sep[-2], mod)
+        split_img_dir = '/' + os.path.join(*sep[:-2], '1-0_split', f'{split_dt_name}', sep[-2], mod)
 
         if os.path.exists(split_img_dir):
             os.system(f'rm -rf {split_img_dir}')
@@ -47,13 +47,12 @@ def split_imgdir(imgdir, split_dt, main_timestamp, cam_timestamp, is_rm_origin=T
         split_timestamp = cam_timestamp[mask]
         np.savetxt(os.path.join(os.path.dirname(split_img_dir), 'timestamp.txt'), split_timestamp, fmt='%.3f')
 
-
     if is_rm_origin:
         shutil.rmtree(imgdir)
 
 
 if __name__ == "__main__":
-    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/5-1-0_Jun"
+    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/5-1-0_Alex/Alex_grasp"
     k4a_for_timestamp = "k4a_000050215012"
     k4a_img_dir_ls = natsort.natsorted(glob.glob(os.path.join(main_dir, f"k4a*/*.rgb.sync.undistort")))
     k4a_depth_img_dir_ls = natsort.natsorted(glob.glob(os.path.join(main_dir, f"k4a*/*.depth_aligned.sync.undistort")))
@@ -71,22 +70,22 @@ if __name__ == "__main__":
         raise ValueError(f'No image found in {main_dir}')
 
     split_dt = {
-        # 'split_0_cylinder_1': [3471, 5444],
-        # 'split_1_cylinder_3': [5711, 7499],
-        # 'split_2_cylinder_4': [7707, 9237],
-        # 'split_3_tenderflake': [9587, 11057],
-        # 'split_4_mustard': [11368, 13095],
-        # 'split_5_shampool': [13454, 15137],
-        # "split_6_tablesalt": [15574, 17124],
-        # "split_7_cheezit": [17636, 19547],
-        # "split_8_hungryjack": [19716, 21557],
-        "split_9_drill": [22385, 24623],
-        "split_10_tide": [25310, 26974],
+        'split_0_cylinder_1': [3741, 5696],
+        'split_1_cylinder_3': [6448, 8418],
+        'split_2_cylinder_4': [8759, 10901],
+        'split_3_mustard': [11227, 14500],
+        'split_4_tenderflake': [14926, 16929],
+        'split_5_shampool': [17452, 19730],
+        'split_7_juice': [20834, 22587],
+        "split_8_tablesalt": [23011, 25016],
+        "split_9_cheezit": [25430, 27543],
+        "split_10_hungryjack": [28944, 30784],
+        "split_11_drill": [31160, 33100],
+        "split_12_tide": [33797, 35405],
     }
-    for k, v in split_dt.items(): ##########
+    for k, v in split_dt.items():  ##########
         split_dt[k] = [v[0], v[1]]
     is_rm_origin = False
-
 
     split_dt_ls = [split_dt] * len(img_dir_ls)
     is_rm_origin_ls = [is_rm_origin] * len(img_dir_ls)
@@ -95,7 +94,6 @@ if __name__ == "__main__":
     main_timestamp_ls = glob.glob(main_timestamp_path)[0]
     main_timestamp = np.loadtxt(main_timestamp_ls)
     main_timestamp_ls = [main_timestamp] * len(img_dir_ls)
-
 
     cam_timestamp_ls = []
     for img_dir in img_dir_ls:
@@ -113,7 +111,6 @@ if __name__ == "__main__":
             tsp = img_dir.replace(".rgb.undistort", ".timestamp.revised")
             ts = np.loadtxt(tsp)
             cam_timestamp_ls.append(ts)
-
 
     with mp.Pool(processes=len(img_dir_ls)) as pool:
         pool.starmap(split_imgdir, zip(img_dir_ls, split_dt_ls, main_timestamp_ls, cam_timestamp_ls, is_rm_origin_ls))

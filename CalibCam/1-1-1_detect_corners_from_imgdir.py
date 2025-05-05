@@ -16,7 +16,7 @@ ori_marker_size = 28 * 5
 phy_square_size = 38.2857
 ori2phy_ratio = phy_square_size / ori_square_size
 shape = (5, 7)
-board = ChArUcoBoard(shape, ori_square_size, ori_marker_size, (210*5, 297*5))
+board = ChArUcoBoard(shape, ori_square_size, ori_marker_size, (210 * 5, 297 * 5))
 
 
 def detect_aruco_chboard(img):
@@ -32,7 +32,7 @@ def detect_aruco_chboard(img):
     # print(ch_ids)
     # print(ch_2D_points)
     # print(phy_ch_3D_points)
-    
+
     return img, ch_ids, ori_ch_3D_points, ch_2D_points, phy_ch_3D_points
 
 
@@ -49,11 +49,11 @@ def detect_aruco_chboard_from_video(video_path, save_path, intrinsic, distortion
         img = cv2.undistort(img, intrinsic, distortion)
         img, ch_ids, ori_ch_3D_points, ch_2D_points, phy_ch_3D_points = detect_aruco_chboard(img)
         data_ls.append((ch_ids, ori_ch_3D_points, ch_2D_points, phy_ch_3D_points))
-        
+
         # cv2.imshow("img", img[::2, ::2])
         # cv2.waitKey(1)
         bar.update(1)
-        
+
     with open(save_path, 'wb') as f:
         pickle.dump(data_ls, f)
 
@@ -91,8 +91,18 @@ def process_single_imgdir(args):
 
 
 if __name__ == '__main__':
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--main_dir",
+        type=str,
+        default="/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/5-0-0_calib_multi_k4a")
+    args = parser.parse_args()
+
+    main_dir = args.main_dir
+
     ext = '.rgb.sync.undistort'
-    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/5-0-0_calib_multi_k4a"
+    # main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/5-0-0_calib_multi_k4a"
     img_dir_ls = natsort.natsorted(glob.glob(os.path.join(main_dir, f"k4a_*/*{ext}")))
     # img_dir_ls = [
     #     r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/1-4_calibration/k4a_000050215012/2025-03-07_19-01-32.rgb.sync",

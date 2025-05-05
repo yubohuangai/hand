@@ -27,7 +27,7 @@ def load_camera_data(camera_dir):
     camera_extrinsic_dir = os.path.join(camera_dir, "cam_extrinsic")
 
     rgb_dir = os.path.join(camera_dir, "rgb")
-    rgb_name_ls = natsort.natsorted(os.listdir(rgb_dir))
+    rgb_name_ls = natsort.natsorted(glob.glob(os.path.join(rgb_dir, "*.jpg")))
     rgb_ls = []
     camera_extrinsic_ls = []
     for rgb_name in rgb_name_ls:
@@ -56,7 +56,7 @@ def load_pose_data(camera_dir):
     pose_hand_joint_dir = os.path.join(camera_dir, "pose_hand_joint")
     pose_obj_dir = os.path.join(camera_dir, "pose_obj")
     rgb_dir = os.path.join(camera_dir, "rgb")
-    rgb_name_ls = natsort.natsorted(os.listdir(rgb_dir))
+    rgb_name_ls = natsort.natsorted(glob.glob(os.path.join(rgb_dir, "*.jpg")))
 
     pose_obj_ls = []
     mano_pose_ls = []
@@ -64,15 +64,17 @@ def load_pose_data(camera_dir):
     mano_transl_ls = []
     mano_global_orient_ls = []
     for rgb_name in rgb_name_ls:
-        pose_obj_name = rgb_name.replace(".jpg", ".txt")
-        pose_obj_path = os.path.join(pose_obj_dir, pose_obj_name)
+        # pose_obj_name = rgb_name.replace(".jpg", ".txt")
+        # pose_obj_path = os.path.join(pose_obj_dir, pose_obj_name)
+        pose_obj_path = rgb_name.replace("rgb", "pose_obj").replace(".jpg", ".txt")
         if os.path.exists(pose_obj_path):
             pose_obj_ls.append(np.loadtxt(pose_obj_path))
         else:
             pose_obj_ls.append(np.eye(4))
 
-        pose_hand_joint_name = rgb_name.replace(".jpg", ".json")
-        pose_hand_joint_path = os.path.join(pose_hand_joint_dir, pose_hand_joint_name)
+        # pose_hand_joint_name = rgb_name.replace(".jpg", ".json")
+        # pose_hand_joint_path = os.path.join(pose_hand_joint_dir, pose_hand_joint_name)
+        pose_hand_joint_path = rgb_name.replace("rgb", "pose_hand_joint").replace(".jpg", ".json")
         if os.path.exists(pose_hand_joint_path):
             js_dt = json.load(open(pose_hand_joint_path))
             mano_pose_ls.append(js_dt["pose"])
@@ -84,6 +86,11 @@ def load_pose_data(camera_dir):
             mano_betas_ls.append(np.zeros(10))
             mano_transl_ls.append(np.zeros(3))
             mano_global_orient_ls.append(np.zeros(3))
+
+        print(pose_obj_path)
+        print(pose_hand_joint_path)
+        print(rgb_name, os.path.exists(pose_obj_path), os.path.exists(pose_hand_joint_path))
+        exit()
 
     pose_obj_ls = np.array(pose_obj_ls)
     mano_pose_ls = np.array(mano_pose_ls)
@@ -126,7 +133,6 @@ def run(split_dir, base_camera="k4a_000050215012"):
         mask = camera_time_ls >= second_frame_time
         for k, v in camera_data_dt[camera_name].items():
             camera_data_dt[camera_name][k] = v[mask]
-
 
     # tranf anno
     base_timestamp = torch.from_numpy(camera_data_dt[base_camera]["timestamp_ls"]).float()

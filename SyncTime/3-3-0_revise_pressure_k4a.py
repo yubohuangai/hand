@@ -25,7 +25,6 @@ def detect_led_pulse(rel_red_ls):
 
     return time_ls, change_mask
 
-
     # change_mask = rel_red_ls[:, 1] < change_th
     # change_mask = np.logical_xor(change_mask[1:], change_mask[:-1])
     # change_mask = np.concatenate([[False], change_mask])
@@ -40,7 +39,6 @@ def detect_pressure_pulse(pressure_ls):
     mask = np.logical_and(change_mask, release_mask)
     mask = np.concatenate([[False], mask])
     return mask
-
 
 
 def ICP_align(src_pts, tgt_pts, iter_num=1000, mode="b"):
@@ -60,14 +58,13 @@ def ICP_align(src_pts, tgt_pts, iter_num=1000, mode="b"):
         # weight = (diff / diff.mean()) ** 2
         # weight = weight / weight.sum()
         # src_pts__ = src_pts_ * weight
-        # src2tgt_pts__ = src2tgt_pts * 
-        
-        top_k_idx = np.argsort(diff)[:int(len(diff)*0.8)]
+        # src2tgt_pts__ = src2tgt_pts *
+
+        top_k_idx = np.argsort(diff)[:int(len(diff) * 0.8)]
         src_pts__ = src_pts_[top_k_idx]
         src2tgt_pts__ = src2tgt_pts[top_k_idx]
         diff__ = diff[top_k_idx]
         print(diff__.mean(), end="\r")
-
 
         if mode == "ax+b":
             A = np.ones_like(src_pts__)
@@ -94,7 +91,6 @@ def ICP_align(src_pts, tgt_pts, iter_num=1000, mode="b"):
     return src_pts_, y_
 
 
-
 def sync_cam_pressure(rel_red_ls, pressure_time_ls, pressure_ls, init_params):
     led_time_ls, led_change_mask = detect_led_pulse(rel_red_ls)
     pressure_change_mask = detect_pressure_pulse(pressure_ls)
@@ -112,10 +108,9 @@ def sync_cam_pressure(rel_red_ls, pressure_time_ls, pressure_ls, init_params):
     aligned_pressure_time_ls = pressure_time_ls.copy()
     aligned_pressure_time_ls = aligned_pressure_time_ls * rectify_params[0] + rectify_params[1]
 
-
     plt.figure(figsize=(60, 5))
     plt.plot(aligned_pressure_time_ls, pressure_change_mask, label="pressure")
-    plt.plot(led_time_ls, led_change_mask*0.98, label="led_aligned")
+    plt.plot(led_time_ls, led_change_mask * 0.98, label="led_aligned")
 
     plt.legend()
     plt.savefig("tmp.jpg", dpi=600)
@@ -123,20 +118,19 @@ def sync_cam_pressure(rel_red_ls, pressure_time_ls, pressure_ls, init_params):
 
 
 def rectify_time(main_dir, rectify_params):
-    pressure_data_dir_ls = natsorted(glob.glob(os.path.join(main_dir, "pressure/*.improved.cat")))
+    pressure_data_dir_ls = natsorted(glob.glob(os.path.join(main_dir, "pressure/*.improved.cat.scaled")))
     for pressure_data_dir in pressure_data_dir_ls:
         if '.revised' in pressure_data_dir:
             os.system(f"rm -rf {pressure_data_dir}")
             continue
 
-        save_dir = pressure_data_dir.replace(".improved.cat", ".improved.cat.revised")
+        save_dir = pressure_data_dir.replace(".improved.cat.scaled", ".improved.cat.scaled.revised")
         if os.path.exists(save_dir):
             os.system(f"rm -rf {save_dir}")
-        
 
         # pressure_time_ls, pressure_ls = read_all_pressure_data(pressure_data_dir)
         pressure_data = np.loadtxt(pressure_data_dir)
-        
+
         pressure_time_ls = pressure_data[:, 0]
         pressure_ls = pressure_data[:, 1:]
         pressure_ls = np.array(pressure_ls)
@@ -149,9 +143,8 @@ def rectify_time(main_dir, rectify_params):
         for i in range(len(pressure_time_ls)):
             data_i = [float(pressure_time_ls[i])] + pressure_ls[i].tolist()
             data_ls.append(data_i)
-        
 
-        np.savetxt(save_dir, data_ls, fmt="%.3f")   
+        np.savetxt(save_dir, data_ls, fmt="%.3f")
 
 
 def read_calib_pressure_data(pressure_data_dir):
@@ -184,7 +177,7 @@ def read_all_pressure_data(pressure_data_dir):
     for p_data in pressure_data_ls:
         p_data = p_data.replace("\n", "")
         p_data = p_data.split(",")
-        pressure = [ int (p) for p in p_data[1:]]
+        pressure = [int(p) for p in p_data[1:]]
         # dt = datetime.strptime(p_data[0], "%Y/%m/%d %H:%M:%S.%f")
         timestamp = float(p_data[0])
         pressure_time_ls.append(timestamp)
@@ -196,8 +189,18 @@ def read_all_pressure_data(pressure_data_dir):
 
 
 if __name__ == "__main__":
+    import argparse
+
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--main_dir",
+        type=str,
+        default="/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/5-1-0_Alex/Alex_grasp")
+    args = parser.parse_args()
+
     cam_name = "k4a_000619514412"
-    main_dir = r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/5-1-0_Jun"
+    # main_dir = r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/5-1-0_Jun"
+    main_dir = args.main_dir
     cam_data_dir = glob.glob(os.path.join(main_dir, f"{cam_name}/*.cropped_led_pulse.pkl"))[0]
 
     for p in glob.glob(os.path.join(main_dir, f"pressure_1/*.txt")):
@@ -207,8 +210,8 @@ if __name__ == "__main__":
 
     # pressure_data_dir = glob.glob(os.path.join(main_dir, f"pressure_2/*.txt"))[0]
     # pressure_data_dir = f"{main_dir}/pressure/pressure_1.csv"
-    pressure_data_dir = f"{main_dir}/pressure/pressure.improved.cat"
-    
+    pressure_data_dir = f"{main_dir}/pressure/pressure.improved.cat.scaled"
+
     with open(cam_data_dir, "rb") as f:
         cam_data = pickle.load(f)
     rel_red_ls = np.array(cam_data)
@@ -225,11 +228,11 @@ if __name__ == "__main__":
     pressure_time_ls = pressure_time_ls[index[0]:index[-1]]
     pressure_ls = pressure_ls[index[0]:index[-1]]
 
-    init_params = np.array([1, -98.4])
+    init_params = np.array([1, -1345])
     rectify_params = sync_cam_pressure(rel_red_ls, pressure_time_ls, pressure_ls, init_params)
     print(rectify_params)
 
-    # rectify_params = np.array([1, -98.5])
+    rectify_params = np.array([1, -1344.7])
     # pressure_time_ls = (pressure_time_ls - rectify_params[1]) / rectify_params[0]
     pressure_time_ls = pressure_time_ls * rectify_params[0] + rectify_params[1]
 
@@ -243,22 +246,19 @@ if __name__ == "__main__":
     second_perid_p = pressure_time_ls[pressure_ls > 0] - mid_point
     second_perid_p = pressure_time_ls[pressure_ls > 0][second_perid_p > 0][0]
     second_perid_r = rel_red_ls[:, 0] - mid_point
+
     second_perid_r = rel_red_ls[:, 0][second_perid_r > 0][0]
     second_perid = min(second_perid_p, second_perid_r)
 
     plt.figure(figsize=(60, 5))
-    bax = brokenaxes(xlims=((min(pressure_time_ls[0], rel_red_ls[0, 0]), first_perid), (second_perid, max(pressure_time_ls[-1], rel_red_ls[-1, 0]))))
-    bax.plot(pressure_time_ls, pressure_ls)
-    bax.plot(rel_red_ls[:, 0], rel_red_ls[:, 1]*300 - 150)
+    bax = brokenaxes(xlims=((min(pressure_time_ls[0], rel_red_ls[0, 0]), first_perid),
+                            (second_perid, max(pressure_time_ls[-1], rel_red_ls[-1, 0]))))
+    bax.plot(pressure_time_ls, pressure_ls, label="pressure")
+    bax.plot(rel_red_ls[:, 0], rel_red_ls[:, 1] * 300 - 150, label="led")
+    plt.legend()
     plt.savefig("tmp.jpg", dpi=600)
-
 
     rectify_time(main_dir, rectify_params)
 
-
-
-
-
     # with open(save_dir, "wb") as f:
     #     pickle.dump(rectify_params, f)
-

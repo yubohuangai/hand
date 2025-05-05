@@ -23,15 +23,16 @@ def improve_time_ls(time_ls):
         improved_time_ls[mask] += ms_ls
     return improved_time_ls
 
+
 if __name__ == "__main__":
-    main_dir = r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/5-1-0_Jun"
-    sync_line1 = [3754, -1, 3765]
-    sync_line2 = [-1, 3079, 3634]
+    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/5-1-0_Alex/Alex_grasp"
+    sync_line1 = [425, -1, 520]
+    sync_line2 = [-1, 754, 810]
 
     pressure_dir = os.path.join(main_dir, "pressure")
 
     pressure_path_ls = natsorted(glob.glob(os.path.join(pressure_dir, "*.improved")))
-    
+
     pressure_1 = np.loadtxt(pressure_path_ls[0])
     pressure_1_time_ls = pressure_1[:, 0]
     pressure_1_data = pressure_1[:, 1:]

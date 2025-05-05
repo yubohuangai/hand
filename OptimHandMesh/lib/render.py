@@ -37,6 +37,7 @@ class RGBRenderer:
 
         # 初始化渲染器
         self.renderer = pyrender.OffscreenRenderer(self.width, self.height)
+        
 
     def get_rgb_img(self, vertices, faces, color=[0.2, 0.1, 0.9]):
         # 转换单位：毫米 -> 米

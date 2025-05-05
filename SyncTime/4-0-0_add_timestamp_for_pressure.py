@@ -44,8 +44,17 @@ def improve_time_ls(time_ls):
         improved_time_ls[mask] += ms_ls
     return improved_time_ls
 
+
 if __name__ == "__main__":
-    main_dir = r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/5-1-0_Jun"
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--main_dir",
+                        type=str,
+                        default=r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/5-1-0_Jun")
+    args = parser.parse_args()
+    main_dir = args.main_dir
+
+    # main_dir = r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/5-1-0_Jun"
 
     pressure_dir = os.path.join(main_dir, "pressure")
 
@@ -53,7 +62,7 @@ if __name__ == "__main__":
     for pressure_csv in pressure_csv_ls:
         pressure_init_time_ls, pressure_ls = read_pressure_data(pressure_csv)
         pressure_time_ls = improve_time_ls(pressure_init_time_ls)
-        
+
         improved_data = np.concatenate([pressure_time_ls.reshape(-1, 1), pressure_ls], axis=1)
         save_path = pressure_csv.replace(".csv", ".improved")
         np.savetxt(save_path, improved_data, fmt="%.3f")
