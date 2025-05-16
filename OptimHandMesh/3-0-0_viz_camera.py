@@ -177,6 +177,7 @@ def main(cam_dir, obj_path):
     pressure_nn_ls = np.array(pressure_nn_ls)
     timestamp_nn_ls = np.array(timestamp_nn_ls)
 
+    print(pressure_nn_ls.shape)
     anchor_color_ls, color_bar = calc_pressure_color(pressure_nn_ls, n_color=None)
 
     obj_pcd = trimesh.load(obj_path)

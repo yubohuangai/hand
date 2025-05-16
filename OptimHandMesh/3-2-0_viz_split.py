@@ -10,6 +10,7 @@ def viz_split(split_dir, obj_path):
     camera_name_ls = [x for x in camera_name_ls if "pressure" not in x]
 
     for i in range(len(camera_name_ls)):
+        ...
 
 
 

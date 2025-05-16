@@ -40,7 +40,7 @@ def run_cmd(device_id, cmd):
 if __name__ == "__main__":
     print("Consider add time offset for other cameras! " * 3)
     main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/5-1-0_Alex/Alex_grasp"
-    device_ls = [3]
+    device_ls = [2] # only one GPU is fast
     
     split_dir_ls = natsort.natsorted(glob.glob(os.path.join(main_dir, "1-0_split", "*")))
 
@@ -96,9 +96,9 @@ if __name__ == "__main__":
         [-5.69786874e-01,  7.92242682e-01, -2.18390592e-01,  5.04946668e+02],
         [ 0.00000000e+00,  0.00000000e+00,  0.00000000e+00,  1.00000000e+00]],
         "split_11_drill":
-        [[-9.31713605e-01, -3.62711137e-01, -1.87186959e-02, -5.39912691e+01],
-        [-7.94761869e-02,  2.53902055e-01, -9.63959170e-01,  3.28822736e+01],
-        [ 3.54391442e-01, -8.96646183e-01, -2.65390897e-01,  4.92501783e+02],
+        [[-8.08390906e-01, -5.84265664e-01, -7.16782861e-02, -6.29000175e+01],
+        [-7.11680762e-02,  2.17883067e-01, -9.73376635e-01,  2.86090251e+01],
+        [ 5.84328031e-01, -7.81767615e-01, -2.17715753e-01,  4.93112970e+02],
         [ 0.00000000e+00,  0.00000000e+00,  0.00000000e+00,  1.00000000e+00]],
         "split_12_tide":
         [[-8.04484000e-01, -5.90407465e-01,  6.49962980e-02, -5.63780362e+01],
@@ -110,12 +110,13 @@ if __name__ == "__main__":
 
     cmd_ls = []
     for i, split_dir in enumerate(split_dir_ls):
-        if i == 10:
-            img_dir = os.path.dirname(split_dir)
-            split_name = os.path.basename(split_dir)
-            init_pose = init_pose_ls[split_name]
-            init_pose = str(init_pose)
-            cmd = f"python 5-0-0_optim_obj_pose_using_segm.py --img_dir {split_dir} --init_pose \"{init_pose}\""
-            cmd_ls.append(cmd)
+        img_dir = os.path.dirname(split_dir)
+        split_name = os.path.basename(split_dir)
+        init_pose = init_pose_ls[split_name]
+        init_pose = str(init_pose)
+        cmd = f"python 5-0-0_optim_obj_pose_using_segm.py --img_dir {split_dir} --init_pose \"{init_pose}\""
+        cmd_ls.append(cmd)
+        print(cmd)
+        exit()
 
     parallel_run(cmd_ls, device_ls)

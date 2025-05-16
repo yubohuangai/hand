@@ -69,6 +69,9 @@ def load_camera_data(camera_dir):
             print("*"*100)
             print(f"mask or cam_extr not found: {mask_p} or {cam_extr_p}")
 
+        if i == 100:
+            break
+
     mask_uv_ls = np.array(mask_uv_ls)
     confidence_ls = np.array(confidence_ls)
     cam_extr_ls = np.array(cam_extr_ls)
@@ -217,13 +220,13 @@ def run(img_dir, obj_pcd, init_pose, device):
             t_curr,
             t_next,
             i_rgb_p_ls,
-            iter_num=50,
+            iter_num=100,
             info=img_dir.split("1-0_split/")[-1] + f" {idx}",
             idx=idx
         )
 
 
-def get_weight_from_dist(x, dist_thresh=(5, 10)):
+def get_weight_from_dist(x, dist_thresh=(10, 20)):
     # x: (C, M)
     w = torch.ones_like(x)
     w[x < dist_thresh[0]] = 1
@@ -277,6 +280,7 @@ def optim_one_period(
     op_rq = roma.rotmat_to_unitquat(rm).requires_grad_(True)
     op_t = init_pose[:, :3, 3].clone().detach().requires_grad_(True)
     time_offset = torch.zeros([1]).to(op_t).requires_grad_(True)
+    op_offset = torch.zeros([camera_E.shape[0]-12, 3], device=op_t.device, dtype=torch.float32).requires_grad_(True)
 
     optimizer = torch.optim.Adam(
         [
@@ -288,8 +292,12 @@ def optim_one_period(
                 "params": op_t,
                 "lr": 1
             },
+            # {
+            #     "params": time_offset,
+            #     "lr": 0.0003
+            # }
             {
-                "params": time_offset,
+                "params": op_offset,
                 "lr": 0.0003
             }
         ],
@@ -298,14 +306,13 @@ def optim_one_period(
 
     for i in range(iter_num):
         if i == 0:
-            optimizer.param_groups[0]["lr"] = 0
-            optimizer.param_groups[1]["lr"] = 3
-        elif i == iter_num // 4:
             optimizer.param_groups[0]["lr"] = 0.003
             optimizer.param_groups[1]["lr"] = 1
+            optimizer.param_groups[2]["lr"] = 0.001
         elif i == iter_num // 2:
             optimizer.param_groups[0]["lr"] = 0.001
             optimizer.param_groups[1]["lr"] = 0.5
+            optimizer.param_groups[2]["lr"] = 0.0003
 
         camera_ts_w1 = (camera_ts - t_curr) / (t_next - t_curr) + time_offset
         camera_ts_w2 = (t_next - camera_ts) / (t_next - t_curr) - time_offset
@@ -329,6 +336,8 @@ def optim_one_period(
         obj_pcd_cam_c = torch.einsum('cij,nj->cni', op_rt_w_cam_c[:, :3, :3], obj_pcd)
         obj_pcd_cam_c = obj_pcd_cam_c + op_rt_w_cam_c[:, :3, 3][:, None, :] # (C, N, 3)
 
+        obj_pcd_cam_c[12:] += op_offset[:, None]
+
         obj_pcd_cam_c_proj = torch.einsum('cij,cnj->cni', camera_K, obj_pcd_cam_c)
         obj_pcd_cam_c_proj = obj_pcd_cam_c_proj / obj_pcd_cam_c_proj[..., -1:]
         obj_pcd_cam_c_proj = obj_pcd_cam_c_proj[..., :2] # (C, N, 2)
@@ -341,14 +350,15 @@ def optim_one_period(
         weight = get_weight_from_dist(mask2proj_error)
         mask2proj_error = mask2proj_error * camera_conf[:, None] * weight
 
-        loss = torch.mean(mask2proj_error)
+        loss_op_offset = torch.norm(op_offset, dim=-1).mean()
+        loss = torch.mean(mask2proj_error) #+ loss_op_offset * 1e-4
 
         optimizer.zero_grad()
         loss.backward()
         optimizer.step()
 
         if i == 0 or i == iter_num - 1:
-            info_i = f"\titer {i}, loss: {loss.item():.4f}"
+            info_i = f"\titer {i}, loss: {loss.item():.4f}, loss_op_offset: {loss_op_offset.item():.4f}"
 
             rgb_draw_ls = []
             img_cat = []
@@ -358,8 +368,8 @@ def optim_one_period(
                     rgb_draw = (rgb.copy() * 0.5).astype(np.uint8)
                     mask_uv_np = mask_uv[j].clone().detach().cpu().numpy()
                     obj_pcd_cam_c_proj_np = obj_pcd_cam_c_proj[j].clone().detach().cpu().numpy()
-                    rgb_draw = draw_kpt2d(rgb_draw, mask_uv_np, color=(0, 255, 0), size=3)
-                    rgb_draw = draw_kpt2d(rgb_draw, obj_pcd_cam_c_proj_np, color=(0, 0, 255), size=2)
+                    rgb_draw = draw_kpt2d(rgb_draw, mask_uv_np, color=(0, 255, 0), size=2)
+                    rgb_draw = draw_kpt2d(rgb_draw, obj_pcd_cam_c_proj_np, color=(0, 0, 255), size=1)
                     rgb_draw_ls.append(rgb_draw)
 
                 H, W = math.ceil(len(rgb_draw_ls) / 6), 6

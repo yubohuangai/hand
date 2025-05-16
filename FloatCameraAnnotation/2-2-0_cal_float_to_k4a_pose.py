@@ -5,9 +5,72 @@ import numpy as np
 import cv2
 import natsort
 from scipy.spatial.transform import Rotation as R
+from collections import defaultdict
+import tqdm
 
 from lib.avg_rot import average_quaternion_numpy
 from lib.camera_transf import CamTransfRt
+
+
+def cal_float_cam_extrinsic(main_dir, desk2k4a_rt):
+    ...
+
+
+def cal_desk2k4a_rt(d2c_p_ls, k4a_extrinsic):
+    k4a_d2c_rt_ls = defaultdict(list)
+    for d2c_p in tqdm.tqdm(d2c_p_ls):
+        d2c_rt = np.loadtxt(d2c_p)
+        if "k4a_000050215012" in d2c_p:
+            k4a_d2c_rt_ls["k4a_000050215012"].append(d2c_rt)
+        elif "k4a_000619514412" in d2c_p:
+            k4a_d2c_rt_ls["k4a_000619514412"].append(d2c_rt)
+        elif "k4a_000623301312" in d2c_p:
+            k4a_d2c_rt_ls["k4a_000623301312"].append(d2c_rt)
+        elif "k4a_000756301312" in d2c_p:
+            k4a_d2c_rt_ls["k4a_000756301312"].append(d2c_rt)
+        elif "k4a_000757214012" in d2c_p:
+            k4a_d2c_rt_ls["k4a_000757214012"].append(d2c_rt)
+        elif "k4a_001512595012" in d2c_p:
+            k4a_d2c_rt_ls["k4a_001512595012"].append(d2c_rt)
+
+    k4a_rt_ls = []
+    for k, v in k4a_d2c_rt_ls.items():
+        rt_ls = np.stack(v, axis=0)
+        rm_ls = rt_ls[:, :3, :3]
+        rq_ls = R.from_matrix(rm_ls).as_quat()
+        rq_avg = average_quaternion_numpy(rq_ls)
+        rm_avg = R.from_quat(rq_avg).as_matrix()
+        tm_ls = rt_ls[:, :3, 3]
+        tm_avg = np.mean(tm_ls, axis=0)
+        rt_avg = np.eye(4)
+        rt_avg[:3, :3] = rm_avg
+        rt_avg[:3, 3] = tm_avg
+        k4a_d2c_rt_ls[k] = rt_avg
+        k4a_rt_ls.append(rt_avg)
+
+    k4a_rt_ls = np.stack(k4a_rt_ls, axis=0)
+    k4a0_d2c_rt_ls = np.einsum('cij,cjk->cik', k4a_extrinsic, k4a_rt_ls)
+    
+    rm = k4a0_d2c_rt_ls[:, :3, :3]
+    rq = R.from_matrix(rm).as_quat()
+    t = k4a0_d2c_rt_ls[:, :3, 3]
+    rq_avg = average_quaternion_numpy(rq)
+    rm_avg = R.from_quat(rq_avg).as_matrix()
+    tm_avg = np.mean(t, axis=0)
+    rt_avg = np.eye(4)
+    rt_avg[:3, :3] = rm_avg
+    rt_avg[:3, 3] = tm_avg
+    return rt_avg
+
+
+def cal_other_to_k4a_rt(d2c_p_ls, desk2k4a0_rt):
+    for d2c_p in tqdm.tqdm(d2c_p_ls):
+        if 'k4a' not in d2c_p:
+            d2c_rt = np.loadtxt(d2c_p)
+            other2k4a_rt = d2c_rt @ np.linalg.inv(desk2k4a0_rt)
+            save_path = d2c_p.replace("desk2cam_rt", "cam_extrinsic")
+            os.makedirs(os.path.dirname(save_path), exist_ok=True)
+            np.savetxt(save_path, other2k4a_rt)
 
 if __name__ == "__main__":
     import argparse
@@ -20,6 +83,9 @@ if __name__ == "__main__":
 
     ext = 'desk2cam_rt'
     # main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/5-1-0_Jun"
+    
+    d2c_p_ls = natsort.natsorted(glob.glob(os.path.join(main_dir, '1-0_split', f"*/*/desk2cam_rt/*.txt")))
+
 
     k4a_extrinsic_dir = args.k4a_extrinsic_dir
     k4a_extrinsic_rq = np.loadtxt(os.path.join(k4a_extrinsic_dir, 'k4a_extrinsic_rq.txt'))
@@ -27,6 +93,10 @@ if __name__ == "__main__":
     k4a_cam_transf = CamTransfRt(k4a_extrinsic_rq, k4a_extrinsic_t)
     k4a_extrinsic_ls = [k4a_cam_transf.get_n2m_Rt(0, i) for i in range(6)]
     k4a_extrinsic_ls = np.array(k4a_extrinsic_ls)
+
+    desk2k4a0_rt = cal_desk2k4a_rt(d2c_p_ls, np.array([k4a_cam_transf.get_n2m_Rt(i, 0) for i in range(6)]))
+    cal_other_to_k4a_rt(d2c_p_ls, desk2k4a0_rt)
+    exit()
 
     d2c_p_ls = natsort.natsorted(glob.glob(os.path.join(main_dir, '1-0_split', f"*/*/{ext}/*.txt")))
     if len(d2c_p_ls) == 0:

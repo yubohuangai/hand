@@ -697,13 +697,13 @@ def run_optim_mano(
 
         pose_hand = torch.cat([op_global_orient, op_pose_pca], dim=-1)
         sm_pose_hand = pose_hand.clone()
-        sm_pose_hand_1 = avg_data_n_times(sm_pose_hand[:, :3], n=5, is_rot=True)
-        sm_pose_hand_2 = avg_data_n_times(sm_pose_hand[:, 3:], n=6, is_rot=False)
+        sm_pose_hand_1 = avg_data_n_times(sm_pose_hand[:, :3], n=2, is_rot=True)
+        sm_pose_hand_2 = avg_data_n_times(sm_pose_hand[:, 3:], n=2, is_rot=False)
         sm_pose_hand = torch.cat([sm_pose_hand_1, sm_pose_hand_2], dim=-1)
 
         # sm_pose_hand[1:-1] = (sm_pose_hand[0:-2] + sm_pose_hand[2:]) / 2
         sm_transl = op_transl.clone()
-        sm_transl = avg_data_n_times(sm_transl, n=5, is_rot=False)
+        sm_transl = avg_data_n_times(sm_transl, n=2, is_rot=False)
         # sm_transl = moving_average_multidim(sm_transl, window_size=5)
         # sm_transl[1:-1] = (sm_transl[0:-2] + sm_transl[2:]) / 2
 
@@ -717,10 +717,10 @@ def run_optim_mano(
         pose_obj_rm_ls = roma.unitquat_to_rotmat(pose_obj_rq_ls)
         pose_obj_rv_ls = roma.rotmat_to_rotvec(pose_obj_rm_ls)
         sm_pose_obj_rv_ls = pose_obj_rv_ls.clone()
-        sm_pose_obj_rv_ls = avg_data_n_times(sm_pose_obj_rv_ls, n=5, is_rot=True)
+        sm_pose_obj_rv_ls = avg_data_n_times(sm_pose_obj_rv_ls, n=2, is_rot=True)
         # sm_pose_obj_rv_ls[1:-1] = (sm_pose_obj_rv_ls[0:-2] + sm_pose_obj_rv_ls[2:]) / 2
         sm_pose_obj_t_ls = op_pose_obj_t_ls.clone()
-        sm_pose_obj_t_ls = avg_data_n_times(sm_pose_obj_t_ls, n=5, is_rot=False)
+        sm_pose_obj_t_ls = avg_data_n_times(sm_pose_obj_t_ls, n=2, is_rot=False)
         # sm_pose_obj_t_ls[1:-1] = (sm_pose_obj_t_ls[0:-2] + sm_pose_obj_t_ls[2:]) / 2
         sm_pose_obj_rm_ls = roma.rotvec_to_rotmat(sm_pose_obj_rv_ls)
         padding_tensor = torch.tensor([0, 0, 0, 1],

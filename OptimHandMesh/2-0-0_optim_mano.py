@@ -105,15 +105,26 @@ def load_camera_data(camera_dir):
     wilor_mano_betas_ls = []
     wilor_kpt2d_ls = []
     cam_extr_ls = []
+    time_offset_ls = []
     for i in range(len(rgb_p_ls)):
         mmpose_p = rgb_p_ls[i].replace('rgb', 'mmpose').replace('.jpg', '.json')
         wilor_p = rgb_p_ls[i].replace('rgb', 'wilor2').replace('.jpg', '.json')
         cam_extr_p = rgb_p_ls[i].replace('rgb', 'cam_extrinsic').replace('.jpg', '.txt')
 
+        if 'k4a' not in camera_dir: # after object pose optimization
+            cam_extr_p = rgb_p_ls[i].replace('rgb', 'cam_extrinsic_2').replace('.jpg', '.txt')
+            time_offset_p = rgb_p_ls[i].replace('rgb', 'time_offset_2').replace('.jpg', '.txt')
+            time_offset = np.loadtxt(time_offset_p)
+            time_offset_ls.append(time_offset)
+
         if os.path.exists(mmpose_p) and os.path.exists(wilor_p) and os.path.exists(cam_extr_p):
             mmpose_data = json.load(open(mmpose_p))
             mmpose_kpt2d = np.array(mmpose_data['kpts_2d'])
             mmpose_score = np.array(mmpose_data['scores'])
+
+            if 'realsense' in camera_dir: #* more weight for the realsense
+                mmpose_score = mmpose_score * 1.5
+
             mmpose_kpt2d_ls.append(mmpose_kpt2d)
             mmpose_score_ls.append(mmpose_score)
 
@@ -157,6 +168,10 @@ def load_camera_data(camera_dir):
     wilor_mano_betas_ls = np.array(wilor_mano_betas_ls)
     wilor_kpt2d_ls = np.array(wilor_kpt2d_ls)
     cam_extr_ls = np.array(cam_extr_ls)
+
+    if time_offset_ls:
+        time_offset_ls = np.array(time_offset_ls)
+        timestamp_ls = timestamp_ls + time_offset_ls
 
     return (
         rgb_p_ls,
@@ -359,6 +374,7 @@ def run_optim_mano(
     op_global_orient = init_mano_pose_coeffs_ls[:, :3].requires_grad_(True)
     op_pose_pca = init_mano_pose_pca.requires_grad_(True)
     op_transl = init_mano_transl_ls.requires_grad_(True)
+    init_mano_betas_ls = init_mano_betas_ls[[0]].requires_grad_(True)
     # init_mano_betas_ls = init_mano_betas_ls.requires_grad_(True)
     weight = [torch.zeros_like(other_data_dt[n]["j_weight"]).requires_grad_(True) for n in other_data_dt]
     
@@ -367,14 +383,14 @@ def run_optim_mano(
             {"params": op_global_orient, "lr": 0.01},
             {"params": op_pose_pca, "lr": 0.03},
             {"params": op_transl, "lr": 0.001},
-            # {"params": init_mano_betas_ls, "lr": 0.01},
+            {"params": init_mano_betas_ls, "lr": 0.01},
             {"params": weight, "lr": 0.0003},
         ],
         lr=0.001,
     )
 
 
-    log_step_num = 100
+    log_step_num = 30
     log_iter_num = 100
     rgb_p_ls = k4a_data_dt[0]["rgb_p_ls"]
     log_src_img_ls = [[] for _ in range(len(k4a_data_dt)+len(other_data_dt))]
@@ -404,9 +420,11 @@ def run_optim_mano(
 
 
         pose = torch.cat([op_global_orient, op_pose_pca], dim=-1)
+        batch_mano_betas_ls = init_mano_betas_ls.repeat(pose.shape[0], 1)
         v, j = mano_layer_pca(
             th_pose_coeffs=pose,
-            th_betas=init_mano_betas_ls,
+            th_betas=batch_mano_betas_ls,
+            # th_betas=init_mano_betas_ls,
             th_trans=op_transl,
         )
 
@@ -469,7 +487,7 @@ def run_optim_mano(
         optimizer.step()
 
         if i % log_iter_num == 0:
-            print(f"loss: {loss.item()}, loss_kpt2d: {loss_kpt2d.item()}, loss_time: {loss_time.item()}, loss_weight: {loss_weight.item()}")
+            print(f"loss: {loss.item():.4f}, loss_kpt2d: {loss_kpt2d.item():.4f}, loss_time: {loss_time.item():.4f}, loss_weight: {loss_weight.item():.4f}")
 
             for n in k4a_data_dt:
                 for mi, m in enumerate(range(0, len(rgb_p_ls), log_step_num)):
@@ -503,7 +521,7 @@ def run_optim_mano(
 
     op_pose = torch.einsum('bi,ij->bj', op_pose_pca.clone().detach(), pca_mat_device)
 
-    return op_global_orient, op_pose, op_transl
+    return op_global_orient, op_pose, op_transl, batch_mano_betas_ls
 
 
 def run(img_dir, mano_betas_path, device):
@@ -644,7 +662,7 @@ def run(img_dir, mano_betas_path, device):
     mano_betas_ls = mano_betas_ls[base_mask]
     mano_transl_ls = mano_transl_ls[base_mask]
 
-    op_global_orient, op_pose, op_transl = run_optim_mano(
+    op_global_orient, op_pose, op_transl, op_mano_betas_ls = run_optim_mano(
         k4a_data_dt,
         other_data_dt,
         mano_pose_coeffs_ls,
@@ -657,7 +675,8 @@ def run(img_dir, mano_betas_path, device):
         i_rgb_p = k4a_data_dt[0]["rgb_p_ls"][i]
         i_mano_pose = op_pose[i].clone().detach().cpu().numpy()
         i_mano_global_orient = op_global_orient[i].clone().detach().cpu().numpy()
-        i_mano_betas = mano_betas_ls[i].clone().detach().cpu().numpy()
+        # i_mano_betas = mano_betas_ls[i].clone().detach().cpu().numpy()
+        i_mano_betas = op_mano_betas_ls[i].clone().detach().cpu().numpy()
         i_mano_transl = op_transl[i].clone().detach().cpu().numpy()
 
         save_dt = {
