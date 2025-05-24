@@ -4,19 +4,29 @@ import pprint
 import os
 import natsort
 import glob
-from collections import defaultdict
+from collections import OrderedDict
+import json
+
+
 class PointCollector:
-    def __init__(self, image_path):
+    def __init__(self, image_path, idx, prev_frame_dt):
         # 读取图像
         self.image = cv2.imread(image_path)
         self.original_image = self.image.copy()
+        cv2.putText(self.image, f"idx: {idx}", (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 0, 255), 2)
+        self.idx = idx
         
         # 初始化点集字典
-        self.points = {
-            'hand_points': [],
-            'obj_points': [],
-            'background_points': []
-        }
+        if prev_frame_dt is None:
+            self.points = {
+                'hand_points': [],
+                'obj_points': [],
+                'background_points': []
+            }
+        else:
+            self.points = prev_frame_dt
+
+        self.redraw_image()
         
         # 当前模式（'h' for hand, 'o' for object, 'b' for background）
         self.current_mode = None
@@ -46,7 +56,7 @@ class PointCollector:
                 self.history.append('background_points')
             
             # 在图像上画点
-            cv2.circle(self.image, (x, y), 3, color, -1)
+            cv2.circle(self.image, (x, y), 6, color, -1)
             cv2.imshow('image', self.image)
 
     def delete_last_point(self):
@@ -65,13 +75,13 @@ class PointCollector:
         self.image = self.original_image.copy()
         # 绘制手部点（红色）
         for point in self.points['hand_points']:
-            cv2.circle(self.image, point, 3, (0, 0, 255), -1)
+            cv2.circle(self.image, point, 6, (0, 0, 255), -1)
         # 绘制物体点（绿色）
         for point in self.points['obj_points']:
-            cv2.circle(self.image, point, 3, (0, 255, 0), -1)
+            cv2.circle(self.image, point, 6, (0, 255, 0), -1)
         # 绘制背景点（蓝色）
         for point in self.points['background_points']:
-            cv2.circle(self.image, point, 3, (255, 0, 0), -1)
+            cv2.circle(self.image, point, 6, (255, 0, 0), -1)
         cv2.imshow('image', self.image)
 
     def collect_points(self):
@@ -107,24 +117,75 @@ class PointCollector:
 # 使用示例
 if __name__ == "__main__":
     # 替换为你的图片路径
-    main_dir = "/Users/jun/Repository/Research/6-HOFE/code/DataCollection/tools/tmp_1st_frames/1-0_split"
-    split_name = "split_7_cheezit"
+    is_overwrite = False
+
+    main_dir = "/Users/jun/Downloads/tmp_1st_frames/1-0_split"
+    # split_name = "split_0_cylinder_1"
+    # split_name = "split_1_cylinder_3"
+    # split_name = "split_2_cylinder_4"
+    # split_name = "split_3_mustard"
+    # split_name = "split_4_tenderflake"
+    # split_name = "split_5_shampool"
+    # split_name = "split_7_juice"
+    # split_name = "split_8_tablesalt"
+    # split_name = "split_9_cheezit"
+    # split_name = "split_10_hungryjack"
+    # split_name = "split_11_drill"
+    split_name = "split_12_tide"
+
+
     split_dirs = os.path.join(main_dir, split_name)
-    img_ls = natsort.natsorted(glob.glob(os.path.join(split_dirs, "*", "rgb", "*.jpg"))) 
+    camera_dirs = natsort.natsorted(glob.glob(os.path.join(split_dirs, "*")))
+    
+    if os.path.exists(f'tmp_{split_name}.json'):
+        prev_dt = json.load(open(f'tmp_{split_name}.json', 'r'))
 
-    points_ls = []
-    for img_path in img_ls:
-        collector = PointCollector(img_path)
-        points = collector.collect_points()
-        points_ls.append(points)
+    split_dt = OrderedDict()
+    for camera_dir in camera_dirs:
+        camera_name = os.path.basename(camera_dir)
+        camera_dt = OrderedDict()
+        img_ls = natsort.natsorted(glob.glob(os.path.join(camera_dir, "rgb", "*.jpg"))) 
+        start_idx = int(os.path.basename(img_ls[0]).split(".")[0])
+        for i, img_path in enumerate(img_ls):
+            frame_id = int(os.path.basename(img_path).split(".")[0])
+            idx = frame_id - start_idx
 
-    print(points_ls)
+            if os.path.exists(f'tmp_{split_name}.json'):
+                if camera_name in prev_dt:
+                    if str(idx) in prev_dt[camera_name]:
+                        prev_frame_dt = prev_dt[camera_name][str(idx)]
+                    else:
+                        prev_frame_dt = None
+                else:
+                    prev_frame_dt = None
+            else:
+                prev_frame_dt = None
 
-    all_points = defaultdict(list)
-    all_points['idx'] = 0
-    for k, v in points_ls[0].items():
-        for p in points_ls:
-            all_points[k].append(p[k])
+            collector = PointCollector(img_path, idx, prev_frame_dt)
+            out_dt = collector.collect_points()
 
-    all_points = dict(all_points)
-    pprint.pprint(all_points)
+            if len(out_dt["hand_points"]) > 0 or len(out_dt["obj_points"]) > 0 or len(out_dt["background_points"]) > 0:
+                camera_dt[idx] = out_dt
+
+        if len(camera_dt) > 0:
+            split_dt[camera_name] = camera_dt
+
+    if is_overwrite:
+        # 将 split_dt 保存为 JSON 文件
+        with open(f'tmp_{split_name}.json', 'w') as f:
+            json.dump(split_dt, f, indent=4)
+
+    else:
+        if os.path.exists(f'tmp_{split_name}.json'):
+            prev_dt = json.load(open(f'tmp_{split_name}.json', 'r'))
+            for camera_name, camera_dt in prev_dt.items():
+                for idx, points in camera_dt.items():
+                    if camera_name not in split_dt:
+                        split_dt[camera_name] = OrderedDict()
+                    if int(idx) not in split_dt[camera_name]:
+                        split_dt[camera_name][int(idx)] = points
+        
+        with open(f'tmp_{split_name}.json', 'w') as f:
+            json.dump(split_dt, f, indent=4)
+
+    print(f"数据已保存到 tmp_{split_name}.json")
