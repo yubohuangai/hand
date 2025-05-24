@@ -144,7 +144,7 @@ class PoseAnnotator(QMainWindow):
             img_copy = self.images[i].copy()
             for pt in proj_points:
                 if 0 <= pt[0] < img_copy.shape[1] and 0 <= pt[1] < img_copy.shape[0]:
-                    cv2.circle(img_copy, (int(pt[0]), int(pt[1])), 2, (0,255,255), -1)
+                    cv2.circle(img_copy, (int(pt[0]), int(pt[1])), 2, (0,255,0), -1)
             
             # 转换为QPixmap并显示
             h, w, c = img_copy.shape
@@ -169,7 +169,7 @@ def main():
     app = QApplication(sys.argv)
     
     # 示例图像路径和点云路径
-    main_dir = "/Users/jun/Repository/Research/6-HOFE/code/DataCollection/assets/tmp_1st_frames/1-0_split"
+    main_dir = "/Users/jun/Downloads/tmp_1st_frames/1-0_split"
     split_name_ls = natsort.natsorted(os.listdir(main_dir))
     init_pose_ = np.array([
         [-8.755475964513225184e-01, -4.831241470445243880e-01, 2.732195236968881780e-03, -1.920341620539880978e+02],
@@ -194,8 +194,13 @@ def main():
         initial_translation = init_pose[:3, 3]
         initial_rotation = spt.Rotation.from_matrix(init_pose[:3, :3]).as_rotvec()
 
-        image_paths = natsort.natsorted(glob.glob(os.path.join(main_dir, split_name, "k4a*", "rgb", "*.jpg")))
-        image_paths = [x for x in image_paths if "k4a" in x]
+        # image_paths = natsort.natsorted(glob.glob(os.path.join(main_dir, split_name, "k4a*", "rgb", "*.jpg")))
+        # image_paths = [x for x in image_paths if "k4a" in x]
+        image_paths = []
+        for cam_name in natsort.natsorted(os.listdir(os.path.join(main_dir, split_name))):
+            if "k4a" in cam_name:
+                cam_img_ls = natsort.natsorted(os.listdir(os.path.join(main_dir, split_name, cam_name, "rgb")))
+                image_paths.append(os.path.join(main_dir, split_name, cam_name, "rgb", cam_img_ls[0]))
 
         asset_dir = "/Users/jun/Repository/Research/6-HOFE/code/DataCollection/assets/XElement_3D_Scanner"
         pointcloud_path = os.path.join(asset_dir, obj_pcd_name)
