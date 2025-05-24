@@ -14,12 +14,15 @@ import math
 import multiprocessing as mp
 import pandas as pd
 from lib.camera_transf import CamTransfRt
-from lib.camera_info import AZURE_KINECT, REALSENSE, SMART_PHONE
+from lib.camera_info import AZURE_KINECT, REALSENSE, SMART_PHONE, FISHEYE
 from lib.viz_img import draw_kpt2d
 from lib.pcl import nearest_neighbor_pth
 from lib.camera_transf import CamTransfRt
 from lib.avg_rot import average_quaternion_torch, average_quaternion_batch
+from lib.fisheye_utils import canonical_to_fisheye_space_batch
+from lib.utils.L0_spatial.average_rot_pth import average_quaternion_torch_batch, average_rotvec_torch_batch
 
+fisheye_dist_coeffs = torch.from_numpy(FISHEYE['INSTA360']['DISTORTION'][:, 0]).float()
 
 def fps_mask(mask, num_points=2048):
     UU, VV = np.meshgrid(np.arange(mask.shape[1]), np.arange(mask.shape[0]), indexing='xy')
@@ -58,7 +61,6 @@ def load_camera_data(camera_dir):
     for i in tqdm.trange(len(rgb_p_ls)):
         mask_p = rgb_p_ls[i].replace('rgb', 'mask_obj2').replace('jpg', 'png')
         cam_extr_p = rgb_p_ls[i].replace('rgb', 'cam_extrinsic').replace('jpg', 'txt')
-
         if os.path.exists(mask_p) and os.path.exists(cam_extr_p):
             mask = cv2.imread(mask_p, -1) > 0
             mask_uv, confidence = fps_mask(mask)
@@ -155,6 +157,7 @@ def optim_step_1(
     rgb_p_ls,
     init_pose,
     is_k4a,
+    is_fisheye,
     iter_num=100,
     viz_path=None,
 ):
@@ -197,12 +200,17 @@ def optim_step_1(
         fill_tensor = torch.tensor([0, 0, 0, 1], device=op_rt.device)[None, None, :].repeat(op_rt.shape[0], 1, 1)
         op_rt = torch.cat([op_rt, fill_tensor], dim=-2)
 
+
         op_rt_cam_c = torch.einsum('cij,cjk->cik', cam_E_ls, op_rt)
         op_rt_cam_c[6:, :3, 3] += op_cam_offset
         obj_pcd_transf = torch.einsum('cij,nj->cni', op_rt_cam_c[:, :3, :3], obj_pcd)
         obj_pcd_transf = obj_pcd_transf + op_rt_cam_c[:, None, :3, 3]
 
         # obj_pcd_transf[6:] += op_cam_offset[:, None]
+
+        # region [fisheye]
+        obj_pcd_transf[is_fisheye] = canonical_to_fisheye_space_batch(obj_pcd_transf[is_fisheye], fisheye_dist_coeffs.to(obj_pcd_transf.device))
+        # endregion [fisheye]
 
         obj_proj_uv = torch.einsum('cij,cnj->cni', cam_K_ls, obj_pcd_transf)
         obj_proj_uv = obj_proj_uv[:, :, :2] / obj_proj_uv[:, :, 2:3]
@@ -234,11 +242,16 @@ def optim_step_1(
             rgb_ls[-1] = draw_kpt2d(rgb_ls[-1], obj_proj_uv[i], color=(0, 0, 255), size=1)
         
         rgb_cat_ls = []
+        fisheye_cat_ls = []
         for k in range(0, len(rgb_ls), 3):
             rgb_cat_i_ls = []
             for j in range(3):
                 if k+j < len(rgb_ls):
-                    rgb_cat_i_ls.append(rgb_ls[k+j])
+                    if not is_fisheye[k+j]:
+                        rgb_cat_i_ls.append(rgb_ls[k+j])
+                    else:
+                        fisheye_cat_ls.append(rgb_ls[k+j])
+                        rgb_cat_i_ls.append(np.zeros_like(rgb_ls[0]))
                 else:
                     rgb_cat_i_ls.append(np.zeros_like(rgb_ls[0]))
             rgb_cat_i = np.concatenate(rgb_cat_i_ls, axis=1)
@@ -246,12 +259,17 @@ def optim_step_1(
         rgb_cat = np.concatenate(rgb_cat_ls, axis=0)
         os.makedirs(os.path.dirname(viz_path), exist_ok=True)
         cv2.imwrite(viz_path, rgb_cat)
+        if len(fisheye_cat_ls) > 0:
+            fisheye_cat = np.concatenate(fisheye_cat_ls, axis=0)
+            cv2.imwrite(viz_path.replace(".jpg", "_fisheye.jpg"), fisheye_cat)
     # endregion [viz]
 
     time_end = time.time()
     info = f"consumed time: {time_end - time_start:.2f} loss_init: {loss_init:.3f} loss: {loss.item():.3f}"
     for i in range(op_cam_offset.shape[0]):
-        info += f" ({int(op_cam_offset[i,0].item())}, {int(op_cam_offset[i,1].item())}, {int(op_cam_offset[i,2].item())})"
+        f_op_cam_offset = op_cam_offset[i].clone()
+        f_op_cam_offset = torch.nan_to_num(f_op_cam_offset, 1000)
+        info += f" ({f_op_cam_offset[0].item():.1f}, {f_op_cam_offset[1].item():.1f}, {f_op_cam_offset[2].item():.1f})"
     print('\t', info)
 
     return op_rt[0], op_cam_offset
@@ -346,6 +364,7 @@ def optim_step_2(
         sm_op_rv = roma.rotmat_to_rotvec(sm_op_rt[:, :3, :3])
         sm_op_t = sm_op_rt[:, :3, 3]
 
+
         sm_other_cam_E_ls = []
         for j in range(len(op_other_cam_E_ls)):
             i_sm_other_cam_E = get_smooth_rt(op_other_cam_rq_ls[j], op_other_cam_t_ls[j], n=2)
@@ -369,7 +388,7 @@ def optim_step_2(
 
             j_interp_op_rv = sm_op_rv[nn_idx]
             j_interp_op_t = sm_op_t[nn_idx]
-            j_interp_op_rv = torch.einsum('fki,fk->fi', j_interp_op_rv, time_weight)
+            j_interp_op_rv = average_rotvec_torch_batch(j_interp_op_rv, time_weight)
             j_interp_op_rv = roma.rotvec_to_rotmat(j_interp_op_rv)
             j_interp_op_t = torch.einsum('fki,fk->fi', j_interp_op_t, time_weight)
             j_interp_op_rt = torch.cat([j_interp_op_rv, j_interp_op_t[:, :, None]], dim=-1)
@@ -413,10 +432,13 @@ def optim_step_2(
         # region [project to other cam]
         other_obj_proj_uv_ls = []
         loss_other = 0
-        for j in range(len(other_cam_E_ls)):
-            j_obj_to_other_cam_rt = torch.einsum('fij,fjk->fik', other_cam_E_ls[j], interp_op_rt_ls[j])
+        for j in range(len(sm_other_cam_E_ls)):
+            j_obj_to_other_cam_rt = torch.einsum('fij,fjk->fik', sm_other_cam_E_ls[j], interp_op_rt_ls[j])
             j_obj_pcd_transf = torch.einsum('fij,nj->fni', j_obj_to_other_cam_rt[:, :3, :3], obj_pcd)
             j_obj_pcd_transf = j_obj_pcd_transf + j_obj_to_other_cam_rt[:, None, :3, 3]
+
+            if "fisheye" in other_rgb_p_ls[j][0]:
+                j_obj_pcd_transf = canonical_to_fisheye_space_batch(j_obj_pcd_transf, fisheye_dist_coeffs.to(j_obj_pcd_transf.device))
 
             j_obj_proj_uv = torch.einsum('ij,fnj->fni', other_cam_K_ls[j], j_obj_pcd_transf)
             j_obj_proj_uv = j_obj_proj_uv[:, :, :2] / j_obj_proj_uv[:, :, 2:3]
@@ -440,6 +462,8 @@ def optim_step_2(
             "time_base": loss_time_offset_base,
             "time_each": loss_time_offset_each,
         }
+
+
         loss =  loss_k4a_proj * 6 + \
                 loss_other * 1 + \
                 loss_time_offset_base * 0.001 + \
@@ -453,12 +477,14 @@ def optim_step_2(
         # region [viz]
         def viz(idx=0, save_path=""):
             viz_img_ls = []
+            i_is_fisheye = []
             for j in range(k4a_mask_uv_ls.shape[0]):
                 rgb_p = k4a_rgb_p_ls[j][idx]
                 rgb = cv2.imread(rgb_p)
                 rgb = draw_kpt2d(rgb, k4a_mask_uv_ls[j][idx].clone().detach().cpu().numpy(), color=(0, 255, 0), size=3)
                 rgb = draw_kpt2d(rgb, obj_proj_uv[j][idx].clone().detach().cpu().numpy(), color=(255, 0, 255), size=2)
                 viz_img_ls.append(rgb)
+                i_is_fisheye.append(False)
 
             viz_time = k4a_ts_ls[0][idx]
             for j in range(len(other_ts_ls)):
@@ -467,30 +493,46 @@ def optim_step_2(
 
                 rgb = cv2.imread(other_rgb_p_ls[j][other_idx])
                 rgb = draw_kpt2d(rgb, other_mask_uv_ls[j][other_idx].clone().detach().cpu().numpy(), color=(0, 255, 0), size=3)
+                other_obj_proj_uv_ls[j][other_idx] = torch.nan_to_num(other_obj_proj_uv_ls[j][other_idx], nan=0)
                 rgb = draw_kpt2d(rgb, other_obj_proj_uv_ls[j][other_idx].clone().detach().cpu().numpy(), color=(255, 0, 255), size=2)
                 viz_img_ls.append(rgb)
+                if "fisheye" in other_rgb_p_ls[j][0]:
+                    i_is_fisheye.append(True)
+                else:
+                    i_is_fisheye.append(False)
 
             viz_cat_img_ls = []
+            fisheye_cat_img_ls = []
             for k in range(0, len(viz_img_ls), 3):
                 rgb_cat_i_ls = []
                 for j in range(3):
                     if k+j < len(viz_img_ls):
-                        rgb_cat_i_ls.append(viz_img_ls[k+j])
+                        if not i_is_fisheye[k+j]:
+                            rgb_cat_i_ls.append(viz_img_ls[k+j])
+                        else:
+                            fisheye_cat_img_ls.append(viz_img_ls[k+j])
+                            rgb_cat_i_ls.append(np.zeros_like(viz_img_ls[0]))
                     else:
                         rgb_cat_i_ls.append(np.zeros_like(viz_img_ls[0]))
                 rgb_cat_i = np.concatenate(rgb_cat_i_ls, axis=1)
                 viz_cat_img_ls.append(rgb_cat_i)
             viz_cat_img = np.concatenate(viz_cat_img_ls, axis=0)
             cv2.imwrite(save_path, viz_cat_img)
+            fisheye_cat_img = np.concatenate(fisheye_cat_img_ls, axis=0)
+            cv2.imwrite(save_path.replace(".jpg", "_fisheye.jpg"), fisheye_cat_img)
         # endregion [viz]
 
         # region [log]
-        if iter_i % 10 == 0:
-            info = f"iter: {iter_i} loss: {loss.item():.3f}"
+        if iter_i % 10 == 0 or iter_i == iter_num - 1:
+            info = f"iter: {iter_i} loss: {loss.item():.4f}"
             for k, v in loss_dt.items():
-                info += f" {k}: {v.item():.3f}"
-            info += f" time_base: ({avg_time_offset_base_ls[0]:.4f}, {avg_time_offset_base_ls[1]:.4f}, {avg_time_offset_base_ls[2]:.4f})"
-            info += f" time_each: ({avg_time_offset_each_ls[0]:.4f}, {avg_time_offset_each_ls[1]:.4f}, {avg_time_offset_each_ls[2]:.4f})"
+                info += f" {k}: {v.item():.4f}"
+            info += f" time_base: "
+            for i in range(len(avg_time_offset_base_ls)):
+                info += f" {avg_time_offset_base_ls[i]:.4f}"
+            info += f" time_each: "
+            for i in range(len(avg_time_offset_each_ls)):
+                info += f" {avg_time_offset_each_ls[i]:.4f}"
             print(info)
             
             for j in range(0, len(k4a_rgb_p_ls[0]), 100):
@@ -510,7 +552,8 @@ def optim_step_2(
 def run(img_dir, obj_pcd, init_pose, device):
     # region [load from disk]
     camera_name_ls = natsort.natsorted(os.listdir(img_dir))
-    camera_name_ls = [camera_name for camera_name in camera_name_ls if 'fisheye' not in camera_name and "pressure" not in camera_name]
+    # camera_name_ls = [camera_name for camera_name in camera_name_ls if 'fisheye' not in camera_name and "pressure" not in camera_name]
+    camera_name_ls = [camera_name for camera_name in camera_name_ls if "pressure" not in camera_name]
 
     cam_K_ls = []
     for camera_name in camera_name_ls:
@@ -522,15 +565,16 @@ def run(img_dir, obj_pcd, init_pose, device):
         elif head == 'realsense':
             if camera_id in REALSENSE:
                 cam_K_ls.append(REALSENSE[camera_id]["1080P"]["INTRINSIC"])
-
         elif head == 'smartphone':
             if camera_id in SMART_PHONE:
                 cam_K_ls.append(SMART_PHONE[camera_id]["1080P"]["INTRINSIC"])
+        elif head == 'fisheye':
+            if camera_id in FISHEYE:
+                cam_K_ls.append(FISHEYE[camera_id]["INTRINSIC"])
         else:
             raise ValueError(f"Camera {camera_name} not found in AZURE_KINECT, REALSENSE, or SMART_PHONE")
     cam_K_ls = np.array(cam_K_ls)
     
-
     with mp.Pool(mp.cpu_count()) as pool:
         data_ls = pool.map(load_camera_data, [os.path.join(img_dir, camera_name) for camera_name in camera_name_ls])
 
@@ -606,6 +650,7 @@ def run(img_dir, obj_pcd, init_pose, device):
             i_cam_K_ls = []
             i_rgb_p_ls = []
             i_is_k4a = []
+            i_is_fisheye = []
             for k, v in k4a_data_dt.items():
                 i_mask_uv_ls.append(v['mask_uv_ls'][[idx]])
                 i_confidence_ls.append(v['confidence_ls'][[idx]])
@@ -613,6 +658,7 @@ def run(img_dir, obj_pcd, init_pose, device):
                 i_cam_K_ls.append(v['cam_K'][None])
                 i_rgb_p_ls.append(v['rgb_p_ls'][[idx]])
                 i_is_k4a.append(True)
+                i_is_fisheye.append(False)
 
             for k, v in other_data_dt.items():
                 v_ts = v['timestamp_ls']
@@ -623,6 +669,8 @@ def run(img_dir, obj_pcd, init_pose, device):
                 i_cam_K_ls.append(v['cam_K'][None].repeat(select_mask.sum(), 1, 1))
                 i_rgb_p_ls.append(v['rgb_p_ls'][select_mask.cpu().numpy()])
                 i_is_k4a.extend([False] * select_mask.sum())
+                is_fisheye = 'fisheye' in v['rgb_p_ls'][0]
+                i_is_fisheye.extend([is_fisheye] * select_mask.sum())
 
             i_mask_uv_ls = torch.cat(i_mask_uv_ls, dim=0)
             i_confidence_ls = torch.cat(i_confidence_ls, dim=0)
@@ -630,6 +678,7 @@ def run(img_dir, obj_pcd, init_pose, device):
             i_cam_K_ls = torch.cat(i_cam_K_ls, dim=0)
             i_rgb_p_ls = np.concatenate(i_rgb_p_ls, axis=0)
             i_is_k4a = torch.tensor(i_is_k4a, device=device, dtype=torch.float32)
+            i_is_fisheye = torch.tensor(i_is_fisheye, device=device, dtype=torch.bool)
 
             if idx <= 5:
                 i_init_pose = init_pose.clone().detach()
@@ -650,6 +699,7 @@ def run(img_dir, obj_pcd, init_pose, device):
                 i_rgb_p_ls,
                 i_init_pose,
                 i_is_k4a,
+                i_is_fisheye,
                 viz_path=viz_path if idx % 30 == 0 else None
             )
             step1_pose.append(i_op_pose)
@@ -667,7 +717,6 @@ def run(img_dir, obj_pcd, init_pose, device):
             np.savetxt(obj_pose_p, i_op_pose.detach().cpu().numpy())
             
     # run_step1()
-
     # endregion [step 1]
 
 

@@ -122,9 +122,6 @@ def load_camera_data(camera_dir):
             mmpose_kpt2d = np.array(mmpose_data['kpts_2d'])
             mmpose_score = np.array(mmpose_data['scores'])
 
-            if 'realsense' in camera_dir: #* more weight for the realsense
-                mmpose_score = mmpose_score * 1.5
-
             mmpose_kpt2d_ls.append(mmpose_kpt2d)
             mmpose_score_ls.append(mmpose_score)
 

@@ -15,6 +15,7 @@ import trimesh
 import fpsample
 import multiprocessing as mp
 from collections import defaultdict
+import pandas as pd
 import torch.nn.functional as F
 from lib.mano_warper import MANO
 from lib.viz_pcl import visualize_3d_data, visualize_mesh, visulize_o3d
@@ -28,6 +29,8 @@ from lib.render import RGBRenderer
 from lib_pressure.pressure2 import (vert_to_pressure_anchor, batch_vert_to_pressure_anchor, VERT2PRESSURE_INDEX,
                                     VERT2PRESSURE_WEIGHT, VERT2PRESSURE_WEIGHT_PTH)
 from lib.pcl import nearest_neighbor_pth
+from lib.utils.L0_spatial.average_rot_pth import average_quaternion_torch_batch, average_rotvec_torch_batch
+
 
 mano = MANO(
     data_dir="./mano_data/",
@@ -136,6 +139,71 @@ def fps_mask(mask, num_points=2048):
     return mask_fps, confidence
 
 
+
+def avg_data_n_times(x, n=2, is_rot=False):
+    for _ in range(n):
+        x = avg_data_1_time(x, window_size=3, is_rot=is_rot)
+    return x
+
+def avg_data_1_time(x, window_size=3, is_rot=False):
+    idx_tensor = torch.arange(window_size//2, x.shape[0] - window_size//2, device=x.device)
+    idx_tensor2 = torch.arange(-window_size//2, window_size//2+1, device=x.device)
+    n = window_size//2
+    if is_rot:
+        before_x = x[:n]
+        after_x = x[-n:]
+        # r = roma.rotvec_to_unitquat(x)
+        r = x
+        idx_tensor = idx_tensor[:, None] + idx_tensor2[None, :]
+        mid_r = r[idx_tensor]
+        mid_r = average_quaternion_batch(mid_r)
+        # mid_r = roma.unitquat_to_rotvec(mid_r)
+        new_r = torch.cat([before_x, mid_r, after_x], dim=0)
+        return new_r
+    else:
+        before_x = x[:n]
+        after_x = x[-n:]
+        idx_tensor = idx_tensor[:, None] + idx_tensor2[None, :]
+        mid_x = x[idx_tensor]
+        mid_x = torch.mean(mid_x, dim=1)
+        new_x = torch.cat([before_x, mid_x, after_x], dim=0)
+        return new_x
+
+
+def fill_extrinsic(rt_ls):
+    rm = rt_ls[:, :3, :3]
+    rv = roma.rotmat_to_rotvec(rm)
+    t = rt_ls[:, :3, 3]
+
+    rv_np = rv.cpu().numpy()
+    t_np = t.cpu().numpy()
+
+    invalid_mask = t_np == np.array([0, 0, 0])
+    print(invalid_mask.shape, invalid_mask.sum())
+    invalid_mask = np.all(invalid_mask, axis=-1)
+
+    rv_np[invalid_mask] = np.nan
+    t_np[invalid_mask] = np.nan
+
+    for i in range(rv_np.shape[1]):
+        s = pd.Series(rv_np[:, i])
+        s = s.interpolate(method='linear').fillna(method='ffill').fillna(method='bfill')
+        rv_np[:, i] = s
+
+    for i in range(t_np.shape[1]):
+        s = pd.Series(t_np[:, i])
+        s = s.interpolate(method='linear').fillna(method='ffill').fillna(method='bfill')
+        t_np[:, i] = s
+
+    rv = torch.from_numpy(rv_np).to(rt_ls.device)
+    t = torch.from_numpy(t_np).to(rt_ls.device)
+    rm = roma.rotvec_to_rotmat(rv)
+    rt = torch.cat([rm, t[:, :, None]], dim=-1)
+    padding_tensor = torch.tensor([0, 0, 0, 1], device=rt.device)[None, None, :].repeat(rt.shape[0], 1, 1)
+    rt = torch.cat([rt, padding_tensor], dim=-2)
+    return rt
+
+
 def load_camera_data(camera_dir):
     rgb_dir = os.path.join(camera_dir, 'rgb')
     timestamp_p = os.path.join(camera_dir, 'timestamp.txt')
@@ -180,8 +248,6 @@ def load_camera_data(camera_dir):
         if os.path.exists(mmpose_p) and os.path.exists(wilor_p) and os.path.exists(cam_extr_p):
             mmpose_data = json.load(open(mmpose_p))
             mmpose_score = np.array(mmpose_data['scores'])
-            if 'realsense' in camera_dir: #* more weight for the realsense
-                mmpose_score = mmpose_score * 1.5
             mmpose_score_ls.append(mmpose_score)
 
             wilor_data = json.load(open(wilor_p))
@@ -195,6 +261,7 @@ def load_camera_data(camera_dir):
             mmpose_score_ls.append(np.zeros((21)))
             wilor_kpt2d_ls.append(np.zeros((21, 2)))
             cam_extr_ls.append(np.eye(4))
+            print(rgb_p_ls[i])
 
         if os.path.exists(mask_p):
             mask = cv2.imread(mask_p, -1) > 0
@@ -853,6 +920,7 @@ def run_optim_mano(
             # region [interpolation]
             # calc weight
             n_w_s = torch.sigmoid(w_ls[n])
+            n_w_s = torch.nan_to_num(n_w_s, 0.5)
             normal_dist = torch.distributions.Normal(n_w_s[:, None], 0.093)
             if other_data_dt[n]["nearset_idx"].shape[1] == 3:
                 x = torch.tensor([0, 0.5, 1], device=n_w_s.device)
@@ -865,10 +933,14 @@ def run_optim_mano(
             # interp hand pose
             nearset_pose_hand = sm_pose_hand[other_data_dt[n]["nearset_idx"]]  # (f, topk, n_pca+3)
             nearset_transl_hand = sm_transl[other_data_dt[n]["nearset_idx"]]  # (f, topk, 3)
+            nearset_global_orient_hand = nearset_pose_hand[:, :, :3]
+            nearset_joint_hand = nearset_pose_hand[:, :, 3:]
             # if n == 0:
             #     nearset_pose_hand = nearset_pose_hand.clone().detach()
             #     nearset_transl_hand = nearset_transl_hand.clone().detach()
-            n_mano_pose_interp = torch.einsum('fki,fk->fi', nearset_pose_hand, n_weight)
+            n_mano_global_orient_interp = average_rotvec_torch_batch(nearset_global_orient_hand, n_weight)
+            n_mano_joint_interp = torch.einsum('fki,fk->fi', nearset_joint_hand, n_weight)
+            n_mano_pose_interp = torch.cat([n_mano_global_orient_interp, n_mano_joint_interp], dim=-1)
             n_op_transl_interp = torch.einsum('fki,fk->fi', nearset_transl_hand, n_weight)
             n_mano_betas_interp = init_mano_betas[[0]].repeat(n_mano_pose_interp.shape[0], 1)
 
@@ -884,8 +956,9 @@ def run_optim_mano(
             # if n == 0:
             #     nearset_pose_obj_rv = nearset_pose_obj_rv.clone().detach()
             #     nearset_pose_obj_t = nearset_pose_obj_t.clone().detach()
-            n_pose_obj_rv_interp = torch.einsum('fki,fk->fi', nearset_pose_obj_rv, n_weight)
+            n_pose_obj_rv_interp = average_rotvec_torch_batch(nearset_pose_obj_rv, n_weight)
             n_pose_obj_rm_interp = roma.rotvec_to_rotmat(n_pose_obj_rv_interp)
+            # zj
             n_pose_obj_t_interp = torch.einsum('fki,fk->fi', nearset_pose_obj_t, n_weight)
             n_pose_obj_rt_interp = torch.cat([n_pose_obj_rm_interp, n_pose_obj_t_interp[:, :, None]], dim=-1)
             padding_tensor = torch.tensor([0, 0, 0, 1], device=n_pose_obj_rt_interp.device)[None, None, :].repeat(
@@ -1286,6 +1359,8 @@ def run(img_dir, obj_pcd, device):
         j_diff_timestamp = torch.abs(j_diff_timestamp)
         j_topk_idx = get_unordered_topk(j_diff_timestamp, topk=5).cpu().numpy()
         other_data["nearset_idx"] = j_topk_idx
+        # other_data["cam_E"] = other_data["cam_E"][j_topk_idx]
+
 
     # print(base_timestamp.shape)
     # print('*'*10)

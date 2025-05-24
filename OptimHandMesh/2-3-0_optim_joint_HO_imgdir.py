@@ -51,6 +51,8 @@ if __name__ == "__main__":
 
     cmd_ls = []
     for i, split_dir in enumerate(split_dir_ls):
+        if i == 0:
+            continue
         img_dir = os.path.dirname(split_dir)
         split_name = os.path.basename(split_dir)
         obj_name = split_name.split("_")
@@ -63,9 +65,7 @@ if __name__ == "__main__":
         obj_path = os.path.join(
             "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/XElement_3D_Scanner",
             obj_name)
-        cmd = f"python 2-2-2_optim_joint_HO.py --img_dir {split_dir}"
+        cmd = f"python 2-2-3_optim_joint_HO.py --img_dir {split_dir}"
         cmd_ls.append(cmd)
-        print(cmd)
-        exit()
 
     parallel_run(cmd_ls, device_ls)

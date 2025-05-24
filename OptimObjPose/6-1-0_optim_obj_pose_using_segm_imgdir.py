@@ -40,7 +40,7 @@ def run_cmd(device_id, cmd):
 if __name__ == "__main__":
     print("Consider add time offset for other cameras! " * 3)
     main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/5-1-0_Alex/Alex_grasp"
-    device_ls = [0, 1, 2] # only one GPU is fast
+    device_ls = [2] # only one GPU is fast
     
     split_dir_ls = natsort.natsorted(glob.glob(os.path.join(main_dir, "1-0_split", "*")))
 
@@ -110,13 +110,14 @@ if __name__ == "__main__":
 
     cmd_ls = []
     for i, split_dir in enumerate(split_dir_ls):
+        # if i not in [2, 10]:
+        if i not in [10]:
+            continue
         img_dir = os.path.dirname(split_dir)
         split_name = os.path.basename(split_dir)
         init_pose = init_pose_ls[split_name]
         init_pose = str(init_pose)
         cmd = f"python 6-0-0_optim_obj_pose_using_segm.py --img_dir {split_dir} --init_pose \"{init_pose}\""
         cmd_ls.append(cmd)
-        print(cmd)
-        exit()
 
     parallel_run(cmd_ls, device_ls)

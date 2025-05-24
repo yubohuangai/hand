@@ -10,6 +10,41 @@ import matplotlib.pyplot as plt
 import cv2
 
 
+def fisheye_space_to_xyz_space(points_3d, camera_matrix, dist_coeffs):
+    # Extract camera parameters
+    fx = camera_matrix[0, 0]
+    fy = camera_matrix[1, 1]
+    cx = camera_matrix[0, 2]
+    cy = camera_matrix[1, 2]
+
+    # Normalize 3D points
+    x = points_3d[:, 0] / points_3d[:, 2]
+    y = points_3d[:, 1] / points_3d[:, 2]
+
+    # Calculate radial distance
+    r = np.sqrt(x**2 + y**2)
+
+    # Calculate theta (angle)
+    theta = np.arctan(r)
+
+    # Calculate distorted radius
+    theta2 = theta**2
+    theta4 = theta2**2
+    theta6 = theta4 * theta2
+    theta8 = theta4**2
+
+    r_d = theta * (1 + dist_coeffs[0] * theta2 + dist_coeffs[1] * theta4 +
+                   dist_coeffs[2] * theta6 + dist_coeffs[3] * theta8)
+
+    # Calculate distorted coordinates
+    x_d = (r_d / r) * x
+    y_d = (r_d / r) * y
+    z_d = points_3d[:, 2] * 0.1
+
+    return np.stack([x_d, y_d, z_d], axis=-1)
+
+
+
 class RGBRenderer:
     def __init__(self, resolution, intrinsic_matrix):
         self.width, self.height = resolution
@@ -31,7 +66,7 @@ class RGBRenderer:
         self.camera = pyrender.PerspectiveCamera(
             yfov=fov_y_rad,
             aspectRatio=aspect_ratio,
-            znear=0.1,  # 近裁剪面
+            znear=0.001,  # 近裁剪面
             zfar=2.0    # 远裁剪面（覆盖1.5米范围）
         )
 
@@ -175,6 +210,96 @@ class RGBRenderer:
         new_depth[offset_YY, offset_XX] = depth[YY, XX]
         # endregion
         return new_color, new_depth
+
+    def get_rgb_img_for_meshes_and_fisheye(self, vertices_ls, faces_ls, color_ls):
+        # 构建场景
+        scene = pyrender.Scene()
+        mesh_ls = []
+        mean1 = vertices_ls[0].mean(0)
+        mean2 = vertices_ls[1].mean(0)
+        mean_xyz = (mean1 + mean2) / 2
+        mean_xyz[[1, 2]] = mean_xyz[[1, 2]] * -1
+        for i in range(len(vertices_ls)):
+            v_ = vertices_ls[i].copy()
+            v_[:, [1, 2]] = v_[:, [1, 2]] * -1
+
+            # vertices_m = v_ / 1000.0
+            # mean_xyz = v_.mean(0)
+            vertices_m = (v_ - mean_xyz)
+            vertices_m[:, 2] = vertices_m[:, 2] / 1000
+            vertices_m[:, 2] = vertices_m[:, 2] + (mean_xyz[2] / np.abs(mean_xyz[2]))
+            vertices_m[:, :2] = vertices_m[:, :2] + mean_xyz[:2]
+
+            # 创建带材质的网格
+            material = pyrender.MetallicRoughnessMaterial(
+                baseColorFactor=[*color_ls[i], 1.0],  # 使用传入的颜色，alpha保持1.0
+                metallicFactor=0.0,
+                roughnessFactor=0.4
+            )
+            mesh = pyrender.Mesh.from_trimesh(
+                trimesh.Trimesh(vertices=vertices_m, faces=faces_ls[i]),
+                material=material
+            )
+            mesh_ls.append(mesh)
+            scene.add(mesh_ls[i])
+
+        # 添加相机（位于原点，朝向-z方向）
+        camera_pose = np.eye(4)
+        scene.add(self.camera, pose=camera_pose)
+
+        # 添加光照
+        # light = pyrender.DirectionalLight(color=[1.0, 1.0, 1.0], intensity=0.5)
+        # scene.add(light, pose=camera_pose)
+        loc = [-0.5, 0.5]
+        for i in loc:
+            for j in loc:
+                loc_ij = np.array([i, j, 0])
+                light2 = pyrender.DirectionalLight(color=[1.0, 1.0, 1.0], intensity=0.8)
+                light_pose = np.eye(4)
+                light_pose[:3, 3] = loc_ij
+                scene.add(light2, pose=light_pose)
+        
+
+        # 渲染图像
+        color, depth = self.renderer.render(scene)
+        # return color, depth
+
+        # region [rectify principal point]
+        renderer_principal_point = np.array([self.width-1, self.height-1]) / 2
+        actual_principal_point = np.array([self.intrinsic_matrix[0, 2], self.intrinsic_matrix[1, 2]])
+
+        offset = actual_principal_point - renderer_principal_point
+        offset = offset.astype(np.int32)
+        o_h = offset[1] - self.height
+        o_w = offset[0] - self.width
+        
+        XX, YY = np.meshgrid(np.arange(self.width), np.arange(self.height))
+        offset_XX = offset[0] + XX
+        offset_YY = offset[1] + YY
+
+        mask1 = (offset_XX >= 0)
+        mask2 = (offset_XX < self.width)
+        mask3 = (offset_YY >= 0)
+        mask4 = (offset_YY < self.height)
+        mask = mask1 & mask2 & mask3 & mask4
+
+        XX = XX[mask]
+        YY = YY[mask]
+        offset_XX = offset_XX[mask]
+        offset_YY = offset_YY[mask]
+
+        new_color = np.ones_like(color) * 255
+        new_color[offset_YY, offset_XX] = color[YY, XX]
+
+        new_depth = np.zeros_like(depth)
+        new_depth[offset_YY, offset_XX] = depth[YY, XX]
+        # endregion
+        return new_color, new_depth
+
+    def get_rgb_img_for_meshes_with_fisheye(self, vertices_ls, faces_ls, color_ls, dist_coeffs):
+        # 转换为fisheye空间
+        vertices_ls = [fisheye_space_to_xyz_space(v, self.intrinsic_matrix, dist_coeffs) for v in vertices_ls]
+        return self.get_rgb_img_for_meshes_and_fisheye(vertices_ls, faces_ls, color_ls)
     
     def release(self):
         self.renderer.delete()

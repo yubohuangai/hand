@@ -53,5 +53,7 @@ if __name__ == "__main__":
         cmd = f"python 3-0-0_viz_camera.py --cam_dir {cam_dir}"
 
         cmd_ls.append(cmd)
+        print(cmd)
+        exit()
 
     parallel_run(cmd_ls, device_ls)
