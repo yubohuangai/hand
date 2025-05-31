@@ -13,6 +13,9 @@ from lib_pressure.pressure2 import viz_pressure_distribution
 from lib.viz_img import get_color_ls
 from lib.video import imgdir_to_video
 import multiprocessing as mp
+from zj_utils.L2_pcl.fps import fps_downsample
+from zj_utils.L2_pcl.nn import nn_search
+from zj_utils.L5_viz.contact_render import ContactRenderer
 
 
 mano_layer = ManoLayer(
@@ -134,9 +137,8 @@ def load_camera_data(camera_path):
     }
 
 
-def viz_one_frame(args, ):
-    t, camera_data_dt_ls, obj_vert_ori, obj_face, pressure_time_ls, pressure_color = args
-    print(t)
+def viz_one_frame(args):
+    t, camera_data_dt_ls, obj_vert_ori, obj_face, pressure_time_ls, pressure_color, pcl_ds = args
     viz_img_ls = []
     for camera_data_dt in camera_data_dt_ls:
         camera_name = camera_data_dt["rgb_p_ls"][0].split("/")[-3]
@@ -159,8 +161,14 @@ def viz_one_frame(args, ):
         # )
         t_hand_verts = camera_data_dt["hand_verts"][idx]
         t_obj_vert = np.einsum("ij,kj->ki", obj_pose[:3, :3], obj_vert_ori) + obj_pose[:3, 3][None]
+        t_pcl_ds = np.einsum("ij,kj->ki", obj_pose[:3, :3], pcl_ds) + obj_pose[:3, 3][None]
 
-        rgb = cv2.imread(rgb_p)
+        h2o_dist, h2o_idx = nn_search(t_hand_verts, t_pcl_ds)
+        contact_mask = h2o_dist < 10
+        contact_img = ContactRenderer().render_palmar_with_contact(contact_mask)
+
+        blur_rgb_p = rgb_p.replace("rgb", "blurred_rgb")
+        rgb = cv2.imread(blur_rgb_p)
 
         render = RGBRenderer(
             resolution=(rgb.shape[1], rgb.shape[0]),
@@ -195,6 +203,7 @@ def viz_one_frame(args, ):
     t_pressure_color = pressure_color[pressure_idx]
     distrib_img = viz_pressure_distribution(t_pressure_color)
     distrib_img = cv2.resize(distrib_img, (597, 840), interpolation=cv2.INTER_CUBIC)
+    contact_img = cv2.resize(contact_img, (840, 840), interpolation=cv2.INTER_CUBIC)
 
     k4a_cat_img = []
     k4a_cat_img1 = np.concatenate(viz_img_ls[1:4], axis=1)
@@ -211,7 +220,8 @@ def viz_one_frame(args, ):
     all_img[2160:2160+1707:, :1920, :] = smartphone_cat_img
     all_img[2160:2160+1080, 1920:1920*2, :] = realsense_img
     all_img[2160:2160+1920:, 1920*2:1920*3, :] = fisheye_img
-    all_img[2160+1080:, 2581:2581+597, :] = distrib_img
+    all_img[2160+1080:, 1920:1920+597, :] = distrib_img
+    all_img[2160+1080:, 1920+597:1920+597+840, :] = contact_img
 
     save_p = os.path.join(split_dir.replace("1-0_split", "1-1_split_viz"), "final", f"{t:.6f}.jpg")
     os.makedirs(os.path.dirname(save_p), exist_ok=True)
@@ -222,6 +232,7 @@ def viz_split(split_dir, obj_path):
     obj_pcd = trimesh.load(obj_path)
     obj_vert_ori = obj_pcd.vertices * 1000
     obj_face = obj_pcd.faces
+    obj_pcd_ds = fps_downsample(obj_vert_ori, 2048)
 
     camera_path_ls = natsort.natsorted(glob.glob(os.path.join(split_dir, "*")))
     camera_path_ls = [x for x in camera_path_ls if "pressure" not in x]
@@ -266,9 +277,10 @@ def viz_split(split_dir, obj_path):
     mp_obj_face = [obj_face] * len(mp_t)
     mp_pressure_time_ls = [pressure_time_ls] * len(mp_t)
     mp_pressure_color = [pressure_color] * len(mp_t)
+    mp_pcl_ds = [obj_pcd_ds] * len(mp_t)
 
     # viz_one_frame(
-    #     (0, camera_data_dt_ls, obj_vert_ori, obj_face, pressure_time_ls, pressure_color)
+    #     (0, camera_data_dt_ls, obj_vert_ori, obj_face, pressure_time_ls, pressure_color, obj_pcd_ds)
     # )
     # exit()
 
@@ -280,6 +292,7 @@ def viz_split(split_dir, obj_path):
             mp_obj_face,
             mp_pressure_time_ls,
             mp_pressure_color,
+            mp_pcl_ds,
         ))
 
 

@@ -482,6 +482,7 @@ def optim_step_2(
                 rgb_p = k4a_rgb_p_ls[j][idx]
                 rgb = cv2.imread(rgb_p)
                 rgb = draw_kpt2d(rgb, k4a_mask_uv_ls[j][idx].clone().detach().cpu().numpy(), color=(0, 255, 0), size=3)
+                obj_proj_uv[j][idx] = torch.nan_to_num(obj_proj_uv[j][idx], nan=0)
                 rgb = draw_kpt2d(rgb, obj_proj_uv[j][idx].clone().detach().cpu().numpy(), color=(255, 0, 255), size=2)
                 viz_img_ls.append(rgb)
                 i_is_fisheye.append(False)
@@ -680,6 +681,7 @@ def run(img_dir, obj_pcd, init_pose, device):
             i_is_k4a = torch.tensor(i_is_k4a, device=device, dtype=torch.float32)
             i_is_fisheye = torch.tensor(i_is_fisheye, device=device, dtype=torch.bool)
 
+
             if idx <= 5:
                 i_init_pose = init_pose.clone().detach()
             else:
@@ -690,6 +692,7 @@ def run(img_dir, obj_pcd, init_pose, device):
             viz_path = os.path.join(viz_path, 'pose_obj', 'step1', frame_name)
             
             print(f'optimizing step 1: {idx} frames: {len(i_cam_E_ls)}')
+
             i_op_pose, i_op_cam_offset = optim_step_1(
                 obj_pcd.clone().detach(),
                 i_mask_uv_ls,
@@ -702,6 +705,9 @@ def run(img_dir, obj_pcd, init_pose, device):
                 i_is_fisheye,
                 viz_path=viz_path if idx % 30 == 0 else None
             )
+            if torch.isnan(i_op_pose).any():
+                i_op_pose = i_init_pose.clone().detach()
+                i_op_cam_offset = torch.zeros_like(i_op_cam_offset)
             step1_pose.append(i_op_pose)
 
             i_op_cam_offset = i_op_cam_offset.detach().cpu().numpy()
@@ -716,7 +722,7 @@ def run(img_dir, obj_pcd, init_pose, device):
             os.makedirs(os.path.dirname(obj_pose_p), exist_ok=True)
             np.savetxt(obj_pose_p, i_op_pose.detach().cpu().numpy())
             
-    # run_step1()
+    run_step1()
     # endregion [step 1]
 
 

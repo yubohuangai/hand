@@ -51,8 +51,6 @@ if __name__ == "__main__":
 
     cmd_ls = []
     for i, split_dir in enumerate(split_dir_ls):
-        if i == 0:
-            continue
         img_dir = os.path.dirname(split_dir)
         split_name = os.path.basename(split_dir)
         obj_name = split_name.split("_")

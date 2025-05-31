@@ -6,6 +6,8 @@ import trimesh
 import json
 import torch
 import cv2
+import shutil
+import tqdm
 from manopth.manolayer import ManoLayer
 from lib.render import RGBRenderer
 from lib.camera_info import FISHEYE, AZURE_KINECT, REALSENSE, SMART_PHONE
@@ -13,6 +15,20 @@ from lib_pressure.pressure2 import viz_pressure_distribution
 from lib.viz_img import get_color_ls
 from lib.video import imgdir_to_video
 import multiprocessing as mp
+from compact_json import Formatter, EolStyle
+from copy import deepcopy
+from typing import List, Tuple
+
+
+def format_and_save_json(dict_data, file_path, num_inline=3):
+    formatter = Formatter()
+    formatter.indent_spaces = 4
+    formatter.max_inline_complexity = num_inline  
+    formatter.json_eol_style = EolStyle.LF 
+    formatted_json = formatter.serialize(dict_data)
+
+    with open(file_path, 'w', encoding='utf-8') as f:
+        f.write(formatted_json)
 
 
 mano_layer = ManoLayer(
@@ -218,7 +234,13 @@ def viz_one_frame(args, ):
     cv2.imwrite(save_p, all_img)
 
 
-def viz_split(split_dir, keep_time_durtion_dt):
+def format_numpy(numpy_array, float_num=6):
+    if numpy_array.ndim == 1:
+        return [float(f"{x:.{float_num}f}") for x in numpy_array]
+    else:
+        return [format_numpy(x, float_num) for x in numpy_array]
+
+def seal_split(split_dir, cam_keep_time_ls, dst_dir):
     camera_path_ls = natsort.natsorted(glob.glob(os.path.join(split_dir, "*")))
     camera_path_ls = [x for x in camera_path_ls if "pressure" not in x]
 
@@ -234,32 +256,124 @@ def viz_split(split_dir, keep_time_durtion_dt):
 
     for camera_name in camera_data_dt_dt:
         camera_data_dt = camera_data_dt_dt[camera_name]
-        keep_time_durtion = keep_time_durtion_dt[camera_name]
+        keep_time_durtion = cam_keep_time_ls[camera_name]
 
-        mask = np.zeros(len(camera_data_dt["timestamp_ls"]), dtype=np.bool)
+        mask = np.zeros(len(camera_data_dt["timestamp_ls"]), dtype=np.bool_)
         for i_keep_time in keep_time_durtion:
-            i_mask = camera_data_dt["timestamp_ls"] >= i_keep_time[0] and camera_data_dt["timestamp_ls"] <= i_keep_time[1]
+            i_mask1 = camera_data_dt["timestamp_ls"] >= i_keep_time[0]
+            i_mask_2 =  camera_data_dt["timestamp_ls"] <= i_keep_time[1]
+            i_mask = i_mask1 & i_mask_2
             mask = mask | i_mask
 
-        for i in range(len(camera_data_dt["timestamp_ls"])):
+        for i in tqdm.tqdm(range(len(camera_data_dt["timestamp_ls"]))):
             if mask[i]:
-                camera_data_dt_dt[camera_name]["rgb_p_ls"][i]
-                camera_data_dt_dt[camera_name]["timestamp_ls"][i]
-                camera_data_dt_dt[camera_name]["obj_pose_ls"][i]
-                camera_data_dt_dt[camera_name]["mano_pose_ls"][i]
-                camera_data_dt_dt[camera_name]["mano_transl_ls"][i]
-                camera_data_dt_dt[camera_name]["mano_betas_ls"][i]
-                camera_data_dt_dt[camera_name]["mano_global_orient_ls"][i]
-                camera_data_dt_dt[camera_name]["cam_K"]
+                rgb_p = camera_data_dt_dt[camera_name]["rgb_p_ls"][i]
+                rgb_p = rgb_p.replace("rgb", "blurred_rgb")
+                depth_p = rgb_p.replace("blurred_rgb", "depth").replace(".jpg", ".png")
+                timestamp = camera_data_dt_dt[camera_name]["timestamp_ls"][i]
+                obj_pose = camera_data_dt_dt[camera_name]["obj_pose_ls"][i]
+                mano_pose = camera_data_dt_dt[camera_name]["mano_pose_ls"][i]
+                mano_transl = camera_data_dt_dt[camera_name]["mano_transl_ls"][i]
+                mano_betas = camera_data_dt_dt[camera_name]["mano_betas_ls"][i]
+                mano_global_orient = camera_data_dt_dt[camera_name]["mano_global_orient_ls"][i]
+                cam_K = camera_data_dt_dt[camera_name]["cam_K"]
+                
+                pressure_idx = np.argmin(np.abs(pressure_time_ls - timestamp))
+                pressure = pressure_ls[pressure_idx]
+
+                save_dt = {
+                    "timestamp": float(f"{timestamp:.6f}"),
+                    "intrinsic": format_numpy(cam_K),
+                    "object_pose": format_numpy(obj_pose),
+                    "mano_pose": format_numpy(mano_pose),
+                    "mano_transl": format_numpy(mano_transl),
+                    "mano_betas": format_numpy(mano_betas),
+                    "mano_global_orient": format_numpy(mano_global_orient),
+                    "pressure": format_numpy(pressure),
+                }
+
+                annotation_save_p = rgb_p.replace("blurred_rgb", "annotation").replace(".jpg", ".json")
+                root_dir = os.path.dirname(split_dir)
+                annotation_save_n = annotation_save_p.split("/")
+                x = annotation_save_n[-4].split("_")
+                if len(x) == 3:
+                    annotation_save_n[-4] = x[2]
+                else:
+                    annotation_save_n[-4] = x[2] + "_" + x[3]
+                annotation_save_p = "/" + os.path.join(*annotation_save_n)
+                
+                annotation_save_p = annotation_save_p.replace(root_dir, dst_dir)
+
+                dst_rgb_p = rgb_p.replace(root_dir, dst_dir)
+                dst_rgb_n = dst_rgb_p.split("/")
+                dst_rgb_n = dst_rgb_n[:-4] + [annotation_save_n[-4]] + dst_rgb_n[-3:]
+                dst_rgb_p = "/" + os.path.join(*dst_rgb_n)
+                dst_rgb_p = dst_rgb_p.replace("blurred_rgb", "rgb")
+
+                dst_depth_p = dst_rgb_p.replace("rgb", "depth").replace(".jpg", ".png")
+
+                os.makedirs(os.path.dirname(annotation_save_p), exist_ok=True)
+                os.makedirs(os.path.dirname(dst_rgb_p), exist_ok=True)
+
+                format_and_save_json(save_dt, annotation_save_p)
+                shutil.copy(rgb_p, dst_rgb_p)
+
+                if os.path.exists(depth_p):
+                    os.makedirs(os.path.dirname(dst_depth_p), exist_ok=True)
+                    shutil.copy(depth_p, dst_depth_p)
+
+
+
+def subtract_intervals(keep: List[Tuple[float, float]], remove: List[Tuple[float, float]]) -> List[Tuple[float, float]]:
+    # 首先将 remove 区间排序
+    remove.sort()
+    
+    result = []
+    for start, end in keep:
+        temp = [(start, end)]
+        for r_start, r_end in remove:
+            new_temp = []
+            for k_start, k_end in temp:
+                # 三种情况：无交集、完全包含、部分交集
+                if r_end <= k_start or r_start >= k_end:
+                    # 无交集
+                    new_temp.append((k_start, k_end))
+                else:
+                    # 有交集
+                    if r_start > k_start:
+                        new_temp.append((k_start, min(r_start, k_end)))
+                    if r_end < k_end:
+                        new_temp.append((max(r_end, k_start), k_end))
+            temp = new_temp
+        result.extend(temp)
+    
+    # 可选：将结果排序并合并重叠区间（如果可能）
+    result.sort()
+    merged = []
+    for interval in result:
+        if not merged or merged[-1][1] < interval[0]:
+            merged.append(interval)
+        else:
+            merged[-1] = (merged[-1][0], max(merged[-1][1], interval[1]))
+    
+    return merged
+
+
 
 
 if __name__ == "__main__":
     import argparse
     parser = argparse.ArgumentParser()
     parser.add_argument("--split_dir", type=str, required=True)
+    parser.add_argument("--keep_time_ls", type=str, required=True)
+    parser.add_argument("--remove_time_dt", type=str, required=True)
+    parser.add_argument("--dst_dir", type=str, required=True)
     args = parser.parse_args()
 
-    keep_time_durtion_dt = {
+    keep_time_ls = eval(args.keep_time_ls)
+    remove_time_dt = eval(args.remove_time_dt)
+
+    cam_keep_time_ls = {
         "fisheye_INSTA360": [],
         "k4a_000050215012": [],
         "k4a_000619514412": [],
@@ -271,15 +385,17 @@ if __name__ == "__main__":
         "smartphone_MI14PRO": [],
         "smartphone_REDMI40S": [],
     }
+    for k, v in cam_keep_time_ls.items():
+        cam_keep_time_ls[k] = keep_time_ls
+        if k in remove_time_dt:
+            if len(remove_time_dt[k]) == 0:
+                continue
+            k_keep_time = subtract_intervals(keep_time_ls, remove_time_dt[k])
+            cam_keep_time_ls[k] = k_keep_time
+
+    for k, v in cam_keep_time_ls.items():
+        print(k, v)
 
     split_dir = args.split_dir
-    obj_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/XElement_3D_Scanner"
-    obj_name = split_dir.split("/")[-1]
-    obj_name = obj_name.split("_")
-    if len(obj_name) == 3:
-        obj_name = obj_name[-1]
-    else:
-        obj_name = obj_name[-2] + '_' + obj_name[-1]
-    obj_path = os.path.join(obj_dir, obj_name + "_align.obj")
-
-    viz_split(split_dir, keep_time_durtion_dt)
+    dst_dir = args.dst_dir
+    seal_split(split_dir, cam_keep_time_ls, dst_dir)

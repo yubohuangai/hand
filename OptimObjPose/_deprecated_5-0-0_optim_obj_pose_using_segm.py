@@ -69,7 +69,7 @@ def load_camera_data(camera_dir):
             print("*"*100)
             print(f"mask or cam_extr not found: {mask_p} or {cam_extr_p}")
 
-        if i == 100:
+        if i == 10000:
             break
 
     mask_uv_ls = np.array(mask_uv_ls)
