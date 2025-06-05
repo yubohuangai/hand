@@ -137,9 +137,92 @@ def load_camera_data(camera_path):
     }
 
 
+
+def compute_affine_matrix_from_RST(rotate_deg=0, scale=1.0, translate=(0, 0), order=["rotate", "scale", "translate"]):
+    """
+    Compute affine transform matrix from rotation (deg), scale, and translation (x, y)
+    with arbitrary order of execution.
+    
+    Parameters
+    ----------
+    rotate_deg : float
+        Rotation angle in degrees (counter-clockwise).
+    scale : float or tuple of float
+        Uniform or (sx, sy) scale factors.
+    translate : tuple of float
+        Translation in x and y directions.
+    order : list of str
+        The order of transformation. Possible values: 'rotate', 'scale', 'translate'.
+    
+    Returns
+    -------
+    affine_matrix : ndarray of shape (3, 3)
+        Affine transformation matrix in homogeneous coordinates.
+    """
+    if isinstance(scale, (int, float)) or scale.ndim==0:
+        sx = sy = scale
+    else:
+        sx, sy = scale
+
+    # Rotation matrix (counter-clockwise)
+    theta = np.radians(rotate_deg)
+    cos_t, sin_t = np.cos(theta), np.sin(theta)
+    R = np.array([[cos_t, -sin_t, 0],
+                  [sin_t,  cos_t, 0],
+                  [0,      0,     1]])
+
+    # Scaling matrix
+    S = np.array([[sx, 0,  0],
+                  [0, sy,  0],
+                  [0,  0,  1]])
+
+    # Translation matrix
+    tx, ty = translate
+    T = np.array([[1, 0, tx],
+                  [0, 1, ty],
+                  [0, 0, 1]])
+
+    # Compose in given order
+    M = np.eye(3)
+    for op in order:
+        if op == "rotate":
+            M = R @ M
+        elif op == "scale":
+            M = S @ M
+        elif op == "translate":
+            M = T @ M
+        else:
+            raise ValueError(f"Unknown operation '{op}' in order list.")
+
+    return M
+
+
+def inverse_affine_matrix(A: np.ndarray) -> np.ndarray:
+    """
+    Compute the inverse of a 3x3 affine transformation matrix.
+    A: (3, 3) numpy array
+    """
+    assert A.shape == (3, 3)
+    M = A[:2, :2]
+    t = A[:2, 2:]
+    
+    M_inv = np.linalg.inv(M)
+    t_inv = -M_inv @ t
+
+    B = np.eye(3)
+    B[:2, :2] = M_inv
+    B[:2, 2:] = t_inv
+    return B
+
+
+
 def viz_one_frame(args):
     t, camera_data_dt_ls, obj_vert_ori, obj_face, pressure_time_ls, pressure_color, pcl_ds = args
     viz_img_ls = []
+
+    affine = compute_affine_matrix_from_RST(scale=0.5, order=["scale"])
+    affine_inv = inverse_affine_matrix(affine)
+
     for camera_data_dt in camera_data_dt_ls:
         camera_name = camera_data_dt["rgb_p_ls"][0].split("/")[-3]
 
@@ -170,9 +253,11 @@ def viz_one_frame(args):
         blur_rgb_p = rgb_p.replace("rgb", "blurred_rgb")
         rgb = cv2.imread(blur_rgb_p)
 
+
+        render_K = affine @ camera_data_dt["cam_K"]
         render = RGBRenderer(
-            resolution=(rgb.shape[1], rgb.shape[0]),
-            intrinsic_matrix=camera_data_dt["cam_K"],
+            resolution=(rgb.shape[1]//2, rgb.shape[0]//2),
+            intrinsic_matrix=render_K,
         )
 
         if 'fisheye' not in camera_name:
@@ -190,6 +275,8 @@ def viz_one_frame(args):
             )
         render.release()
 
+        render_depth = cv2.warpAffine(render_depth, affine_inv[:2], (rgb.shape[1], rgb.shape[0]))
+        render_img = cv2.warpAffine(render_img, affine_inv[:2], (rgb.shape[1], rgb.shape[0]))
         render_mask = render_depth > 0
         rgb[render_mask] = render_img[render_mask]
 
@@ -222,6 +309,7 @@ def viz_one_frame(args):
     all_img[2160:2160+1920:, 1920*2:1920*3, :] = fisheye_img
     all_img[2160+1080:, 1920:1920+597, :] = distrib_img
     all_img[2160+1080:, 1920+597:1920+597+840, :] = contact_img
+    # all_img = cv2.resize(all_img, (all_img.shape[1]//2, all_img.shape[0]//2), interpolation=cv2.INTER_CUBIC)
 
     save_p = os.path.join(split_dir.replace("1-0_split", "1-1_split_viz"), "final", f"{t:.6f}.jpg")
     os.makedirs(os.path.dirname(save_p), exist_ok=True)

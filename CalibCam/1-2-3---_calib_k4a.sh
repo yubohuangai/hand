@@ -1,4 +1,4 @@
-main_dir='/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/5-1-0_Alex/Calib0413_alex'
+main_dir='/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/1-0_subject_1/Akash'
 
 
 echo "--------------------------------"

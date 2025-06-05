@@ -109,6 +109,7 @@ def load_camera_data(camera_path):
     mano_betas_ls = []
     mano_global_orient_ls = []
     mask_ls = []
+    gravity_ls = []
     for i, rgb_p in enumerate(rgb_p_ls):
         if not is_k4a:
             time_offset_p = rgb_p.replace("rgb", "time_offset_2").replace(".jpg", ".txt")
@@ -116,15 +117,20 @@ def load_camera_data(camera_path):
             timestamp_ls[i] += time_offset
             pose_HO_p = rgb_p.replace("rgb", "pose_HO").replace(".jpg", ".json")
         else:
-            pose_HO_p = rgb_p.replace("rgb", "pose_HO_wo_rt").replace(".jpg", ".json")
+            pose_HO_p = rgb_p.replace("rgb", "pose_HO").replace(".jpg", ".json")
 
         if os.path.exists(pose_HO_p):
             pose_HO = json.load(open(pose_HO_p, "r"))
+            if "gravity" not in pose_HO.keys():
+                print(pose_HO_p)
+                mask_ls.append(False)
+                continue
             obj_pose_ls.append(pose_HO["obj_pose"])
             mano_pose_ls.append(pose_HO["mano_pose"])
             mano_transl_ls.append(pose_HO["mano_transl"])
             mano_betas_ls.append(pose_HO["mano_betas"])
             mano_global_orient_ls.append(pose_HO["mano_global_orient"])
+            gravity_ls.append(pose_HO["gravity"])
             mask_ls.append(True)
         else:
             mask_ls.append(False)
@@ -137,6 +143,7 @@ def load_camera_data(camera_path):
     mano_transl_ls = np.array(mano_transl_ls)
     mano_betas_ls = np.array(mano_betas_ls)
     mano_global_orient_ls = np.array(mano_global_orient_ls)
+    gravity_ls = np.array(gravity_ls)
 
     return {
         "rgb_p_ls": rgb_p_ls,
@@ -146,6 +153,7 @@ def load_camera_data(camera_path):
         "mano_transl_ls": mano_transl_ls,
         "mano_betas_ls": mano_betas_ls,
         "mano_global_orient_ls": mano_global_orient_ls,
+        "gravity_ls": gravity_ls,
         "cam_K": cam_K,
     }
 
@@ -276,6 +284,7 @@ def seal_split(split_dir, cam_keep_time_ls, dst_dir):
                 mano_transl = camera_data_dt_dt[camera_name]["mano_transl_ls"][i]
                 mano_betas = camera_data_dt_dt[camera_name]["mano_betas_ls"][i]
                 mano_global_orient = camera_data_dt_dt[camera_name]["mano_global_orient_ls"][i]
+                gravity = camera_data_dt_dt[camera_name]["gravity_ls"][i]
                 cam_K = camera_data_dt_dt[camera_name]["cam_K"]
                 
                 pressure_idx = np.argmin(np.abs(pressure_time_ls - timestamp))
@@ -289,6 +298,7 @@ def seal_split(split_dir, cam_keep_time_ls, dst_dir):
                     "mano_transl": format_numpy(mano_transl),
                     "mano_betas": format_numpy(mano_betas),
                     "mano_global_orient": format_numpy(mano_global_orient),
+                    "gravity": format_numpy(gravity),
                     "pressure": format_numpy(pressure),
                 }
 

@@ -254,7 +254,7 @@ def run_fast_imgdir(imgdir, time_period_ls=None, frame_period_ls=None, mode="ax+
 
 if __name__ == "__main__":
 
-    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/5-1-0_Alex/Alex_grasp"
+    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/1-0_subject_1/Akash"
     k4a_name = "k4a_000050215012"
     k4a_imgdir = glob.glob(os.path.join(main_dir, k4a_name, "*.rgb.sync.undistort"))[0]
     fisheye_imgdir = glob.glob(os.path.join(main_dir, "fisheye_INSTA360/*.rgb"))[0]
@@ -263,24 +263,24 @@ if __name__ == "__main__":
     smartphone_redmi40s_imgdir = glob.glob(os.path.join(main_dir, "smartphone_REDMI40S*/*.rgb.undistort"))[0]
 
     k4a_frame_period_ls = [
-        (930, 1500),
-        (36201, 37395),
+        (550, 3000),
+        (34000, 35700),
     ]
     fisheye_frame_period_ls = [
-        (4625, 5795),
-        (74629, 77730),
+        (2100, 7100),
+        (68000, 73000),
     ]
     realsense_frame_period_ls = [
-        (997, 1532),
-        (36364, 37743),
+        (724, 2969),
+        (34169, 36106),
     ]
     smartphone_mi14pro_frame_period_ls = [
-        (1147, 2170),
-        (71697, 74206),
+        (2582, 7579),
+        (69241, 73183),
     ]
     smartphone_redmi40s_frame_period_ls = [
-        (6975, 7919),
-        (77537, 80148),
+        (2560, 7557),
+        (70037, 73068),
     ]
 
     mode = "ax+b"

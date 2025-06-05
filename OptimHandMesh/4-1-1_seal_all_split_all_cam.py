@@ -159,6 +159,5 @@ for k, v in input_dt.items():
     remove_time_dt = f"\"{v['remove_time_dt']}\""
 
     cmd = f"python 4-1-0_seal_split_all_cam.py --split_dir {k_split_dir} --keep_time_ls {keep_time_ls} --remove_time_dt {remove_time_dt} --dst_dir {dst_dir}"
-    print(cmd)
     time.sleep(1)
     os.system(cmd)

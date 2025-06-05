@@ -11,12 +11,14 @@ import tqdm
 import glob
 import json
 import cv2
+import time
 import trimesh
 import fpsample
 import multiprocessing as mp
 from collections import defaultdict
 import pandas as pd
 import torch.nn.functional as F
+from pytorch3d.ops import knn_points
 from lib.mano_warper import MANO
 from lib.viz_pcl import visualize_3d_data, visualize_mesh, visulize_o3d
 from lib.avg_rot import average_quaternion_torch, average_quaternion_batch
@@ -305,7 +307,7 @@ def load_camera_data(camera_dir):
         mano_transl_ls.append(mano_transl)
         obj_pose_ls.append(obj_pose)
 
-        break_num = 10000
+        break_num = 40000
         if i > break_num:
             break
 
@@ -583,6 +585,50 @@ def cal_h2o(v, hand_normal, o_pcd):
     return all_penetration, all_o2h_vec, all_h2o_vec
 
 
+def cal_h2o_with_knn(v, hand_normal, o_pcd):
+    """
+    v: (B, V, 3)
+    hand_normal: (B, V, 3)
+    o_pcd: (B, V, 3)
+    """
+    def cal_h2o_single(v, hand_normal, o_pcd):
+        """
+        v: (V, 3)
+        hand_normal: (V, 3)
+        o_pcd: (N, 3)
+        """
+        # o2h_vecs = o_pcd[:, None] - v[None]  # (N, V, 3)
+        # o2h_dist = torch.norm(o2h_vecs, dim=-1)  # (N, V)
+        # o2h_nn_idx = o2h_dist.argmin(dim=-1)  # (N,)
+        # h2o_nn_idx = o2h_dist.argmin(dim=0)  # (V,)
+
+        h2o_knn = knn_points(v[None], o_pcd[None], K=1)
+        o2h_knn = knn_points(o_pcd[None], v[None], K=1)
+        h2o_nn_idx = h2o_knn.idx[0, :, 0]
+        o2h_nn_idx = o2h_knn.idx[0, :, 0]
+
+        h2o_vec = o_pcd[h2o_nn_idx]  - v
+        o2h_vec = o_pcd- v[o2h_nn_idx]  
+
+        o2h_normal = hand_normal[o2h_nn_idx]
+
+        penetration = torch.sum(o2h_vec * o2h_normal, dim=-1)
+
+        return penetration, o2h_vec, h2o_vec
+
+    all_penetration = []
+    all_o2h_vec = []
+    all_h2o_vec = []
+    for i in range(v.shape[0]):
+        penetration, o2h_vec, h2o_vec = cal_h2o_single(v[i], hand_normal[i], o_pcd[i])
+        all_penetration.append(penetration)
+        all_o2h_vec.append(o2h_vec)
+        all_h2o_vec.append(h2o_vec)
+    all_penetration = torch.stack(all_penetration, dim=0)
+    all_o2h_vec = torch.stack(all_o2h_vec, dim=0)
+    all_h2o_vec = torch.stack(all_h2o_vec, dim=0)
+    return all_penetration, all_o2h_vec, all_h2o_vec
+
 def load_pressure_data(pressure_dir):
     pressure_data = np.loadtxt(os.path.join(pressure_dir, "pressure.txt"))
     pressure_timestamp = np.loadtxt(os.path.join(pressure_dir, "timestamp.txt"))
@@ -612,7 +658,11 @@ def moving_average_multidim(x, window_size=3):
 def avg_data_n_times(x, n=2, is_rot=False):
     for _ in range(n):
         # x = avg_valid_data(x, mask=None, window_size=3, is_rot=is_rot)
-        x = avg_data_1_time(x, window_size=3, is_rot=is_rot)
+        try:
+            x = avg_data_1_time(x, window_size=3, is_rot=is_rot)
+        except:
+            x = x
+            print("average failed")
     return x
 
 def avg_data_1_time(x, window_size=3, is_rot=False):
@@ -669,6 +719,13 @@ def avg_valid_data(x, mask=None, window_size=3, is_rot=False):
                 new_x.append(i_x_avg)
         new_x = torch.stack(new_x, dim=0)
         return new_x
+
+
+def load_gravity(img_dir):
+    gravity_ls = glob.glob(os.path.join(img_dir, "k4a_000050215012", "desk2cam_rt", "*.txt"))
+    gravity = np.loadtxt(gravity_ls[0])
+    gravity = -gravity[:3, 2]
+    return gravity
         
 
 def run_optim_mano(
@@ -719,23 +776,23 @@ def run_optim_mano(
             # {"params": op_transl, "lr": 0.001},
             {
                 "params": w1,
-                "lr": 1e-2
+                "lr": 3e-2
             },
             {
                 "params": w2,
-                "lr": 1e-2
+                "lr": 3e-2
             },
             {
                 "params": w3,
-                "lr": 1e-2
+                "lr": 3e-2
             },
             {
                 "params": op_pose_obj_rq_ls,
-                "lr": 1e-5
+                "lr": 3e-5
             },
             {
                 "params": op_pose_obj_t_ls,
-                "lr": 0.01
+                "lr": 0.03
             },
         ],
         lr=0.001,
@@ -810,6 +867,7 @@ def run_optim_mano(
         ## penetration
         hand_normal = cal_hand_normal(vert, face)
         penetration, o2h_vec, h2o_vec = cal_h2o(vert, hand_normal, o_pcd.clone().detach())
+
         penetration = torch.relu(-penetration)
         pene_mask = penetration > 0
         penetration = penetration * pene_mask
@@ -935,9 +993,9 @@ def run_optim_mano(
             nearset_transl_hand = sm_transl[other_data_dt[n]["nearset_idx"]]  # (f, topk, 3)
             nearset_global_orient_hand = nearset_pose_hand[:, :, :3]
             nearset_joint_hand = nearset_pose_hand[:, :, 3:]
-            # if n == 0:
-            #     nearset_pose_hand = nearset_pose_hand.clone().detach()
-            #     nearset_transl_hand = nearset_transl_hand.clone().detach()
+            if n == 0:
+                nearset_pose_hand = nearset_pose_hand.clone().detach()
+                nearset_transl_hand = nearset_transl_hand.clone().detach()
             n_mano_global_orient_interp = average_rotvec_torch_batch(nearset_global_orient_hand, n_weight)
             n_mano_joint_interp = torch.einsum('fki,fk->fi', nearset_joint_hand, n_weight)
             n_mano_pose_interp = torch.cat([n_mano_global_orient_interp, n_mano_joint_interp], dim=-1)
@@ -953,9 +1011,9 @@ def run_optim_mano(
             # interp obj pose
             nearset_pose_obj_rv = sm_pose_obj_rv_ls[other_data_dt[n]["nearset_idx"]]  # (f, topk, 3)
             nearset_pose_obj_t = sm_pose_obj_t_ls[other_data_dt[n]["nearset_idx"]]  # (f, topk, 3)
-            # if n == 0:
-            #     nearset_pose_obj_rv = nearset_pose_obj_rv.clone().detach()
-            #     nearset_pose_obj_t = nearset_pose_obj_t.clone().detach()
+            if n == 0:
+                nearset_pose_obj_rv = nearset_pose_obj_rv.clone().detach()
+                nearset_pose_obj_t = nearset_pose_obj_t.clone().detach()
             n_pose_obj_rv_interp = average_rotvec_torch_batch(nearset_pose_obj_rv, n_weight)
             n_pose_obj_rm_interp = roma.rotvec_to_rotmat(n_pose_obj_rv_interp)
             # zj
@@ -1378,6 +1436,9 @@ def run(img_dir, obj_pcd, device):
         "pressure_ls": torch.from_numpy(pressure_data).float().to(device),
     }
 
+    gravity = load_gravity(img_dir)
+    gravity = torch.from_numpy(gravity).float().to(device)
+
     k4a_HO_pose_dt, other_HO_pose_dt = run_optim_mano(
         k4a_data_dt,
         other_data_dt,
@@ -1407,14 +1468,18 @@ def run(img_dir, obj_pcd, device):
             i_mano_betas = new_mano_betas[0].clone().detach().cpu().numpy()
             i_obj = new_obj.clone().detach().cpu().numpy()
 
+            i_gravity = torch.einsum("ij,j->i", rt[:3, :3], gravity)
+            i_gravity = i_gravity.clone().detach().cpu().numpy()
+
             save_dt = {
                 "mano_pose": i_mano_pose.tolist(),
                 "mano_global_orient": i_mano_global_orient.tolist(),
                 "mano_betas": i_mano_betas.tolist(),
                 "mano_transl": i_mano_transl.tolist(),
                 "obj_pose": i_obj.tolist(),
+                "gravity": i_gravity.tolist(),
             }
-            save_p = i_rgb_p.replace("rgb", "pose_HO_wo_rt").replace(".jpg", ".json")
+            save_p = i_rgb_p.replace("rgb", "pose_HO").replace(".jpg", ".json")
 
             # for k, v in save_dt.items():
             #     print(f"{k}: {np.array(v).shape}")
@@ -1445,12 +1510,16 @@ def run(img_dir, obj_pcd, device):
             i_mano_betas = new_mano_betas[0].clone().detach().cpu().numpy()
             i_obj = new_obj.clone().detach().cpu().numpy()
 
+            i_gravity = torch.einsum("ij,j->i", rt[:3, :3], gravity)
+            i_gravity = i_gravity.clone().detach().cpu().numpy()
+
             save_dt = {
                 "mano_pose": i_mano_pose.tolist(),
                 "mano_global_orient": i_mano_global_orient.tolist(),
                 "mano_betas": i_mano_betas.tolist(),
                 "mano_transl": i_mano_transl.tolist(),
                 "obj_pose": i_obj.tolist(),
+                "gravity": i_gravity.tolist(),
             }
             # print("exit here: rename the json file")
             # exit()

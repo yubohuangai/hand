@@ -168,11 +168,11 @@ if __name__ == "__main__":
         cam_E_ls.append(cam_Rt.get_n2m_Rt(0, i + 1))
     cam_E_ls = np.array(cam_E_ls)
 
-    # for k4a_rgb_dir, k4a_cam_K in zip(k4a_rgb_dir_ls, k4a_cam_K_ls):
-    #     pnp_solve_aruco_3D(k4a_rgb_dir, k4a_cam_K, aruco_pts_ori)
+    for k4a_rgb_dir, k4a_cam_K in zip(k4a_rgb_dir_ls, k4a_cam_K_ls):
+        pnp_solve_aruco_3D(k4a_rgb_dir, k4a_cam_K, aruco_pts_ori)
 
-    # for other_rgb_dir, other_cam_K in zip(other_rgb_dir_ls, other_cam_K_ls):
-    #     pnp_solve_aruco_3D(other_rgb_dir, other_cam_K, aruco_pts_ori)
+    for other_rgb_dir, other_cam_K in zip(other_rgb_dir_ls, other_cam_K_ls):
+        pnp_solve_aruco_3D(other_rgb_dir, other_cam_K, aruco_pts_ori)
 
     for fisheye_rgb_dir, fisheye_cam_K in zip(fisheye_rgb_dir_ls, fisheye_cam_K_ls):
         pnp_solve_aruco_3D(fisheye_rgb_dir, fisheye_cam_K, aruco_pts_ori)

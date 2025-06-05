@@ -195,14 +195,17 @@ if __name__ == "__main__":
     parser.add_argument(
         "--main_dir",
         type=str,
-        default="/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/5-1-0_Alex/Alex_grasp")
+        default="/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/1-0_subject_1/Akash")
+    parser.add_argument(
+        "--draw_detail",
+        action="store_true")
     args = parser.parse_args()
 
     cam_name = "k4a_000619514412"
     # main_dir = r"/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/5-1-0_Jun"
     main_dir = args.main_dir
     cam_data_dir = glob.glob(os.path.join(main_dir, f"{cam_name}/*.cropped_led_pulse.pkl"))[0]
-
+    
     for p in glob.glob(os.path.join(main_dir, f"pressure_1/*.txt")):
         if ".revised" in p:
             os.system(f"rm -rf {p}")
@@ -228,35 +231,43 @@ if __name__ == "__main__":
     pressure_time_ls = pressure_time_ls[index[0]:index[-1]]
     pressure_ls = pressure_ls[index[0]:index[-1]]
 
-    init_params = np.array([1, -1345])
+    # init_params = np.array([1, -192])
+    init_params = np.array([1, -192])
     rectify_params = sync_cam_pressure(rel_red_ls, pressure_time_ls, pressure_ls, init_params)
     print(rectify_params)
 
-    rectify_params = np.array([1, -1344.7])
+    # rectify_params = np.array([1, -1344.7])
     # pressure_time_ls = (pressure_time_ls - rectify_params[1]) / rectify_params[0]
     pressure_time_ls = pressure_time_ls * rectify_params[0] + rectify_params[1]
 
-    mid_point = (pressure_time_ls[0] + pressure_time_ls[-1]) / 2
-    first_perid_p = mid_point - pressure_time_ls[pressure_ls > 0]
-    first_perid_p = pressure_time_ls[pressure_ls > 0][first_perid_p > 0][-1]
-    first_perid_r = mid_point - rel_red_ls[:, 0]
-    first_perid_r = rel_red_ls[:, 0][first_perid_r > 0][-1]
-    first_perid = max(first_perid_p, first_perid_r)
+    if not args.draw_detail:
+        plt.figure(figsize=(100, 5))
+        plt.plot(pressure_time_ls, pressure_ls, label="pressure")
+        plt.plot(rel_red_ls[:, 0], rel_red_ls[:, 1] * 300 - 150, label="led")
+        plt.legend()
+        plt.savefig("tmp.jpg", dpi=600)
+    else:
+        mid_point = (pressure_time_ls[0] + pressure_time_ls[-1]) / 2
+        first_perid_p = mid_point - pressure_time_ls[pressure_ls > 0]
+        first_perid_p = pressure_time_ls[pressure_ls > 0][first_perid_p > 0][-1]
+        first_perid_r = mid_point - rel_red_ls[:, 0]
+        first_perid_r = rel_red_ls[:, 0][first_perid_r > 0][-1]
+        first_perid = max(first_perid_p, first_perid_r)
 
-    second_perid_p = pressure_time_ls[pressure_ls > 0] - mid_point
-    second_perid_p = pressure_time_ls[pressure_ls > 0][second_perid_p > 0][0]
-    second_perid_r = rel_red_ls[:, 0] - mid_point
+        second_perid_p = pressure_time_ls[pressure_ls > 0] - mid_point
+        second_perid_p = pressure_time_ls[pressure_ls > 0][second_perid_p > 0][0]
+        second_perid_r = rel_red_ls[:, 0] - mid_point
 
-    second_perid_r = rel_red_ls[:, 0][second_perid_r > 0][0]
-    second_perid = min(second_perid_p, second_perid_r)
+        second_perid_r = rel_red_ls[:, 0][second_perid_r > 0][0]
+        second_perid = min(second_perid_p, second_perid_r)
 
-    plt.figure(figsize=(60, 5))
-    bax = brokenaxes(xlims=((min(pressure_time_ls[0], rel_red_ls[0, 0]), first_perid),
-                            (second_perid, max(pressure_time_ls[-1], rel_red_ls[-1, 0]))))
-    bax.plot(pressure_time_ls, pressure_ls, label="pressure")
-    bax.plot(rel_red_ls[:, 0], rel_red_ls[:, 1] * 300 - 150, label="led")
-    plt.legend()
-    plt.savefig("tmp.jpg", dpi=600)
+        plt.figure(figsize=(60, 5))
+        bax = brokenaxes(xlims=((min(pressure_time_ls[0], rel_red_ls[0, 0]), first_perid),
+                                (second_perid, max(pressure_time_ls[-1], rel_red_ls[-1, 0]))))
+        bax.plot(pressure_time_ls, pressure_ls, label="pressure")
+        bax.plot(rel_red_ls[:, 0], rel_red_ls[:, 1] * 300 - 150, label="led")
+        plt.legend()
+        plt.savefig("tmp.jpg", dpi=600)
 
     rectify_time(main_dir, rectify_params)
 

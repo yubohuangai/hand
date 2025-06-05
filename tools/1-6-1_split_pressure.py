@@ -34,7 +34,7 @@ def split_pressure(sync_pressure_path, split_dt, main_timestamp):
 if __name__ == "__main__":
     # ext = '.depth_aligned.sync.undistort'
     ext = 'pressure.improved.cat.scaled.revised.denoise.reorder'
-    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/5-1-0_Alex/Alex_grasp"
+    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/1-0_subject_1/Akash"
     main_camera = "k4a_000050215012"
     sync_pressure = os.path.join(main_dir, "pressure", ext)
 
@@ -42,18 +42,18 @@ if __name__ == "__main__":
         raise ValueError(f'No sync pressure found in {main_dir}')
 
     split_dt = {
-        'split_0_cylinder_1': [3741, 5696],
-        'split_1_cylinder_3': [6448, 8418],
-        'split_2_cylinder_4': [8759, 10901],
-        'split_3_mustard': [11227, 14500],
-        'split_4_tenderflake': [14926, 16929],
-        'split_5_shampool': [17452, 19730],
-        'split_7_juice': [20834, 22587],
-        "split_8_tablesalt": [23011, 25016],
-        "split_9_cheezit": [25430, 27543],
-        "split_10_hungryjack": [28944, 30784],
-        "split_11_drill": [31160, 33100],
-        "split_12_tide": [33797, 35405],
+        'split_0_cylinder_1': [5328, 6454],
+        'split_1_cylinder_3': [6674, 7958],
+        'split_2_cylinder_4': [8210, 9403],
+        'split_3_juice': [13446, 14815],
+        'split_4_tenderflake': [15072, 16294],
+        'split_5_mustard': [18156, 19464],
+        'split_6_shampool': [20632, 21929],
+        "split_7_tablesalt": [25445, 27069],
+        "split_8_cheezit": [27728, 28858],
+        "split_9_drill": [29291, 30623],
+        "split_10_hungryjack": [31096, 32102],
+        "split_11_tide": [32427, 33641],
     }
     for k, v in split_dt.items():  ##########
         split_dt[k] = [v[0], v[1]]

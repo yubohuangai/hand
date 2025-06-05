@@ -1,5 +1,4 @@
-main_dir="/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/5-1-0_Alex/Alex_grasp"
-# main_dir='/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/5-1-0_Alex/Calib0413_alex'
+main_dir="/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/1-0_subject_1/Akash"
 time_delay_ls="[0,2,2,2,2,2]"
 # time_delay_ls='[0,3,3,3,3,2]'
 
@@ -11,7 +10,7 @@ time_delay_ls="[0,2,2,2,2,2]"
 # echo "1-0-2_mp4_to_jpg_timestamp.py"
 # python 1-0-2_mp4_to_jpg_timestamp.py --main_dir $main_dir 
 
-# # --------------------------------------------------------------------
+# --------------------------------------------------------------------
 
 echo "--------------------------------"
 echo "1-2-0_sync_k4a.py"

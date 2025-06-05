@@ -104,7 +104,7 @@ if __name__ == "__main__":
     parser.add_argument(
         "--main_dir",
         type=str,
-        default="/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/5-1-0_Alex/Alex_grasp")
+        default="/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/1-0_subject_1/Akash")
     args = parser.parse_args()
 
     ext = ".rgb.sync.undistort"
@@ -118,8 +118,8 @@ if __name__ == "__main__":
     os.makedirs(save_dir, exist_ok=True)
 
     frame_period_ls = [
-        (2696, 3004),
-        (38334, 38761),
+        (3562, 3926),
+        (36364, 36692),
     ]
 
     camera_id = os.path.split(cam_name)[-1].split("_")[-1]

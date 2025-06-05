@@ -128,6 +128,7 @@ def load_pose_data(camera_dir):
     mano_betas_ls = []
     mano_transl_ls = []
     mano_global_orient_ls = []
+    gravity_ls = []
     for rgb_name in rgb_name_ls:
         # pose_obj_name = rgb_name.replace(".jpg", ".txt")
         # pose_obj_path = os.path.join(pose_obj_dir, pose_obj_name)
@@ -140,7 +141,7 @@ def load_pose_data(camera_dir):
         # pose_hand_joint_name = rgb_name.replace(".jpg", ".json")
         # pose_hand_joint_path = os.path.join(pose_hand_joint_dir, pose_hand_joint_name)
         # pose_hand_joint_path = rgb_name.replace("rgb", "pose_hand_joint").replace(".jpg", ".json")
-        pose_joint_path = rgb_name.replace("rgb", "pose_HO_wo_rt").replace(".jpg", ".json")
+        pose_joint_path = rgb_name.replace("rgb", "pose_HO").replace(".jpg", ".json")
         if os.path.exists(pose_joint_path):
             js_dt = json.load(open(pose_joint_path))
             mano_pose_ls.append(js_dt["mano_pose"])
@@ -148,25 +149,27 @@ def load_pose_data(camera_dir):
             mano_transl_ls.append(js_dt["mano_transl"])
             mano_global_orient_ls.append(js_dt["mano_global_orient"])
             pose_obj_ls.append(js_dt["obj_pose"])
+            gravity_ls.append(js_dt["gravity"])
         else:
             mano_pose_ls.append(np.zeros(45))
             mano_betas_ls.append(np.zeros(10))
             mano_transl_ls.append(np.zeros(3))
             mano_global_orient_ls.append(np.zeros(3))
             pose_obj_ls.append(np.eye(4))
-
+            gravity_ls.append(np.zeros(3))
     pose_obj_ls = np.array(pose_obj_ls)
     mano_pose_ls = np.array(mano_pose_ls)
     mano_betas_ls = np.array(mano_betas_ls)
     mano_transl_ls = np.array(mano_transl_ls)
     mano_global_orient_ls = np.array(mano_global_orient_ls)
-
+    gravity_ls = np.array(gravity_ls)
     dt = {
         "pose_obj_ls": pose_obj_ls,
         "mano_pose_ls": mano_pose_ls,
         "mano_betas_ls": mano_betas_ls,
         "mano_transl_ls": mano_transl_ls,
         "mano_global_orient_ls": mano_global_orient_ls,
+        "gravity_ls": gravity_ls,
     }
 
     return dt
@@ -231,6 +234,7 @@ def run(split_dir, base_camera="k4a_000050215012"):
 
     # tranf anno
     base_timestamp = torch.from_numpy(camera_data_dt[base_camera]["timestamp_ls"]).float()
+    base_gravity = torch.from_numpy(camera_data_dt[base_camera]["gravity_ls"]).float()
     base_obj_pose = torch.from_numpy(camera_data_dt[base_camera]["pose_obj_ls"]).float()
     base_obj_rotvec = roma.rotmat_to_rotvec(base_obj_pose[:, :3, :3])
     base_obj_transl = base_obj_pose[:, :3, 3]
@@ -379,6 +383,7 @@ def run(split_dir, base_camera="k4a_000050215012"):
 
             # c_obj_rotvec_inter = base_obj_rotvec[c_nearset_idx[:, 0]] * c_weight[:, None] + base_obj_rotvec[c_nearset_idx[:, 1]] * (1 - c_weight[:, None])
             # c_obj_transl_inter = base_obj_transl[c_nearset_idx[:, 0]] * c_weight[:, None] + base_obj_transl[c_nearset_idx[:, 1]] * (1 - c_weight[:, None])
+            c_gravity_inter = base_gravity[c_nn_idx]
             c_obj_rotvec_inter = base_obj_rotvec[c_nn_idx]
             c_obj_rotvec_inter = avg_data_n_times(c_obj_rotvec_inter, n=1, is_rot=True)
             c_obj_transl_inter = base_obj_transl[c_nn_idx]
@@ -389,6 +394,10 @@ def run(split_dir, base_camera="k4a_000050215012"):
             fill_tensor[:, :, 3] = 1
             c_obj_pose_inter = torch.cat([c_obj_pose_inter, fill_tensor], dim=-2)
             c_obj_pose = torch.einsum("fij,fjk->fik", c_cam_extrinsic_ls, c_obj_pose_inter)
+
+            c_gravity_inter = torch.einsum("fij,fj->fi", c_cam_extrinsic_ls[:, :3, :3], c_gravity_inter)
+            c_gravity_inter = avg_data_n_times(c_gravity_inter, n=1, is_rot=False)
+            c_gravity_inter = c_gravity_inter / torch.norm(c_gravity_inter, dim=-1, keepdim=True)
 
             c_mano_global_orient = torch.einsum("fij,fjk->fik", c_cam_extrinsic_ls[:, :3, :3], c_mano_global_orient_inter_mat)
             c_mano_global_orient = roma.rotmat_to_rotvec(c_mano_global_orient)
@@ -417,6 +426,7 @@ def run(split_dir, base_camera="k4a_000050215012"):
                     "mano_transl": c_mano_transl[i].numpy().tolist(),
                     "mano_betas": mano_betas[i].numpy().tolist(),
                     "mano_global_orient": c_mano_coeffs[i][:3].numpy().tolist(),
+                    "gravity": c_gravity_inter[i].numpy().tolist(),
                 }
 
                 save_path = rgb_path.replace("rgb", "pose_HO").replace(".jpg", ".json")

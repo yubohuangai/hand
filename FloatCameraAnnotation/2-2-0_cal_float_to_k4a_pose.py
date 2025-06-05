@@ -96,7 +96,6 @@ if __name__ == "__main__":
 
     desk2k4a0_rt = cal_desk2k4a_rt(d2c_p_ls, np.array([k4a_cam_transf.get_n2m_Rt(i, 0) for i in range(6)]))
     cal_other_to_k4a_rt(d2c_p_ls, desk2k4a0_rt)
-    exit()
 
     d2c_p_ls = natsort.natsorted(glob.glob(os.path.join(main_dir, '1-0_split', f"*/*/{ext}/*.txt")))
     if len(d2c_p_ls) == 0:
