@@ -38,7 +38,7 @@ def run_cmd(device_id, cmd):
 
 
 if __name__ == "__main__":
-    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/5-1-0_Alex/Alex_grasp"
+    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/1-0_subject_1/Akash"
     device_ls = [2]
 
     split_dir_ls = natsort.natsorted(glob.glob(os.path.join(main_dir, "1-0_split", "*")))

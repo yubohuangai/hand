@@ -38,8 +38,8 @@ def run_cmd(device_id, cmd):
 
 
 if __name__ == "__main__":
-    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/5-1-0_Alex/Alex_grasp"
-    device_ls = [0, 1, 2]
+    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/1-0_subject_1/Akash"
+    device_ls = [1]
 
     mano_beta_p = os.path.join(main_dir, "2-1_global_data", "mano_betas.txt")
     cmd = f"python 2-0-1_avg_mano_beta.py --main_dir {main_dir}"
@@ -54,7 +54,10 @@ if __name__ == "__main__":
         split_name = os.path.basename(split_dir)
         cmd = f"python 2-0-0_optim_mano.py --split_dir {split_dir}"
         cmd_ls.append(cmd)
-        print(cmd)
-        exit()
 
+    # _cmd_ls = []
+    # for cmd in cmd_ls:
+    #     if "split_10" in cmd or "split_11" in cmd:
+    #         _cmd_ls.append(cmd)
+    # cmd_ls = _cmd_ls
     parallel_run(cmd_ls, device_ls)

@@ -130,7 +130,6 @@ def main(cam_dir, obj_path):
     all_rgb_p_ls = natsort.natsorted(glob.glob(os.path.join(cam_dir, "rgb", "*.jpg")))
     annotation_p_ls = natsort.natsorted(glob.glob(os.path.join(cam_dir, "annotation", "*.json")))
 
-
     rgb_p_ls = []
     obj_pose_ls = []
     mano_global_orient_ls = []
@@ -244,7 +243,7 @@ def main(cam_dir, obj_path):
 if __name__ == "__main__":
     import argparse
     parser = argparse.ArgumentParser()
-    parser.add_argument("--cam_dir", type=str, default="")
+    parser.add_argument("--cam_dir", type=str, default="/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/1-0_subject_1/Akash/subject_01/tablesalt/realsense_817412070379")
     args = parser.parse_args()
 
     cam_dir = args.cam_dir

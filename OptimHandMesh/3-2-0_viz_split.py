@@ -103,7 +103,7 @@ def load_camera_data(camera_path):
             timestamp_ls[i] += time_offset
             pose_HO_p = rgb_p.replace("rgb", "pose_HO").replace(".jpg", ".json")
         else:
-            pose_HO_p = rgb_p.replace("rgb", "pose_HO_wo_rt").replace(".jpg", ".json")
+            pose_HO_p = rgb_p.replace("rgb", "pose_HO").replace(".jpg", ".json")
 
         if os.path.exists(pose_HO_p):
             pose_HO = json.load(open(pose_HO_p, "r"))
@@ -124,6 +124,7 @@ def load_camera_data(camera_path):
     mano_transl_ls = np.array(mano_transl_ls)
     mano_betas_ls = np.array(mano_betas_ls)
     mano_global_orient_ls = np.array(mano_global_orient_ls)
+
 
     return {
         "rgb_p_ls": rgb_p_ls,

@@ -112,10 +112,13 @@ def load_camera_data(camera_dir):
         cam_extr_p = rgb_p_ls[i].replace('rgb', 'cam_extrinsic').replace('.jpg', '.txt')
 
         if 'k4a' not in camera_dir: # after object pose optimization
-            cam_extr_p = rgb_p_ls[i].replace('rgb', 'cam_extrinsic_2').replace('.jpg', '.txt')
             time_offset_p = rgb_p_ls[i].replace('rgb', 'time_offset_2').replace('.jpg', '.txt')
-            time_offset = np.loadtxt(time_offset_p)
-            time_offset_ls.append(time_offset)
+            if os.path.exists(time_offset_p):
+                cam_extr_p = rgb_p_ls[i].replace('rgb', 'cam_extrinsic_2').replace('.jpg', '.txt')
+                time_offset = np.loadtxt(time_offset_p)
+                time_offset_ls.append(time_offset)
+            else:
+                time_offset_ls.append(0)
 
         if os.path.exists(mmpose_p) and os.path.exists(wilor_p) and os.path.exists(cam_extr_p):
             mmpose_data = json.load(open(mmpose_p))
@@ -136,6 +139,8 @@ def load_camera_data(camera_dir):
             wilor_kpt2d_ls.append(wilor_kpt2d)
 
             cam_extr = np.loadtxt(cam_extr_p)
+            if np.isnan(cam_extr).sum() > 0:
+                cam_extr = np.eye(4)
             cam_extr_ls.append(cam_extr)
 
         else:
@@ -452,7 +457,11 @@ def run_optim_mano(
         j_proj_other_ls = []
         for n in other_data_dt:
             # n_j_inter = j[other_data_dt[n]["nearset_idx"][:, 0]] * other_data_dt[n]["j_weight"][:, None, None] + j[other_data_dt[n]["nearset_idx"][:, 1]] * (1 - other_data_dt[n]["j_weight"][:, None, None])
-            n_j_inter = j[other_data_dt[n]["nearset_idx"][:, 0]] * weight_[n][:, None, None] + j[other_data_dt[n]["nearset_idx"][:, 1]] * (1 - weight_[n][:, None, None])
+            if n == 0:
+                j_ = j.clone().detach()
+            else:
+                j_ = j
+            n_j_inter = j_[other_data_dt[n]["nearset_idx"][:, 0]] * weight_[n][:, None, None] + j_[other_data_dt[n]["nearset_idx"][:, 1]] * (1 - weight_[n][:, None, None])
             n_j_cam_other = torch.einsum('fij,fnj->fni', other_data_dt[n]["cam_E"][:, :3, :3], n_j_inter) + other_data_dt[n]["cam_E"][:, :3, 3][:, None]
             
             n_j_proj_other = torch.einsum('ij,fnj->fni', other_data_dt[n]["cam_K"], n_j_cam_other)
@@ -481,6 +490,17 @@ def run_optim_mano(
 
         optimizer.zero_grad()
         loss.backward()
+        # clip grad and nan grad to 0
+        for group in optimizer.param_groups:
+            for param in group['params']:
+                if param.grad is not None:
+                    param.grad = torch.nan_to_num(param.grad, nan=0.0, posinf=0.0, neginf=0.0)
+
+        # Gradient clipping (global norm)
+        torch.nn.utils.clip_grad_norm_(
+            [param for group in optimizer.param_groups for param in group['params'] if param.grad is not None],
+            max_norm=1
+        )
         optimizer.step()
 
         if i % log_iter_num == 0:

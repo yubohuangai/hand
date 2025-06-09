@@ -376,12 +376,10 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--split_dir", type=str, required=True)
     parser.add_argument("--keep_time_ls", type=str, required=True)
-    parser.add_argument("--remove_time_dt", type=str, required=True)
     parser.add_argument("--dst_dir", type=str, required=True)
     args = parser.parse_args()
 
     keep_time_ls = eval(args.keep_time_ls)
-    remove_time_dt = eval(args.remove_time_dt)
 
     cam_keep_time_ls = {
         "fisheye_INSTA360": [],
@@ -396,12 +394,10 @@ if __name__ == "__main__":
         "smartphone_REDMI40S": [],
     }
     for k, v in cam_keep_time_ls.items():
-        cam_keep_time_ls[k] = keep_time_ls
-        if k in remove_time_dt:
-            if len(remove_time_dt[k]) == 0:
-                continue
-            k_keep_time = subtract_intervals(keep_time_ls, remove_time_dt[k])
-            cam_keep_time_ls[k] = k_keep_time
+        if 'k4a' in k:
+            cam_keep_time_ls[k] = keep_time_ls["k4a"]
+        else:
+            cam_keep_time_ls[k] = keep_time_ls[k]
 
     for k, v in cam_keep_time_ls.items():
         print(k, v)

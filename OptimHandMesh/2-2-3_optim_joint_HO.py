@@ -257,6 +257,8 @@ def load_camera_data(camera_dir):
             wilor_kpt2d_ls.append(wilor_kpt2d)
 
             cam_extr = np.loadtxt(cam_extr_p)
+            if np.isnan(cam_extr).sum() > 0:
+                cam_extr = np.eye(4)
             cam_extr_ls.append(cam_extr)
 
         else:
@@ -276,7 +278,9 @@ def load_camera_data(camera_dir):
 
         if "k4a_000050215012" in rgb_p_ls[i]:
             mano_p = rgb_p_ls[i].replace('rgb', 'pose_hand').replace('.jpg', '.json')
-            obj_p = rgb_p_ls[i].replace('rgb', 'pose_obj').replace('.jpg', '.txt')
+            obj_p = rgb_p_ls[i].replace('rgb', 'obj_pose_2').replace('.jpg', '.txt')
+            # "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/1-0_subject_1/Akash/1-0_split/split_0_cylinder_1/k4a_000050215012/obj_pose_2"
+            # "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/1-0_subject_1/Akash/1-0_split/split_0_cylinder_1/k4a_000050215012/pose_obj_2/005329.txt"
 
             if os.path.exists(mano_p) and os.path.exists(obj_p):
                 mano_data = json.load(open(mano_p))
@@ -1170,6 +1174,17 @@ def run_optim_mano(
 
         optimizer.zero_grad()
         loss.backward()
+        # clip grad and nan grad to 0
+        for group in optimizer.param_groups:
+            for param in group['params']:
+                if param.grad is not None:
+                    param.grad = torch.nan_to_num(param.grad, nan=0.0, posinf=0.0, neginf=0.0)
+
+        # Gradient clipping (global norm)
+        torch.nn.utils.clip_grad_norm_(
+            [param for group in optimizer.param_groups for param in group['params'] if param.grad is not None],
+            max_norm=10
+        )
         optimizer.step()
 
         # break

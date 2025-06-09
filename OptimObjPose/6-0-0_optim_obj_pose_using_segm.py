@@ -58,7 +58,7 @@ def load_camera_data(camera_dir):
     mask_uv_ls = []
     cam_extr_ls = []
     confidence_ls = []
-    for i in tqdm.trange(len(rgb_p_ls)):
+    for i in range(len(rgb_p_ls)):
         mask_p = rgb_p_ls[i].replace('rgb', 'mask_obj2').replace('jpg', 'png')
         cam_extr_p = rgb_p_ls[i].replace('rgb', 'cam_extrinsic').replace('jpg', 'txt')
         if os.path.exists(mask_p) and os.path.exists(cam_extr_p):
@@ -71,10 +71,10 @@ def load_camera_data(camera_dir):
             mask_uv_ls.append(np.zeros((2048, 2), dtype=np.int32))
             confidence_ls.append(0)
             cam_extr_ls.append(np.eye(4))
-            print("*"*100)
-            print(f"mask or cam_extr not found: {mask_p} or {cam_extr_p}")
+            # print("*"*100)
+            # print(f"mask or cam_extr not found: {mask_p} or {cam_extr_p}")
 
-        if i == 20000:
+        if i == 40000:
             break
 
     mask_uv_ls = np.array(mask_uv_ls)
@@ -88,7 +88,10 @@ def load_camera_data(camera_dir):
 
 def avg_data_n_times(x, n=2, is_rot=False):
     for _ in range(n):
-        x = avg_data_1_time(x, window_size=3, is_rot=is_rot)
+        try:
+            x = avg_data_1_time(x, window_size=3, is_rot=is_rot)
+        except:
+            x = x
     return x
 
 def avg_data_1_time(x, window_size=3, is_rot=False):
@@ -227,6 +230,17 @@ def optim_step_1(
         loss = torch.mean(mask2proj_error) + loss_op_trans * 1e-4
         optimizer.zero_grad()
         loss.backward()
+        # clip grad and nan grad to 0
+        for group in optimizer.param_groups:
+            for param in group['params']:
+                if param.grad is not None:
+                    param.grad = torch.nan_to_num(param.grad, nan=0.0, posinf=0.0, neginf=0.0)
+
+        # Gradient clipping (global norm)
+        torch.nn.utils.clip_grad_norm_(
+            [param for group in optimizer.param_groups for param in group['params'] if param.grad is not None],
+            max_norm=10
+        )
         optimizer.step()
 
         if i == 0:
@@ -382,12 +396,18 @@ def optim_step_2(
             j_time_offset_each = (torch.nn.functional.sigmoid(op_time_offset_each[j]) - 0.5) * 2 * 0.01
             j_other_ts = other_ts_ls[j] + j_time_offset_base + j_time_offset_each
             nn_idx, nn_dist = get_nearset_n_timestamp(base_timestamp, j_other_ts, n=5)
+            nn_dist = torch.nan_to_num(nn_dist, 0)
             normal_distrib = torch.distributions.Normal(torch.zeros_like(nn_dist), 0.01)
             time_weight = normal_distrib.log_prob(nn_dist).exp()
             time_weight = time_weight / (time_weight.sum(dim=-1, keepdim=True) + 1e-8)
 
-            j_interp_op_rv = sm_op_rv[nn_idx]
-            j_interp_op_t = sm_op_t[nn_idx]
+            if j == 1:
+                j_interp_op_rv = sm_op_rv[nn_idx].clone().detach()
+                j_interp_op_t = sm_op_t[nn_idx].clone().detach()
+            else:
+                j_interp_op_rv = sm_op_rv[nn_idx]
+                j_interp_op_t = sm_op_t[nn_idx]
+
             j_interp_op_rv = average_rotvec_torch_batch(j_interp_op_rv, time_weight)
             j_interp_op_rv = roma.rotvec_to_rotmat(j_interp_op_rv)
             j_interp_op_t = torch.einsum('fki,fk->fi', j_interp_op_t, time_weight)
@@ -395,6 +415,9 @@ def optim_step_2(
             padding_tensor = torch.tensor([0, 0, 0, 1], device=j_interp_op_rt.device)[None, None, :].repeat(j_interp_op_rt.shape[0], 1, 1)
             j_interp_op_rt = torch.cat([j_interp_op_rt, padding_tensor], dim=-2)
             interp_op_rt_ls.append(j_interp_op_rt)
+
+            j_time_offset_base = torch.nan_to_num(j_time_offset_base, 0)
+            j_time_offset_each = torch.nan_to_num(j_time_offset_each, 0)
         
             time_offset_base_ls.append(j_time_offset_base)
             time_offset_each_ls.append(j_time_offset_each)
@@ -426,6 +449,7 @@ def optim_step_2(
         mask2proj_dist = torch.norm(mask2proj_diff, dim=-1) # (C, M)
         dist_weight = get_weight_from_dist(mask2proj_dist, dist_thresh=(5, 10))
         mask2proj_error = mask2proj_dist * k4a_confidence_ls[:, :, None] * dist_weight
+        mask2proj_error = torch.nan_to_num(mask2proj_error, nan=0)
         loss_k4a_proj = torch.mean(mask2proj_error)
         # endregion [project to k4a camera]
 
@@ -447,11 +471,13 @@ def optim_step_2(
             j_mask2proj_idx = nearest_neighbor_pth(other_mask_uv_ls[j], j_obj_proj_uv)
             idx_tensor = torch.arange(j_obj_proj_uv.shape[0])[:, None].repeat(1, j_obj_proj_uv.shape[1])
             j_mask2proj_obj_pcd = j_obj_proj_uv[idx_tensor, j_mask2proj_idx]
+
             j_mask2proj_diff = other_mask_uv_ls[j] - j_mask2proj_obj_pcd
             j_mask2proj_dist = torch.norm(j_mask2proj_diff, dim=-1)
             j_dist_weight = get_weight_from_dist(j_mask2proj_dist, dist_thresh=(5, 10))
             j_mask2proj_error = j_mask2proj_dist * other_confidence_ls[j][:, None] * j_dist_weight
             loss_other_proj = torch.mean(j_mask2proj_error)
+            loss_other_proj = torch.nan_to_num(loss_other_proj, nan=0)
             loss_other += loss_other_proj
         # endregion [project to other cam]
 
@@ -463,14 +489,30 @@ def optim_step_2(
             "time_each": loss_time_offset_each,
         }
 
-
         loss =  loss_k4a_proj * 6 + \
                 loss_other * 1 + \
                 loss_time_offset_base * 0.001 + \
                 loss_time_offset_each * 0.001
 
+        if torch.isnan(loss):
+            print('*'*100)
+            print("detect nan loss")
+            break
+
         optimizer.zero_grad()
         loss.backward()
+        # clip grad and nan grad to 0
+        for group in optimizer.param_groups:
+            for param in group['params']:
+                if param.grad is not None:
+                    param.grad = torch.nan_to_num(param.grad, nan=0.0, posinf=0.0, neginf=0.0)
+
+        # Gradient clipping (global norm)
+        torch.nn.utils.clip_grad_norm_(
+            [param for group in optimizer.param_groups for param in group['params'] if param.grad is not None],
+            max_norm=1.0
+        )
+
         optimizer.step()
         # endregion [loss]
 
@@ -524,7 +566,7 @@ def optim_step_2(
         # endregion [viz]
 
         # region [log]
-        if iter_i % 10 == 0 or iter_i == iter_num - 1:
+        if iter_i == 10 or iter_i % 100 == 0 or iter_i == iter_num - 1:
             info = f"iter: {iter_i} loss: {loss.item():.4f}"
             for k, v in loss_dt.items():
                 info += f" {k}: {v.item():.4f}"
@@ -723,6 +765,7 @@ def run(img_dir, obj_pcd, init_pose, device):
             np.savetxt(obj_pose_p, i_op_pose.detach().cpu().numpy())
             
     run_step1()
+    print("step 1 done")
     # endregion [step 1]
 
 
@@ -734,7 +777,10 @@ def run(img_dir, obj_pcd, init_pose, device):
             offset_ls = []
             for rgb_p in rgb_p_ls:
                 offset_p = rgb_p.replace("rgb", "obj_spatial_offset_1").replace(".jpg", ".txt")
-                offset = np.loadtxt(offset_p)
+                if os.path.exists(offset_p):
+                    offset = np.loadtxt(offset_p)
+                else:
+                    offset = np.zeros(3)
                 offset_ls.append(offset)
             offset_ls = np.stack(offset_ls, axis=0)
             offset_ls = torch.from_numpy(offset_ls).float().to(device)
@@ -745,7 +791,10 @@ def run(img_dir, obj_pcd, init_pose, device):
         step1_pose = []
         for rgb_p in rgb_p_ls:
             obj_pose_p = rgb_p.replace("rgb", "obj_pose_1").replace(".jpg", ".txt")
-            obj_pose = np.loadtxt(obj_pose_p)
+            if os.path.exists(obj_pose_p):
+                obj_pose = np.loadtxt(obj_pose_p)
+            else:
+                obj_pose = np.eye(4)
             step1_pose.append(obj_pose)
         step1_pose = np.stack(step1_pose, axis=0)
         step1_pose = torch.from_numpy(step1_pose).float().to(device)
@@ -787,7 +836,6 @@ def run(img_dir, obj_pcd, init_pose, device):
             other_rgb_p_ls.append(v['rgb_p_ls'])
             other_ts_ls.append(v['timestamp_ls'] - base_timestamp)
             other_offset_ls.append(v['offset_ls'])
-            
             # sm_op_rt, sm_other_cam_E_ls, time_offset
         step2_pose, cam_extrinsic2, other_time_offset = optim_step_2(
             obj_pcd.clone().detach(),
@@ -820,12 +868,19 @@ def run(img_dir, obj_pcd, init_pose, device):
                 rgb_p = other_rgb_p_ls[j][k]
                 cam_extrinsic_p = rgb_p.replace("rgb", "cam_extrinsic_2").replace(".jpg", ".txt")
                 os.makedirs(os.path.dirname(cam_extrinsic_p), exist_ok=True)
-                np.savetxt(cam_extrinsic_p, cam_extrinsic2[j][k].detach().cpu().numpy())
+                extr = cam_extrinsic2[j][k].detach().cpu().numpy()
+                if np.isnan(extr).sum() > 0:
+                    extr = np.eye(4)
+                np.savetxt(cam_extrinsic_p, extr)
 
                 time_offset_p = rgb_p.replace("rgb", "time_offset_2").replace(".jpg", ".txt")
                 os.makedirs(os.path.dirname(time_offset_p), exist_ok=True)
-                np.savetxt(time_offset_p, other_time_offset[j][k].detach().cpu().numpy()[None])
+                to = other_time_offset[j][k].detach().cpu().numpy()[None]
+                if np.isnan(to).sum() > 0:
+                    to = 0
+                np.savetxt(time_offset_p, to)
     run_step2()
+    print("step 2 done")
     # endregion [step 2]
     
 

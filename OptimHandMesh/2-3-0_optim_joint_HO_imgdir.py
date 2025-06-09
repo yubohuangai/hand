@@ -40,7 +40,7 @@ def run_cmd(device_id, cmd):
 
 
 if __name__ == "__main__":
-    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/5-1-0_Alex/Alex_grasp"
+    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/1-0_subject_1/Akash"
     # mano_betas_path = os.path.join(main_dir, "2-1_global_data", "mano_betas.txt")
     # mano_betas_path = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/0-2_optimized_hand_shape/Jun.txt"
 
@@ -65,5 +65,11 @@ if __name__ == "__main__":
             obj_name)
         cmd = f"python 2-2-3_optim_joint_HO.py --img_dir {split_dir}"
         cmd_ls.append(cmd)
+    
+    _cmd_ls = []
+    for cmd in cmd_ls:
+        if "split_11" in cmd:
+            _cmd_ls.append(cmd)
+    cmd_ls = _cmd_ls
 
     parallel_run(cmd_ls, device_ls)
