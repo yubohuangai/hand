@@ -99,16 +99,15 @@ def sync_pressure(
     return t_ls, p_ls
 
 if __name__ == "__main__":
-    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/1-0_subject_1/Akash"
-    sync_line1 = [319, 359, -1]
-    sync_line2 = [639, -1, 738]
+    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/1-1_subject_3/Arden/Arden"
+    sync_line1 = [248, 278, -1]
+    sync_line2 = [586, -1, 699]
     # sync_line1 = [319, -1, 736]
     # sync_line2 = [637, 359, -1]
 
     pressure_dir = os.path.join(main_dir, "pressure")
 
     pressure_path_ls = natsorted(glob.glob(os.path.join(pressure_dir, "*.improved")))
-
     pressure_1 = np.loadtxt(pressure_path_ls[0])
     pressure_1_time_ls = pressure_1[:, 0]
     pressure_1_data = pressure_1[:, 1:]

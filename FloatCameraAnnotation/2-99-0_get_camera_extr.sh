@@ -1,5 +1,5 @@
-main_dir="/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/1-0_subject_1/Akash"
-k4a_extrinsic_dir="/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/1-0_subject_1/Akash_calib/0-0_tmp"
+main_dir="/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/1-1_subject_3/Arden/Arden"
+k4a_extrinsic_dir="/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/1-1_subject_3/Arden/Arden/0-0_tmp"
 
 python 2-0-0_detect_aruco_2D.py --main_dir $main_dir 
 python 2-1-0_pnp_aruco_3D.py --main_dir $main_dir --k4a_extrinsic_dir $k4a_extrinsic_dir

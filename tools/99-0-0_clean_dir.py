@@ -21,6 +21,6 @@ def clean_dir(main_dir):
                         os.system(f"rm -rf {subsub_dir}")
 
 if __name__ == "__main__":
-    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/4-0_Jun"
+    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/1-1_subject_3/Arden/Arden"
     clean_dir(main_dir)
 

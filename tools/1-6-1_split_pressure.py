@@ -34,7 +34,7 @@ def split_pressure(sync_pressure_path, split_dt, main_timestamp):
 if __name__ == "__main__":
     # ext = '.depth_aligned.sync.undistort'
     ext = 'pressure.improved.cat.scaled.revised.denoise.reorder'
-    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/1-0_subject_1/Akash"
+    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/1-1_subject_3/Arden/Arden"
     main_camera = "k4a_000050215012"
     sync_pressure = os.path.join(main_dir, "pressure", ext)
 

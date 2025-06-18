@@ -101,6 +101,7 @@ def sync_cam_pressure(rel_red_ls, pressure_time_ls, pressure_ls, init_params):
     _pressure_change_time_ls = pressure_change_time_ls * init_params[0] + init_params[1]
 
     _, rectify_params = ICP_align(_pressure_change_time_ls, led_change_time_ls, mode="b")
+    # _, rectify_params = ICP_align(_pressure_change_time_ls, led_change_time_ls, mode="ax+b")
 
     rectify_params[0] = rectify_params[0] * init_params[0]
     rectify_params[1] = rectify_params[1] * init_params[0] + init_params[1]
@@ -195,7 +196,7 @@ if __name__ == "__main__":
     parser.add_argument(
         "--main_dir",
         type=str,
-        default="/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/1-0_subject_1/Akash")
+        default="/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/1-1_subject_3/Arden/Arden")
     parser.add_argument(
         "--draw_detail",
         action="store_true")
@@ -231,12 +232,12 @@ if __name__ == "__main__":
     pressure_time_ls = pressure_time_ls[index[0]:index[-1]]
     pressure_ls = pressure_ls[index[0]:index[-1]]
 
-    # init_params = np.array([1, -192])
-    init_params = np.array([1, -192])
+    # init_params = np.array([0.994, -916])
+    init_params = np.array([1, -917])
     rectify_params = sync_cam_pressure(rel_red_ls, pressure_time_ls, pressure_ls, init_params)
     print(rectify_params)
 
-    # rectify_params = np.array([1, -1344.7])
+    rectify_params = np.array([1.0, -921.3574581920418])
     # pressure_time_ls = (pressure_time_ls - rectify_params[1]) / rectify_params[0]
     pressure_time_ls = pressure_time_ls * rectify_params[0] + rectify_params[1]
 

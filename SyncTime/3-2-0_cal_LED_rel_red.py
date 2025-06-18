@@ -78,7 +78,7 @@ if __name__ == "__main__":
     parser.add_argument(
         "--main_dir",
         type=str,
-        default="/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/1-0_subject_1/Akash")
+        default="/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/1-1_subject_3/Arden/Arden")
     args = parser.parse_args()
 
     cam_name = "k4a_000619514412"
