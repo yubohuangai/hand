@@ -49,6 +49,41 @@ def cal_desk2k4a_rt(d2c_p_ls, k4a_extrinsic):
         k4a_rt_ls.append(rt_avg)
 
     k4a_rt_ls = np.stack(k4a_rt_ls, axis=0)
+    # # tmp
+    # k4a_rt_inv = [np.linalg.inv(x) for x in k4a_rt_ls[1:]]
+    # k4a_rt_inv = np.stack(k4a_rt_inv, axis=0)
+    # n_to_0 = np.einsum('cij,cjk->cik', k4a_rt_ls[[0]], k4a_rt_inv)
+
+    # q = np.loadtxt("/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/subject_08/pengyu_calib/0-0_tmp/k4a_extrinsic_rq.txt")
+    # t = np.loadtxt("/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/subject_08/pengyu_calib/0-0_tmp/k4a_extrinsic_t.txt")
+    # from lib.camera_transf import CamTransfRt
+    # cam_transf = CamTransfRt(
+    #     q, t
+    # )
+    # theta_to_n = [cam_transf.get_n2m_Rt(0, i) for i in range(1, 6)]
+    # n_to_theta = [cam_transf.get_n2m_Rt(i, 0) for i in range(1, 6)]
+    # theta_to_0 = np.einsum('cij,cjk->cik', n_to_0, theta_to_n)
+    # r = theta_to_0[:, :3, :3]
+    # t = theta_to_0[:, :3, 3]
+    # rq = R.from_matrix(r).as_quat()
+    # rq_avg = average_quaternion_numpy(rq)
+    # rm_avg = R.from_quat(rq_avg).as_matrix()
+    # t_avg = np.mean(t, axis=0)
+    # theta_to_0_avg = np.eye(4)
+    # theta_to_0_avg[:3, :3] = rm_avg
+    # theta_to_0_avg[:3, 3] = t_avg
+
+    # print(theta_to_0)
+
+    # n_to_theta_to_0 = np.einsum('cij,jk->cik', theta_to_n, np.linalg.inv(theta_to_0_avg))
+    # print(n_to_theta_to_0)
+    # r = n_to_theta_to_0[:, :3, :3]
+    # t = n_to_theta_to_0[:, :3, 3]
+    # rq = R.from_matrix(r).as_quat()
+    # np.savetxt("rq.txt", rq)
+    # np.savetxt("t.txt", t)
+    # exit()
+    # # tmp
     k4a0_d2c_rt_ls = np.einsum('cij,cjk->cik', k4a_extrinsic, k4a_rt_ls)
     
     rm = k4a0_d2c_rt_ls[:, :3, :3]

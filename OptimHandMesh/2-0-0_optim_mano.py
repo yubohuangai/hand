@@ -1,6 +1,6 @@
+import numpy as np
 import argparse
 import torch
-import numpy as np
 import os
 import pickle
 import natsort
@@ -479,11 +479,15 @@ def run_optim_mano(
             n_error_time = torch.norm(n_error_time, dim=-1)
             loss_time_ls.append(n_error_time.mean())
 
+        # # region [tmp]
+        # loss_kpt2d_ls[0] *= 0
+        # loss_time_ls[0] *= 0
+        # # region [tmp]
+
         loss_kpt2d_ls = torch.stack(loss_kpt2d_ls, dim=-1)
         loss_time_ls = torch.stack(loss_time_ls, dim=-1)
         loss_kpt2d = loss_kpt2d_ls.mean()
         loss_time = loss_time_ls.mean()
-
 
         loss_weight = torch.stack([torch.mean(torch.abs(t)) for t in weight], dim=-1).mean()
         loss = loss_kpt2d + loss_time * 0.3 + loss_weight * 3

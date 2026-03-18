@@ -9,6 +9,9 @@ def zip_to_png(zip_path: str, output_dir: str):
     with zipfile.ZipFile(zip_path, 'r') as zip_ref:
         zip_ref.extractall(output_dir)
 
+    # remove the zip file
+    os.remove(zip_path)
+
 if __name__ == '__main__':
     import argparse
     parser = argparse.ArgumentParser()

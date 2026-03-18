@@ -196,7 +196,7 @@ if __name__ == "__main__":
     parser.add_argument(
         "--main_dir",
         type=str,
-        default="/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/1-1_subject_3/Arden/Arden")
+        default="/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/subject_10/yi")
     parser.add_argument(
         "--draw_detail",
         action="store_true")
@@ -228,16 +228,21 @@ if __name__ == "__main__":
     pressure_ls = pressure_data[:, 1]
 
     valid_maks = pressure_ls > 0
+    pressure_ls[pressure_ls > 3000] = 3000
+
+    pressure_ls[pressure_ls < 50] = 0
+    
     index = np.where(valid_maks)[0]
     pressure_time_ls = pressure_time_ls[index[0]:index[-1]]
     pressure_ls = pressure_ls[index[0]:index[-1]]
 
     # init_params = np.array([0.994, -916])
-    init_params = np.array([1, -917])
+    init_params = np.array([1, -200])
     rectify_params = sync_cam_pressure(rel_red_ls, pressure_time_ls, pressure_ls, init_params)
     print(rectify_params)
 
-    rectify_params = np.array([1.0, -921.3574581920418])
+    rectify_params = np.array([0.99965, -204.5])
+    # rectify_params = np.array([1.01, -375])
     # pressure_time_ls = (pressure_time_ls - rectify_params[1]) / rectify_params[0]
     pressure_time_ls = pressure_time_ls * rectify_params[0] + rectify_params[1]
 

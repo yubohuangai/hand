@@ -38,7 +38,7 @@ def run_cmd(device_id, cmd):
 
 
 if __name__ == "__main__":
-    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/1-0_subject_1/Akash"
+    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/subject_10/yi"
     device_ls = [1]
 
     mano_beta_p = os.path.join(main_dir, "2-1_global_data", "mano_betas.txt")
@@ -60,4 +60,5 @@ if __name__ == "__main__":
     #     if "split_10" in cmd or "split_11" in cmd:
     #         _cmd_ls.append(cmd)
     # cmd_ls = _cmd_ls
+    # cmd_ls = cmd_ls[:1]
     parallel_run(cmd_ls, device_ls)

@@ -251,6 +251,7 @@ def format_numpy(numpy_array, float_num=6):
 def seal_split(split_dir, cam_keep_time_ls, dst_dir):
     camera_path_ls = natsort.natsorted(glob.glob(os.path.join(split_dir, "*")))
     camera_path_ls = [x for x in camera_path_ls if "pressure" not in x]
+    # camera_path_ls = [x for x in camera_path_ls if "pressure" not in x and "fisheye" not in x]
 
     camera_data_dt_dt = {}
     for i in range(len(camera_path_ls)):

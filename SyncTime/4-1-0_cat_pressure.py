@@ -99,11 +99,11 @@ def sync_pressure(
     return t_ls, p_ls
 
 if __name__ == "__main__":
-    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/1-1_subject_3/Arden/Arden"
-    sync_line1 = [248, 278, -1]
-    sync_line2 = [586, -1, 699]
-    # sync_line1 = [319, -1, 736]
-    # sync_line2 = [637, 359, -1]
+    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/subject_10/yi"
+    sync_line1 = [238, 276, -1]
+    sync_line2 = [505, -1, 590]
+    # sync_line1 = [328, -1, 372]
+    # sync_line2 = [600, 645, -1]
 
     pressure_dir = os.path.join(main_dir, "pressure")
 

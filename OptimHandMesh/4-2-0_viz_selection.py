@@ -243,7 +243,7 @@ def main(cam_dir, obj_path):
 if __name__ == "__main__":
     import argparse
     parser = argparse.ArgumentParser()
-    parser.add_argument("--cam_dir", type=str, default="/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/1-0_subject_1/Akash/subject_01/tablesalt/realsense_817412070379")
+    parser.add_argument("--cam_dir", type=str, default="/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/subject_10/yi/subject_10/tablesalt/k4a_000756301312")
     args = parser.parse_args()
 
     cam_dir = args.cam_dir

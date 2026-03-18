@@ -252,8 +252,10 @@ def viz_one_frame(args):
         contact_img = ContactRenderer().render_palmar_with_contact(contact_mask)
 
         blur_rgb_p = rgb_p.replace("rgb", "blurred_rgb")
-        rgb = cv2.imread(blur_rgb_p)
-
+        if os.path.exists(blur_rgb_p):
+            rgb = cv2.imread(blur_rgb_p)
+        else:
+            rgb = np.zeros((1080, 1920, 3), dtype=np.uint8)
 
         render_K = affine @ camera_data_dt["cam_K"]
         render = RGBRenderer(

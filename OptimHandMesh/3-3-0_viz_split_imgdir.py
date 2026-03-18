@@ -38,7 +38,7 @@ def run_cmd(device_id, cmd):
 
 
 if __name__ == "__main__":
-    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/1-0_subject_1/Akash"
+    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/subject_10/yi"
     device_ls = [2]
 
     split_dir_ls = natsort.natsorted(glob.glob(os.path.join(main_dir, "1-0_split", "*")))
@@ -50,5 +50,7 @@ if __name__ == "__main__":
         cmd = f"python 3-2-0_viz_split.py --split_dir {split_dir}"
 
         cmd_ls.append(cmd)
+
+    # cmd_ls = cmd_ls[-3:-2]
 
     parallel_run(cmd_ls, device_ls)

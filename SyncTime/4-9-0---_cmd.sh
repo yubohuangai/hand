@@ -1,4 +1,4 @@
-main_dir="/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/1-0_subject_1/Akash"
+main_dir="/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/subject_08/pengyu"
 
 # ------------------------------------------------------------
 # echo "run 1-1-1_fast_cal_time_factor_imgdir.py, need to input"

@@ -1165,12 +1165,14 @@ def run_optim_mano(
                loss_other_obj + \
                loss_phy["penetration"] * 0.3 + \
                loss_phy["anchor2o"] * 0.3
-            #    loss_k4a_time_hand * 0.1 + \
-            #    loss_other_time_hand * 0.1 + \
-            #    loss_k4a_time_obj_rv * 0.6 + \
-            #    loss_k4a_time_obj_t * 0.6 + \
-            #    loss_other_time_obj_rv * 0.03 + \
-            #    loss_other_time_obj_t * 0.03 + \
+        
+        # # tmp
+        # loss = loss_k4a_hand + \
+        #        loss_other_hand * 0 + \
+        #        loss_k4a_obj + \
+        #        loss_other_obj * 0 + \
+        #        loss_phy["penetration"] * 0.3 + \
+        #        loss_phy["anchor2o"] * 0.3
 
         optimizer.zero_grad()
         loss.backward()

@@ -52,7 +52,7 @@ def split_imgdir(imgdir, split_dt, main_timestamp, cam_timestamp, is_rm_origin=T
 
 
 if __name__ == "__main__":
-    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/1-1_subject_3/Arden/Arden"
+    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/subject_10/yi"
     k4a_for_timestamp = "k4a_000050215012"
 
     os.system(f"rm -rf /home/jzhou32/Data/1-0_split")
@@ -75,18 +75,18 @@ if __name__ == "__main__":
         raise ValueError(f'No image found in {main_dir}')
 
     split_dt = {  
-        'split_0_cylinder_1': [5077, 7505], # dove
-        'split_1_cylinder_3': [7719, 9535 ], # salt
-        'split_2_cylinder_4': [9799, 11774], # hot chocolate
-        'split_3_juice': [20559, 21585],
-        'split_4_tenderflake': [14465, 16533],
-        'split_5_mustard': [12453, 14146], # 
-        'split_6_shampool': [16885, 19372],
-        "split_7_tablesalt": [25563, 27731], # 22821
-        "split_8_cheezit": [28142, 30503], 
-        "split_9_drill": [33905, 35444],
-        "split_10_hungryjack": [31132,33464], #[33098, 33464]
-        "split_11_tide": [35912, 37785],
+        'split_0_cylinder_0': [5948, 7909], # dove
+        'split_1_cylinder_1': [9039, 11223 ], # salt
+        'split_2_cylinder_2': [11430, 13601], # hot chocolate
+        'split_3_mustard': [18443, 21234],
+        'split_4_tenderflake': [14275, 16815],
+        'split_5_shampool': [21512, 23862], # 
+        'split_6_juice': [24170, 26475],
+        "split_7_tablesalt": [28044, 30790], # 22821
+        "split_8_cheezit": [31067, 33805], 
+        "split_9_hungryjack": [34125, 36806], #[33098, 33464]
+        "split_10_drill": [40155, 42624],
+        "split_11_tide": [37395, 39478],
     }
     for k, v in split_dt.items():  ##########
         split_dt[k] = [v[0], v[1]]

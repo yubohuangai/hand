@@ -40,11 +40,11 @@ def run_cmd(device_id, cmd):
 
 
 if __name__ == "__main__":
-    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/1-0_subject_1/Akash"
+    main_dir = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/subject_10/yi"
     # mano_betas_path = os.path.join(main_dir, "2-1_global_data", "mano_betas.txt")
     # mano_betas_path = "/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/0-2_optimized_hand_shape/Jun.txt"
 
-    device_ls = [0, 1, 2]
+    device_ls = [1, 2]
 
     split_dir_ls = natsort.natsorted(
         glob.glob(os.path.join(main_dir, "1-0_split", "*")))

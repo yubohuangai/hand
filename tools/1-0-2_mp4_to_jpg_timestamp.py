@@ -59,6 +59,9 @@ def mp4_to_img(video_path: str, output_dir: str, fps: int = None):
         for timestamp in timestamp_ls:
             f.write(f"{timestamp}\n")
 
+    # remove the mp4 file
+    os.remove(video_path)
+
 
 if __name__ == "__main__":
     import argparse

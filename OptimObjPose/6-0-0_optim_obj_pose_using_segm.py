@@ -837,6 +837,12 @@ def run(img_dir, obj_pcd, init_pose, device):
             other_ts_ls.append(v['timestamp_ls'] - base_timestamp)
             other_offset_ls.append(v['offset_ls'])
             # sm_op_rt, sm_other_cam_E_ls, time_offset
+
+        
+        # # region [tmp]
+        # k4a_confidence_ls[0] *= 0
+        # # endregion [tmp]
+
         step2_pose, cam_extrinsic2, other_time_offset = optim_step_2(
             obj_pcd.clone().detach(),
             step1_pose,

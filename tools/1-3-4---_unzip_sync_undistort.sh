@@ -1,4 +1,4 @@
-main_dir="/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/1-1_subject_3/Arden/Arden"
+main_dir="/mnt/SSD_1T/jzhou32/projects/def-vislearn/jzhou32/2_Data/HandPressure/subject_10/yi"
 time_delay_ls="[0,2,2,2,2,2]"
 # time_delay_ls='[0,3,3,3,2,3]'
 
